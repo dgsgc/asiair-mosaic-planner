@@ -14,7 +14,7 @@ Your rigs and targets stay in your browser (or in the app). The planner never co
 
 ## What it does
 
-- **Rigs:** add each rig's focal length and camera (common ZWO cameras are listed), or type the field of view from a plate solve, which is more exact. Each rig gets a colour, so several rigs can be planned side by side. Click a rig to plan with it: new targets use it, and so does the selected target. The rig in use is highlighted in its colour; its cog opens its settings.
+- **Rigs:** pick the telescope or lens, reducer or flattener, and camera from built-in lists (over 50 telescopes and lenses and about 60 cameras: astro cameras from ZWO, QHY, Player One, ToupTek, SVBony, Sky-Watcher, Askar, William Optics, Celestron, Takahashi and others, plus common Canon, Nikon, Sony and Fujifilm bodies). The lists fill in the focal length and sensor size, and anything can still be typed by hand. Add the guide scope (or off-axis guider) and guide camera to see the guiding scale next to the imaging scale. A plate solve's field of view is more exact than any of these sums, so you can type that in too. Each rig gets a colour, so several rigs can be planned side by side. Click a rig to plan with it: new targets use it, and so does the selected target. The rig in use is highlighted in its colour; its cog opens its settings.
 - **Targets:** search by name or coordinates, or browse and add one where you are. The search knows about 110 common names imagers use (Soul Nebula, Pacman, Elephant's Trunk, Horsehead…) and suggests them as you type; catalogue numbers work however they're written (Sh2-155, sh2 155, B33, ngc7000); anything else goes to SIMBAD, NED and VizieR. Coordinates can be "05 35 17, -05 23 28", "83.82 -5.39" or "20h51m +30 40". The rig's frame is drawn on sky survey images (DSS, SDSS, Pan-STARRS and others).
 - **Sky overlays:** the **Show** buttons switch on a coordinate grid and constellation lines, borders and names. The **Objects** buttons switch on each catalogue by itself: Messier, NGC, IC, Sharpless (Sh2), LBN, LDN, Barnard, Cederblad, RCW, van den Bergh (vdB) and supernova remnants (SNR). All but Messier appear once you zoom in to about 20°. Your choices are remembered.
 - **Browsing:** press **Browse** to let go of the selected target, then drag around the sky freely. Press **Add new** to start a target (named Field 1, Field 2…; rename it) wherever the view is pointing.
@@ -98,6 +98,7 @@ npm test
 runs the geometry and search tests (Node 20 or later, no packages needed). One test checks the output against a real Telescopius export.
 
 - `src/mosaic.js` — the geometry and CSV format, with no browser code.
+- `src/equipment.js` — the equipment lists for the rig form (add a line to add a camera or telescope).
 - `src/app.js` — the page: rigs, targets, the sky view, copying and sending (in the Mac app it asks the app through `window.webkit.messageHandlers.host`).
 - `src/search.js` — finding targets: common names, catalogue numbers, then Sesame.
 - `src/layers.js` — the sky overlays (grid, constellations and the object catalogues).

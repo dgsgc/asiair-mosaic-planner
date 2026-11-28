@@ -69,16 +69,25 @@
             <option value="star-adventurer">Star Adventurer controller</option>
           </select></label>
           <label class="s3 sa-only">Address <input name="address" placeholder="http://rig.local" maxlength="120"></label>
-          <label class="s6">Camera <select name="preset"></select></label>
+          <h3 class="form-section">Telescope</h3>
+          <label class="s6">Telescope or lens <select name="scope"></select></label>
+          <label class="s3">Reducer / flattener <select name="reducer"></select></label>
           <label class="s3">Focal length (mm) <input name="focalLength" type="number" step="0.1" min="1" required></label>
-          <label class="s3">Pixel size (µm) <input name="pixelSize" type="number" step="0.01" min="0.1" required></label>
-          <label class="s3">Sensor width (px) <input name="sensorWidthPx" type="number" step="1" min="1" required></label>
-          <label class="s3">Sensor height (px) <input name="sensorHeightPx" type="number" step="1" min="1" required></label>
+          <h3 class="form-section">Camera</h3>
+          <label class="s6">Camera <select name="preset"></select></label>
+          <label class="s2">Pixel (µm) <input name="pixelSize" type="number" step="0.01" min="0.1" required></label>
+          <label class="s2">Width (px) <input name="sensorWidthPx" type="number" step="1" min="1" required></label>
+          <label class="s2">Height (px) <input name="sensorHeightPx" type="number" step="1" min="1" required></label>
+          <h3 class="form-section">Plate solve <span class="hint">optional</span></h3>
           <p class="hint s6">Have a plate solve? Its field of view is more exact than the sums above. Leave blank to work it out.</p>
           <label class="s3">Solved width (°) <input name="fovWidth" type="number" step="0.001" min="0"></label>
           <label class="s3">Solved height (°) <input name="fovHeight" type="number" step="0.001" min="0"></label>
           <label class="s3">Camera angle (°) <input name="angle" type="number" step="0.1" min="0" max="360" placeholder="0"></label>
           <p class="hint s3 angle-hint">The angle the ASIAIR shows after a plate solve. New targets use it.</p>
+          <h3 class="form-section">Guiding <span class="hint">optional</span></h3>
+          <label class="s3">Guide scope <select name="guideScope"></select></label>
+          <label class="s3">Guide focal length (mm) <input name="guideFocalLength" type="number" step="1" min="1"></label>
+          <label class="s6">Guide camera <select name="guideCamera"></select></label>
           <p class="hint s6" id="rig-fov-summary"></p>
           <div class="row s6">
             <button type="submit">Save rig</button>

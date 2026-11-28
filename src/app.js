@@ -6,22 +6,10 @@ import {
 } from './mosaic.js';
 import { LAYERS, skyLayers, upgradeLayers } from './layers.js';
 import { nameIndex, findLocal, sesameQueries } from './search.js';
-
-// ---- cameras -------------------------------------------------------------
-// Sensor sizes for common cameras. "Custom" leaves the fields as typed.
-const CAMERAS = [
-  { name: 'Custom', px: null },
-  { name: 'ZWO ASI120MM / MC', px: 3.75, w: 1280, h: 960 },
-  { name: 'ZWO ASI183MM / MC Pro', px: 2.4, w: 5496, h: 3672 },
-  { name: 'ZWO ASI294MC Pro', px: 4.63, w: 4144, h: 2822 },
-  { name: 'ZWO ASI533MM / MC Pro', px: 3.76, w: 3008, h: 3008 },
-  { name: 'ZWO ASI585MC Pro', px: 2.9, w: 3840, h: 2160 },
-  { name: 'ZWO ASI1600MM Pro', px: 3.8, w: 4656, h: 3520 },
-  { name: 'ZWO ASI2400MC Pro', px: 5.94, w: 6072, h: 4042 },
-  { name: 'ZWO ASI2600MM / MC (Pro, Duo, Air)', px: 3.76, w: 6248, h: 4176 },
-  { name: 'ZWO ASI6200MM / MC Pro', px: 3.76, w: 9576, h: 6388 },
-  { name: 'Canon EOS 60D', px: 4.3, w: 5184, h: 3456 },
-];
+import {
+  CAMERAS, TELESCOPES, REDUCERS, GUIDE_SCOPES, GUIDE_CAMERAS,
+  allCameras, cameraNamed, telescopeNamed, reducerNamed, guideScopeNamed, guideScale,
+} from './equipment.js';
 
 const PALETTE = ['#ff5c5c', '#4fc3f7', '#ffd54f', '#81c784', '#ba68c8', '#ff8a65'];
 
@@ -462,6 +450,12 @@ function rigFormValues(form) {
     angle: (((num('angle') ?? 0) % 360) + 360) % 360,
     controller: CONTROLLERS.includes(form.elements.controller.value) ? form.elements.controller.value : 'asiair',
     address: form.elements.address.value.trim(),
+    camera: form.elements.preset.value,
+    scope: form.elements.scope.value,
+    reducer: form.elements.reducer.value,
+    guideScope: form.elements.guideScope.value,
+    guideFocalLength: num('guideFocalLength'),
+    guideCamera: form.elements.guideCamera.value,
   };
 }
 
@@ -472,7 +466,10 @@ function updateRigSummary() {
   if (!(v.focalLength && v.pixelSize && v.sensorWidthPx && v.sensorHeightPx)) { out.textContent = ''; return; }
   const c = cameraFov(v);
   const f = rigFov(v);
-  out.textContent = `Field ${fmtDeg(f.width)} × ${fmtDeg(f.height)}${v.fovWidth > 0 && v.fovHeight > 0 ? ' (from plate solve)' : ''}, ${c.scale.toFixed(2)}″/px.`;
+  let text = `Field ${fmtDeg(f.width)} × ${fmtDeg(f.height)}${v.fovWidth > 0 && v.fovHeight > 0 ? ' (from plate solve)' : ''}, ${c.scale.toFixed(2)}″/px.`;
+  const g = guideScale(v);
+  if (g) text += ` Guiding ${g.toFixed(2)}″/px, ${(g / c.scale).toFixed(1)}× the imaging scale.`;
+  out.textContent = text;
 }
 
 function openRigForm(id) {
@@ -487,8 +484,7 @@ function openRigForm(id) {
   }
   form.elements.controller.value = r.controller || 'asiair';
   showControllerFields();
-  const preset = CAMERAS.findIndex((c) => c.px === r.pixelSize && c.w === r.sensorWidthPx && c.h === r.sensorHeightPx);
-  form.elements.preset.value = String(Math.max(0, preset));
+  fillEquipment(form, r);
   $('#rig-delete').hidden = !id;
   form.classList.remove('hidden');
   updateRigSummary();
@@ -507,20 +503,113 @@ function closeRigForm() {
   renderRigs();
 }
 
+// ---- equipment pickers ---------------------------------------------------
+// Picking a telescope, reducer or camera fills in the numbers below it.
+// Typing a number that no longer matches sets the picker back to "Other".
+const OTHER_GUIDE = 'other';
+const sameNum = (a, b) => Math.abs((a ?? NaN) - b) < 0.05;
+const focalFor = (scope, reducer) => Math.round(scope.fl * (reducer?.f ?? 1) * 10) / 10;
+
+function fillSelect(sel, first, groups, extra = []) {
+  sel.replaceChildren(...first.map(([value, label]) => el('option', { value }, label)));
+  for (const [group, items] of groups) {
+    const og = el('optgroup', { label: group });
+    og.append(...items.map((it) => el('option', { value: it.name }, it.name)));
+    sel.append(og);
+  }
+  sel.append(...extra.map(([value, label]) => el('option', { value }, label)));
+}
+
+function setupEquipment(form) {
+  const E = form.elements;
+  fillSelect(E.scope, [['', 'Other (type the focal length)']], TELESCOPES);
+  E.reducer.replaceChildren(...REDUCERS.map((r) => el('option', { value: r.name }, r.name)));
+  fillSelect(E.preset, [['', 'Other (type the sensor)']], CAMERAS);
+  E.guideScope.replaceChildren(
+    el('option', { value: '' }, 'None'),
+    ...GUIDE_SCOPES.map((g) => el('option', { value: g.name }, g.name)),
+    el('option', { value: OTHER_GUIDE }, 'Other (type the focal length)'),
+  );
+  const guideCams = GUIDE_CAMERAS.map(cameraNamed).filter(Boolean);
+  fillSelect(E.guideCamera, [['', 'None']], [['Guide cameras', guideCams], ['All cameras', allCameras().filter((c) => !guideCams.includes(c))]]);
+
+  E.scope.addEventListener('change', () => {
+    const t = telescopeNamed(E.scope.value);
+    if (t) E.focalLength.value = focalFor(t, reducerNamed(E.reducer.value));
+  });
+  E.reducer.addEventListener('focus', () => { E.reducer.dataset.was = E.reducer.value; });
+  E.reducer.addEventListener('change', () => {
+    const t = telescopeNamed(E.scope.value);
+    const now = reducerNamed(E.reducer.value);
+    const was = reducerNamed(E.reducer.dataset.was) || REDUCERS[0];
+    const fl = parseFloat(E.focalLength.value);
+    if (t) E.focalLength.value = focalFor(t, now);
+    else if (Number.isFinite(fl) && now) E.focalLength.value = Math.round((fl / was.f) * now.f * 10) / 10;
+    E.reducer.dataset.was = E.reducer.value;
+  });
+  E.focalLength.addEventListener('input', () => {
+    const t = telescopeNamed(E.scope.value);
+    if (t && !sameNum(parseFloat(E.focalLength.value), focalFor(t, reducerNamed(E.reducer.value)))) E.scope.value = '';
+  });
+  E.preset.addEventListener('change', () => {
+    const c = cameraNamed(E.preset.value);
+    if (c) {
+      E.pixelSize.value = c.px;
+      E.sensorWidthPx.value = c.w;
+      E.sensorHeightPx.value = c.h;
+    }
+  });
+  for (const k of ['pixelSize', 'sensorWidthPx', 'sensorHeightPx']) {
+    E[k].addEventListener('input', () => {
+      const c = cameraNamed(E.preset.value);
+      if (c && !(sameNum(parseFloat(E.pixelSize.value), c.px) && +E.sensorWidthPx.value === c.w && +E.sensorHeightPx.value === c.h)) E.preset.value = '';
+    });
+  }
+  E.guideScope.addEventListener('change', () => {
+    const g = guideScopeNamed(E.guideScope.value);
+    if (g?.fl) E.guideFocalLength.value = g.fl;
+    showGuideFields(form);
+  });
+  E.guideFocalLength.addEventListener('input', () => {
+    const g = guideScopeNamed(E.guideScope.value);
+    if (g?.fl && !sameNum(parseFloat(E.guideFocalLength.value), g.fl)) E.guideScope.value = OTHER_GUIDE;
+  });
+}
+
+function showGuideFields(form) {
+  const E = form.elements;
+  const g = guideScopeNamed(E.guideScope.value);
+  const off = !E.guideScope.value || g?.oag;
+  E.guideFocalLength.disabled = off;
+  E.guideFocalLength.placeholder = g?.oag ? 'The telescope’s' : '';
+  if (off) E.guideFocalLength.value = '';
+}
+
+// Sets the pickers for a rig: its saved choices. A rig made before the
+// pickers existed gets its camera matched from the sensor numbers.
+function fillEquipment(form, r) {
+  const E = form.elements;
+  const cam = cameraNamed(r.camera)
+    || allCameras().find((c) => sameNum(r.pixelSize, c.px) && c.w === r.sensorWidthPx && c.h === r.sensorHeightPx);
+  E.preset.value = cam?.name ?? '';
+  E.reducer.value = reducerNamed(r.reducer)?.name ?? REDUCERS[0].name;
+  E.reducer.dataset.was = E.reducer.value;
+  const red = reducerNamed(E.reducer.value);
+  const scope = telescopeNamed(r.scope);
+  const fits = (t) => sameNum(r.focalLength, focalFor(t, red));
+  // Only a saved choice: a focal length alone fits too many telescopes.
+  E.scope.value = scope && fits(scope) ? scope.name : '';
+  E.guideScope.value = guideScopeNamed(r.guideScope) || r.guideScope === OTHER_GUIDE ? r.guideScope : '';
+  E.guideCamera.value = cameraNamed(r.guideCamera) ? r.guideCamera : '';
+  E.guideFocalLength.value = r.guideFocalLength ?? '';
+  showGuideFields(form);
+}
+
 function setupRigForm() {
   const form = $('#rig-form');
-  const sel = form.elements.preset;
-  CAMERAS.forEach((c, i) => sel.append(el('option', { value: String(i) }, c.name)));
-  sel.addEventListener('change', () => {
-    const c = CAMERAS[+sel.value];
-    if (c.px) {
-      form.elements.pixelSize.value = c.px;
-      form.elements.sensorWidthPx.value = c.w;
-      form.elements.sensorHeightPx.value = c.h;
-    }
-    updateRigSummary();
-  });
+  setupEquipment(form);
   form.addEventListener('input', updateRigSummary);
+  form.addEventListener('change', updateRigSummary);
   form.elements.controller.addEventListener('change', showControllerFields);
   form.addEventListener('submit', (e) => {
     e.preventDefault();
