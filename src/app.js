@@ -311,6 +311,12 @@ function draw() {
       }
     }
   }
+  const rig = activeRig();
+  if (found && rig) {
+    const { cols, rows } = foundSize();
+    const panels = mosaicPanels({ centre: found, pa: rigAngle(rig), cols, rows, overlap: isSa(rig) ? SA_OVERLAP : DEFAULT_OVERLAP, fov: rigFov(rig) });
+    for (const p of panels) overlay.add(A.polygon(p.corners.map((c) => [...c]), { color: rig.color, lineWidth: 1.5, opacity: 0.9, lineDash: [6, 4] }));
+  }
   if (panes.length) labels.addSources(panes);
 }
 
@@ -703,10 +709,87 @@ function nextFieldName() {
   return `Field ${n}`;
 }
 
+// ---- the object a search found ------------------------------------------
+// A search only finds: the sky goes to the object and the rig's frame is
+// drawn there. "Add as target" (or "Add as … mosaic") makes it a target.
+let found = null;
+
+const foundSize = () => {
+  const [cols, rows] = $('#found-size').value.split('x').map(Number);
+  return { cols, rows };
+};
+
+function showFound(hit) {
+  found = hit;
+  $('#found-size').value = '1x1';
+  // Let go of the selected target, so moving the sky doesn't drag it along.
+  state.selectedId = null;
+  changed();
+  renderFound();
+  frameFound();
+}
+
+function clearFound() {
+  if (!found) return;
+  found = null;
+  renderFound();
+  draw();
+}
+
+function renderFound() {
+  const box = $('#found');
+  box.hidden = !found;
+  if (!found) return;
+  const rig = activeRig();
+  $('#found-name').textContent = found.name;
+  const about = [found.desig && found.desig !== found.name ? found.desig : '', `${formatRa(found.ra)}, ${formatDec(found.dec)}`].filter(Boolean);
+  $('#found-about').textContent = about.join(' · ');
+  const { cols, rows } = foundSize();
+  const btn = $('#found-add-btn');
+  btn.textContent = cols * rows > 1 ? `Add as ${cols}×${rows} mosaic` : 'Add as target';
+  btn.disabled = !rig;
+  $('#found-rig').replaceChildren(rig ? el('strong', {}, rig.name) : 'a rig (add one first)');
+}
+
+function frameFound() {
+  const rig = activeRig();
+  if (!found || !aladin || !rig) return;
+  const { cols, rows } = foundSize();
+  const ext = mosaicExtent({ cols, rows, overlap: isSa(rig) ? SA_OVERLAP : DEFAULT_OVERLAP, fov: rigFov(rig) });
+  ignoreMovesUntil = Date.now() + 600;
+  aladin.gotoRaDec(found.ra, found.dec);
+  aladin.setFoV(Math.min(180, Math.max(ext.width, ext.height) * 1.8));
+}
+
+function addFound() {
+  if (!found) return;
+  const { cols, rows } = foundSize();
+  const hit = found;
+  found = null;
+  addTarget(hit.name, hit.ra, hit.dec);
+  const t = selected();
+  if (t && cols * rows > 1) {
+    t.cols = cols;
+    t.rows = rows;
+    changed();
+    frameTarget(t);
+  }
+  $('#search').value = '';
+  renderFound();
+  if (hit.typed) {
+    // Typed coordinates get a placeholder name: ready to rename.
+    const name = $('#target-form')?.elements.name;
+    name?.focus();
+    name?.select();
+  }
+}
+
 // Start a target wherever the sky view is pointing. The zoom stays as it is,
 // unless the view is so wide that the new frame would be hard to see.
 function addTargetHere() {
   if (!aladin) return;
+  found = null;
+  renderFound();
   const [ra, dec] = aladin.getRaDec();
   if (!Number.isFinite(ra) || !Number.isFinite(dec)) return;
   addTarget(nextFieldName(), ((ra % 360) + 360) % 360, dec, { keepZoom: true });
@@ -738,13 +821,13 @@ function addTarget(name, ra, dec, { keepZoom = false } = {}) {
 function renderTargets() {
   const list = $('#target-list');
   list.replaceChildren();
-  if (!state.targets.length) list.append(el('li', { class: 'empty' }, 'No targets yet. Search for one above, or move around the sky and press Add new.'));
+  if (!state.targets.length) list.append(el('li', { class: 'empty' }, 'No targets yet. Find an object above, or move the sky and press Add view centre.'));
   $('#browse').hidden = !selected();
   for (const t of state.targets) {
     const rig = rigById(t.rigId);
     list.append(el('li', {
       class: t.id === state.selectedId ? 'selected' : '',
-      onclick: () => { state.selectedId = t.id; changed(); frameTarget(t); },
+      onclick: () => { found = null; renderFound(); state.selectedId = t.id; changed(); frameTarget(t); },
     },
     el('span', { class: 'dot', style: `background:${rig?.color ?? '#888'}` }),
     el('span', { class: 'name' }, t.name),
@@ -970,24 +1053,26 @@ function setupTargetForm() {
     // Coordinates typed straight in.
     const c = typedCoords(q);
     if (c) {
-      addTarget('Custom target', c.ra, c.dec);
       status.textContent = '';
-      $('#search').value = '';
+      showFound({ name: 'Custom target', ra: c.ra, dec: c.dec, typed: true });
       return;
     }
     const button = $('#search-form button[type=submit]');
     button.disabled = true;
     status.textContent = `Looking up ${q}…`;
-    findTarget(q).then((found) => {
-      if (!found) {
+    clearFound();
+    findTarget(q).then((hit) => {
+      if (!hit) {
         status.textContent = `Couldn't find “${q}”. Try a catalogue name (NGC 7000, Sh2-155), a common name from the list, or type “RA, Dec”.`;
         return;
       }
-      status.textContent = found.desig && found.desig !== found.name ? `Found ${found.name} (${found.desig}).` : '';
-      $('#search').value = '';
-      addTarget(found.name, found.ra, found.dec);
+      status.textContent = '';
+      showFound(hit);
     }).finally(() => { button.disabled = false; });
   });
+  $('#found-clear').addEventListener('click', () => { clearFound(); $('#search').value = ''; $('#search').focus(); });
+  $('#found-size').addEventListener('change', () => { renderFound(); draw(); frameFound(); });
+  $('#found-add-btn').addEventListener('click', addFound);
   fillNameSuggestions();
 }
 
@@ -1284,6 +1369,7 @@ function changed() {
   renderRigs();
   renderTargets();
   renderEditor();
+  renderFound();
   draw();
 }
 

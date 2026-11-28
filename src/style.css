@@ -122,6 +122,15 @@ input[type="color"] { padding: 2px; height: 32px; }
 input:focus, select:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .search { display: flex; gap: 8px; }
 .search input { flex: 1; min-width: 0; }
+.search input[type=search] { -webkit-appearance: none; appearance: none; }
+/* The object a search found, before it becomes a target. */
+.found { border: 1px solid var(--accent); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.found-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.found-name { font-weight: 600; }
+.found-add { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+.found-add label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+.found-add button { flex: 1; }
+.found .hint { margin: 0; }
 
 button, .button { font: inherit; font-weight: 600; cursor: pointer; border-radius: 8px; padding: 7px 12px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-text); display: inline-flex; align-items: center; justify-content: center; }
 button.ghost, .button.ghost { background: transparent; color: var(--accent); }

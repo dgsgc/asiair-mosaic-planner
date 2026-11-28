@@ -69,15 +69,39 @@
           <h2>Targets</h2>
           <div class="tools">
             <button id="browse" class="small ghost" title="Let go of the selected target, so dragging just moves the sky">Browse</button>
-            <button id="add-here" class="small" title="Start a new target in the middle of the sky view">Add new</button>
+            <button id="add-here" class="small ghost" title="Start a new target wherever the middle of the sky view is">Add view centre</button>
           </div>
         </div>
         <form id="search-form" class="search" autocomplete="off">
-          <input id="search" list="name-suggestions" placeholder="M31, Soul Nebula, Sh2-155 or RA, Dec" aria-label="Find a target" enterkeyhint="search" autocapitalize="off" spellcheck="false">
+          <input id="search" type="search" list="name-suggestions" placeholder="Find an object: M31, Soul Nebula, Sh2-155 or RA, Dec" aria-label="Find an object" enterkeyhint="search" autocapitalize="off" spellcheck="false">
           <datalist id="name-suggestions"></datalist>
-          <button type="submit">Add</button>
+          <button type="submit">Find</button>
         </form>
         <p id="search-status" class="hint" role="status"></p>
+        <div id="found" class="found" hidden>
+          <div class="found-head">
+            <div>
+              <div class="found-name" id="found-name"></div>
+              <div class="hint" id="found-about"></div>
+            </div>
+            <button type="button" id="found-clear" class="ghost small" aria-label="Clear the search" title="Clear the search">✕</button>
+          </div>
+          <div class="found-add">
+            <label>Panels <select id="found-size">
+              <option value="1x1">1 × 1 (single)</option>
+              <option value="2x1">2 × 1</option>
+              <option value="1x2">1 × 2</option>
+              <option value="2x2">2 × 2</option>
+              <option value="3x2">3 × 2</option>
+              <option value="2x3">2 × 3</option>
+              <option value="3x3">3 × 3</option>
+              <option value="4x3">4 × 3</option>
+              <option value="4x4">4 × 4</option>
+            </select></label>
+            <button type="button" id="found-add-btn">Add as target</button>
+          </div>
+          <p class="hint" id="found-hint">The frame on the sky shows what it covers with <span id="found-rig"></span>. Columns, rows and overlap can be changed after adding.</p>
+        </div>
         <ul id="target-list" class="list"></ul>
       </section>
 
