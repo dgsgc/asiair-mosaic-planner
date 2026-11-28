@@ -451,6 +451,7 @@ function rigFormValues(form) {
     controller: CONTROLLERS.includes(form.elements.controller.value) ? form.elements.controller.value : 'asiair',
     address: form.elements.address.value.trim(),
     camera: form.elements.preset.value,
+    scopeBrand: form.elements.scopeBrand.value,
     scope: form.elements.scope.value,
     reducer: form.elements.reducer.value,
     guideScope: form.elements.guideScope.value,
@@ -532,7 +533,15 @@ function fillSelect(sel, first, groups, extra = []) {
 
 function setupEquipment(form) {
   const E = form.elements;
-  fillSelect(E.scope, [['', 'Other (type the focal length)']], TELESCOPES);
+  // Telescope: pick the make, then the model. "Other" leaves the focal length as typed.
+  E.scopeBrand.replaceChildren(
+    el('option', { value: '' }, 'Other (type the focal length)'),
+    ...TELESCOPES.map(([brand]) => el('option', { value: brand }, brand)),
+  );
+  E.scopeBrand.addEventListener('change', () => {
+    fillScopeModels(form, E.scopeBrand.value);
+    E.scope.focus();
+  });
   E.reducer.replaceChildren(...REDUCERS.map((r) => el('option', { value: r.name }, r.name)));
   fillSelect(E.preset, [['', 'Other (type the sensor)']], CAMERAS);
   E.guideScope.replaceChildren(
@@ -586,6 +595,17 @@ function setupEquipment(form) {
   });
 }
 
+// The model list for one make (empty and disabled for "Other").
+function fillScopeModels(form, brand) {
+  const E = form.elements;
+  const items = TELESCOPES.find(([b]) => b === brand)?.[1] ?? [];
+  E.scope.replaceChildren(
+    el('option', { value: '' }, items.length ? 'Choose a model…' : '—'),
+    ...items.map((t) => el('option', { value: t.name }, `${t.model} · ${t.fl} mm`)),
+  );
+  E.scope.disabled = !items.length;
+}
+
 function showGuideFields(form) {
   const E = form.elements;
   const g = guideScopeNamed(E.guideScope.value);
@@ -608,7 +628,10 @@ function fillEquipment(form, r) {
   const scope = telescopeNamed(r.scope);
   const fits = (t) => sameNum(r.focalLength, focalFor(t, red));
   // Only a saved choice: a focal length alone fits too many telescopes.
-  E.scope.value = scope && fits(scope) ? scope.name : '';
+  const chosen = scope && fits(scope) ? scope : null;
+  E.scopeBrand.value = chosen?.brand ?? (TELESCOPES.some(([b]) => b === r.scopeBrand) ? r.scopeBrand : '');
+  fillScopeModels(form, E.scopeBrand.value);
+  E.scope.value = chosen?.name ?? '';
   E.guideScope.value = guideScopeNamed(r.guideScope) || r.guideScope === OTHER_GUIDE ? r.guideScope : '';
   E.guideCamera.value = cameraNamed(r.guideCamera) ? r.guideCamera : '';
   E.guideFocalLength.value = r.guideFocalLength ?? '';
