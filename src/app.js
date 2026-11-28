@@ -374,6 +374,8 @@ function useRig(id) {
   state.lastRigId = id;
   const t = selected();
   if (t && t.rigId !== id) setTargetRig(t, id);
+  // Picking a rig folds the list away; its heading then shows the rig in use.
+  state.rigsFolded = true;
   changed();
 }
 
