@@ -543,7 +543,15 @@ function setupEquipment(form) {
     E.scope.focus();
   });
   E.reducer.replaceChildren(...REDUCERS.map((r) => el('option', { value: r.name }, r.name)));
-  fillSelect(E.preset, [['', 'Other (type the sensor)']], CAMERAS);
+  // Camera: the same, make then model. "Other" leaves the sensor as typed.
+  E.cameraBrand.replaceChildren(
+    el('option', { value: '' }, 'Other (type the sensor)'),
+    ...CAMERAS.map(([brand]) => el('option', { value: brand }, brand)),
+  );
+  E.cameraBrand.addEventListener('change', () => {
+    fillCameraModels(form, E.cameraBrand.value);
+    E.preset.focus();
+  });
   E.guideScope.replaceChildren(
     el('option', { value: '' }, 'None'),
     ...GUIDE_SCOPES.map((g) => el('option', { value: g.name }, g.name)),
@@ -595,6 +603,17 @@ function setupEquipment(form) {
   });
 }
 
+// The camera model list for one make (empty and disabled for "Other").
+function fillCameraModels(form, brand) {
+  const E = form.elements;
+  const items = CAMERAS.find(([b]) => b === brand)?.[1] ?? [];
+  E.preset.replaceChildren(
+    el('option', { value: '' }, items.length ? 'Choose a model…' : '—'),
+    ...items.map((c) => el('option', { value: c.name }, c.model)),
+  );
+  E.preset.disabled = !items.length;
+}
+
 // The model list for one make (empty and disabled for "Other").
 function fillScopeModels(form, brand) {
   const E = form.elements;
@@ -621,6 +640,8 @@ function fillEquipment(form, r) {
   const E = form.elements;
   const cam = cameraNamed(r.camera)
     || allCameras().find((c) => sameNum(r.pixelSize, c.px) && c.w === r.sensorWidthPx && c.h === r.sensorHeightPx);
+  E.cameraBrand.value = cam?.brand ?? '';
+  fillCameraModels(form, E.cameraBrand.value);
   E.preset.value = cam?.name ?? '';
   E.reducer.value = reducerNamed(r.reducer)?.name ?? REDUCERS[0].name;
   E.reducer.dataset.was = E.reducer.value;

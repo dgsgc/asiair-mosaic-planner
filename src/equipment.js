@@ -92,35 +92,34 @@ export const CAMERAS = [
     ['ToupTek G3M2210M / 2210M', 4.0, 1920, 1080],
     ['ToupTek GPCMOS02000KMA / KPA (IMX290)', 2.9, 1920, 1080],
   ]],
-  ['SVBony, Atik', [
+  ['SVBony', [
     ['SVBony SV305', 2.9, 1920, 1080],
     ['SVBony SV405CC', 4.63, 4144, 2822],
     ['SVBony SV505C', 2.9, 2712, 1538],
     ['SVBony SV605CC / SV605MC', 3.76, 3008, 3008],
     ['SVBony SV705C', 2.9, 3856, 2180],
     ['SVBony SV905C', 3.75, 1280, 960],
+  ]],
+  ['Atik', [
     ['Atik Horizon', 3.8, 4644, 3506],
     ['Atik 460EX', 4.54, 2750, 2200],
     ['Atik 383L+', 5.4, 3326, 2504],
   ]],
-  ['Orion, Starlight Xpress, FLI, SBIG, QSI', [
-    ['Orion StarShoot AutoGuider', 5.2, 1280, 1024],
+  ['Starlight Xpress', [
     ['Starlight Xpress Lodestar / Lodestar X2', 8.45, 752, 580],
+  ]],
+  ['Orion', [
+    ['Orion StarShoot AutoGuider', 5.2, 1280, 1024],
+  ]],
+  ['FLI', [
     ['FLI ProLine PL16803', 9.0, 4096, 4096],
     ['FLI MicroLine ML16200', 6.0, 4500, 3600],
-    ['SBIG STL-11000M', 9.0, 4008, 2672],
-    ['QSI 683 (KAF-8300)', 5.4, 3326, 2504],
   ]],
-  ['By sensor (Altair, Moravian, Risingcam and other makes)', [
-    ['Sony IMX571 APS-C (26 MP)', 3.76, 6248, 4176],
-    ['Sony IMX455 full frame (61 MP)', 3.76, 9576, 6388],
-    ['Sony IMX533 1″ square (9 MP)', 3.76, 3008, 3008],
-    ['Sony IMX294 4/3″ (11.7 MP)', 4.63, 4144, 2822],
-    ['Sony IMX585 1/1.2″ (8.3 MP)', 2.9, 3840, 2160],
-    ['Sony IMX183 1″ (20 MP)', 2.4, 5496, 3672],
-    ['Panasonic MN34230 4/3″ (16 MP)', 3.8, 4656, 3520],
-    ['Kodak KAF-8300 (8.3 MP)', 5.4, 3326, 2504],
-    ['Sony ICX694 (6 MP)', 4.54, 2750, 2200],
+  ['SBIG', [
+    ['SBIG STL-11000M', 9.0, 4008, 2672],
+  ]],
+  ['QSI', [
+    ['QSI 683 (KAF-8300)', 5.4, 3326, 2504],
   ]],
   ['Canon', [
     ['Canon EOS 350D', 6.4, 3456, 2304],
@@ -159,15 +158,33 @@ export const CAMERAS = [
     ['Sony A7R III', 4.5, 7952, 5304],
     ['Sony A7R IV / V', 3.76, 9504, 6336],
   ]],
-  ['Fujifilm, OM System, Pentax', [
+  ['Fujifilm', [
     ['Fujifilm X-T2 / X-T20 / X-T30 (24 MP)', 3.9, 6000, 4000],
     ['Fujifilm X-T3 / X-T4 (26 MP)', 3.76, 6240, 4160],
     ['Fujifilm X-T5 / X-H2 (40 MP)', 3.03, 7728, 5152],
+  ]],
+  ['Olympus / OM System', [
     ['Olympus / OM System 4/3 (16 MP)', 3.75, 4608, 3456],
     ['Olympus / OM System 4/3 (20 MP)', 3.3, 5184, 3888],
+  ]],
+  ['Pentax', [
     ['Pentax K-1 / K-1 II', 4.86, 7360, 4912],
   ]],
-].map(([group, items]) => [group, items.map(([name, px, w, h]) => ({ name, px, w, h }))]);
+  ['Other makes (by sensor)', [
+    ['Sony IMX571 APS-C (26 MP)', 3.76, 6248, 4176],
+    ['Sony IMX455 full frame (61 MP)', 3.76, 9576, 6388],
+    ['Sony IMX533 1″ square (9 MP)', 3.76, 3008, 3008],
+    ['Sony IMX294 4/3″ (11.7 MP)', 4.63, 4144, 2822],
+    ['Sony IMX585 1/1.2″ (8.3 MP)', 2.9, 3840, 2160],
+    ['Sony IMX183 1″ (20 MP)', 2.4, 5496, 3672],
+    ['Panasonic MN34230 4/3″ (16 MP)', 3.8, 4656, 3520],
+    ['Kodak KAF-8300 (8.3 MP)', 5.4, 3326, 2504],
+    ['Sony ICX694 (6 MP)', 4.54, 2750, 2200],
+  ]],
+].map(([brand, items]) => [brand, items.map(([name, px, w, h]) => ({
+  // The model is the name without its make (the by-sensor list keeps the whole name).
+  name, brand, model: name.startsWith(`${brand} `) ? name.slice(brand.length + 1) : name, px, w, h,
+}))]);
 
 // Telescopes by brand: [model, native focal length mm, aperture mm]. Each one is
 // stored as "<brand> <model>". Sources: the makers' pages (William Optics'
