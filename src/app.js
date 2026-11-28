@@ -813,6 +813,7 @@ function addTarget(name, ra, dec, { keepZoom = false } = {}) {
   const t = { id: uid(), name, rigId: rig.id, ra, dec, pa: rigAngle(rig), useRigAngle: true, cols: 1, rows: 1, overlap: isSa(rig) ? SA_OVERLAP : DEFAULT_OVERLAP, order: defaultOrder(rig), seqs };
   state.targets.push(t);
   state.selectedId = t.id;
+  editorOpen = true;
   changed();
   if (keepZoom) centreOn(t);
   else frameTarget(t);
@@ -827,7 +828,7 @@ function renderTargets() {
     const rig = rigById(t.rigId);
     list.append(el('li', {
       class: t.id === state.selectedId ? 'selected' : '',
-      onclick: () => { found = null; renderFound(); state.selectedId = t.id; changed(); frameTarget(t); },
+      onclick: () => { found = null; renderFound(); state.selectedId = t.id; editorOpen = true; changed(); frameTarget(t); },
     },
     el('span', { class: 'dot', style: `background:${rig?.color ?? '#888'}` }),
     el('span', { class: 'name' }, t.name),
@@ -836,11 +837,22 @@ function renderTargets() {
 }
 
 let editorFor = null; // id the editor's fields were last filled from
+// The target settings panel: opened when a target is added or picked from
+// the list, closed with ✕ or Esc (the target stays selected).
+let editorOpen = false;
+function openEditor() { editorOpen = true; renderEditor(); }
+function closeEditor() { editorOpen = false; renderEditor(); }
 
 function renderEditor() {
   const t = selected();
   const box = $('#editor');
-  box.hidden = !t;
+  box.hidden = !t || !editorOpen;
+  const sky = $('.sky');
+  if (sky.classList.contains('panel-open') === box.hidden) {
+    // The sky view changes size: keep the target in the middle of it.
+    sky.classList.toggle('panel-open', !box.hidden);
+    if (t) requestAnimationFrame(() => centreOn(t));
+  }
   $('#send').hidden = !t;
   if (!t) return;
   const form = $('#target-form');
@@ -1036,12 +1048,16 @@ function setupTargetForm() {
     if (!t || !confirm(`Remove ${t.name}?`)) return;
     state.targets = state.targets.filter((x) => x.id !== t.id);
     state.selectedId = state.targets[0]?.id ?? null;
+    editorOpen = false;
     changed();
   });
 
   $('#add-here').addEventListener('click', addTargetHere);
+  $('#editor-close').addEventListener('click', closeEditor);
+  $('#editor').addEventListener('keydown', (e) => { if (e.key === 'Escape') closeEditor(); });
   $('#browse').addEventListener('click', () => {
     state.selectedId = null;
+    editorOpen = false;
     changed();
   });
 

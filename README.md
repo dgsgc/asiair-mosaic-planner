@@ -31,7 +31,7 @@ Your rigs and targets stay in your browser (or in the app). The planner never co
 
 ### A quick tour
 
-**1. Plan a mosaic.** Pick a rig on the left and **Find** an object: the sky goes to it and your rig's frame is drawn there. Choose the panels (1 × 1 for a single target, 2 × 2 and so on for a mosaic) and press **Add as target** or **Add as … mosaic** (or browse and press **Add view centre**). The panels are drawn on the sky, numbered in the order they'll be shot; drag the sky underneath to frame it. Here a 600 mm refractor covers the North America and Pelican nebulae in four panels, with the NGC, IC and Sharpless labels switched on (the picture at the top).
+**1. Plan a mosaic.** Pick a rig on the left and **Find** an object: the sky goes to it and your rig's frame is drawn there. Choose the panels (1 × 1 for a single target, 2 × 2 and so on for a mosaic) and press **Add as target** or **Add as … mosaic** (or browse and press **Add view centre**). The target's settings open in a panel beside the sky, which you can still drag to frame it; ✕ closes the panel and clicking the target in the list opens it again. The panels are drawn on the sky, numbered in the order they'll be shot; drag the sky underneath to frame it. Here a 600 mm refractor covers the North America and Pelican nebulae in four panels, with the NGC, IC and Sharpless labels switched on (the picture at the top).
 
 **2. Plan every rig side by side.** Each rig has its own colour, and each target remembers its rig. The Sky view and Rigs cards fold away to one line when you don't need them. Here a 1370 mm RC needs six panels for the Soul Nebula.
 

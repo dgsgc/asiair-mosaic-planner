@@ -105,54 +105,6 @@
         <ul id="target-list" class="list"></ul>
       </section>
 
-      <section class="card" id="editor" hidden>
-        <div class="card-head">
-          <h2 id="editor-title">Target</h2>
-          <button id="target-delete" class="small danger ghost">Remove</button>
-        </div>
-        <form id="target-form" class="form" autocomplete="off">
-          <label class="s4">Name <input name="name" maxlength="60"></label>
-          <label class="s2">Rig <select name="rigId"></select></label>
-          <label class="s3">RA <input name="ra" placeholder="05 35 17.3"></label>
-          <label class="s3">Dec <input name="dec" placeholder="−05 23 28"></label>
-          <label class="s6 check"><input type="checkbox" name="locked"> <span>Lock position <span class="hint">· otherwise dragging the sky moves the target</span></span></label>
-
-          <h3 class="form-section">Camera angle</h3>
-          <label class="s6 check"><input type="checkbox" name="useRigAngle"> <span>Use the rig’s angle <span id="rig-angle"></span></span></label>
-          <label class="s6"><span class="hint">Degrees, as the ASIAIR shows it after a plate solve</span> <span class="pair"><input name="pa" type="range" min="0" max="360" step="0.5" aria-label="Camera angle slider"><input name="paNum" type="number" min="0" max="360" step="0.1" aria-label="Camera angle"></span></label>
-          <p id="angle-note" class="hint s6 warn" hidden></p>
-
-          <h3 class="form-section">Mosaic</h3>
-          <label class="s2">Columns <input name="cols" type="number" min="1" max="12" step="1"></label>
-          <label class="s2">Rows <input name="rows" type="number" min="1" max="12" step="1"></label>
-          <label class="s2">Overlap % <input name="overlapNum" type="number" min="0" max="50" step="1"></label>
-          <label class="s6" id="order-row">Panel order <select name="order">
-            <option value="rows">Row by row</option>
-            <option value="serpentine">Back and forth in DEC</option>
-          </select></label>
-        </form>
-        <p id="target-summary" class="summary"></p>
-        <details class="more">
-          <summary>Panel centres</summary>
-          <div class="table-wrap">
-            <table class="panels">
-              <thead><tr><th>Name</th><th>RA</th><th>Dec</th><th>ASIAIR angle</th></tr></thead>
-              <tbody id="panel-rows"></tbody>
-            </table>
-          </div>
-        </details>
-
-        <div class="sub-head form-section">
-          <h3>Exposures <span class="hint">for every panel</span></h3>
-          <button id="add-seq" class="small ghost">Add line</button>
-        </div>
-        <div class="seq seq-labels" aria-hidden="true"><span>Type</span><span>Exp (s)</span><span>Gain</span><span>Count</span><span>Bin</span><span></span></div>
-        <div id="seq-list" class="seqs"></div>
-        <p id="seq-summary" class="summary"></p>
-        <p id="seq-note" class="hint" hidden></p>
-
-      </section>
-
       <section class="card send" id="send" hidden>
         <div class="card-head"><h2>Send</h2></div>
         <div id="send-sa" class="send-ways" hidden>
@@ -217,6 +169,56 @@
     <main class="sky">
       <div id="aladin"></div>
       <div id="sky-error" class="sky-error" hidden></div>
+      <section class="card target-panel" id="editor" role="dialog" aria-labelledby="editor-title" hidden>
+        <div class="card-head">
+          <h2 id="editor-title">Target</h2>
+          <div class="tools">
+            <button id="target-delete" class="small danger ghost">Remove</button>
+            <button type="button" id="editor-close" class="ghost small" aria-label="Close the target settings" title="Close (the target stays selected)">✕</button>
+          </div>
+        </div>
+        <form id="target-form" class="form" autocomplete="off">
+          <label class="s4">Name <input name="name" maxlength="60"></label>
+          <label class="s2">Rig <select name="rigId"></select></label>
+          <label class="s3">RA <input name="ra" placeholder="05 35 17.3"></label>
+          <label class="s3">Dec <input name="dec" placeholder="−05 23 28"></label>
+          <label class="s6 check"><input type="checkbox" name="locked"> <span>Lock position <span class="hint">· otherwise dragging the sky moves the target</span></span></label>
+
+          <h3 class="form-section">Camera angle</h3>
+          <label class="s6 check"><input type="checkbox" name="useRigAngle"> <span>Use the rig’s angle <span id="rig-angle"></span></span></label>
+          <label class="s6"><span class="hint">Degrees, as the ASIAIR shows it after a plate solve</span> <span class="pair"><input name="pa" type="range" min="0" max="360" step="0.5" aria-label="Camera angle slider"><input name="paNum" type="number" min="0" max="360" step="0.1" aria-label="Camera angle"></span></label>
+          <p id="angle-note" class="hint s6 warn" hidden></p>
+
+          <h3 class="form-section">Mosaic</h3>
+          <label class="s2">Columns <input name="cols" type="number" min="1" max="12" step="1"></label>
+          <label class="s2">Rows <input name="rows" type="number" min="1" max="12" step="1"></label>
+          <label class="s2">Overlap % <input name="overlapNum" type="number" min="0" max="50" step="1"></label>
+          <label class="s6" id="order-row">Panel order <select name="order">
+            <option value="rows">Row by row</option>
+            <option value="serpentine">Back and forth in DEC</option>
+          </select></label>
+        </form>
+        <p id="target-summary" class="summary"></p>
+        <details class="more">
+          <summary>Panel centres</summary>
+          <div class="table-wrap">
+            <table class="panels">
+              <thead><tr><th>Name</th><th>RA</th><th>Dec</th><th>ASIAIR angle</th></tr></thead>
+              <tbody id="panel-rows"></tbody>
+            </table>
+          </div>
+        </details>
+
+        <div class="sub-head form-section">
+          <h3>Exposures <span class="hint">for every panel</span></h3>
+          <button id="add-seq" class="small ghost">Add line</button>
+        </div>
+        <div class="seq seq-labels" aria-hidden="true"><span>Type</span><span>Exp (s)</span><span>Gain</span><span>Count</span><span>Bin</span><span></span></div>
+        <div id="seq-list" class="seqs"></div>
+        <p id="seq-summary" class="summary"></p>
+        <p id="seq-note" class="hint" hidden></p>
+
+      </section>
     </main>
   </div>
   <dialog id="rig-dialog" class="dialog" aria-labelledby="rig-dialog-title">

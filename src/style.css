@@ -47,6 +47,12 @@ body {
 .sky { position: relative; background: var(--sky); min-height: 300px; }
 #aladin { position: absolute; inset: 0; }
 .sky-error { position: absolute; inset: auto 16px 16px 16px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--danger); border-radius: 8px; }
+/* Target settings: a panel over the right of the sky, so the sky can still be
+   dragged to frame the target while it is open. */
+.target-panel { position: absolute; top: 12px; right: 12px; bottom: 12px; width: min(420px, calc(100% - 24px)); z-index: 5; overflow-y: auto; box-shadow: 0 14px 40px rgb(0 0 0 / 0.4); }
+.target-panel .card-head { position: sticky; top: -14px; margin: -14px -14px 0; padding: 12px 14px 10px; background: var(--panel); border-bottom: 1px solid var(--line); z-index: 1; }
+/* With the panel open, the sky view keeps to the space beside it, so the target stays centred in view. */
+@media (min-width: 761px) { .sky.panel-open #aladin { right: calc(min(420px, 100% - 24px) + 24px); } }
 
 .brand { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 12px 0 10px; margin-bottom: -2px; border-bottom: 1px solid var(--line); }
 .brand-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -188,6 +194,7 @@ h3 .hint { font-weight: 400; margin-left: 4px; }
 .hint[role=status]:empty, .summary:empty { display: none; }
 
 @media (max-width: 760px) {
+  .target-panel { position: fixed; top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 50vh; border-radius: 14px 14px 0 0; }
   .layout { grid-template-columns: 1fr; grid-template-rows: 55vh auto; height: auto; }
   .sky { order: -1; height: 55vh; }
   .side { border-right: 0; padding: 0 16px 16px; overflow: visible; }
