@@ -140,7 +140,7 @@ button[aria-pressed="true"] { background: var(--accent); color: var(--accent-tex
 .dialog::backdrop { background: rgb(5 7 12 / 0.55); }
 .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px 10px; border-bottom: 1px solid var(--line); }
 .dialog-head h2 { margin: 0; font-size: 16px; }
-.dialog .form { padding: 4px 18px 0; overflow-y: auto; min-height: 0; flex: 1; }
+.dialog .form { padding: 4px 18px 0; overflow-y: auto; min-height: 0; flex: 0 1 auto; }
 #rig-fov-summary { flex: 1 0 100%; margin: 0; }
 .dialog-foot { position: sticky; bottom: 0; margin: 4px -18px 0; padding: 12px 18px; background: var(--panel); border-top: 1px solid var(--line); }
 @media (max-width: 520px) {
