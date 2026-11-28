@@ -29,6 +29,16 @@ jobs:
           mkdir -p _site/app
           cp -R site/. _site/
           cp -R index.html src data _site/app/
+      - name: Stamp the planner's files with this version
+        # GitHub Pages lets browsers keep files for 10 minutes, so after an update a browser
+        # could pair the new page with an old script. A version on every link avoids that.
+        run: |
+          v="${GITHUB_SHA::8}"
+          sed -i -e "s#href=\"src/style.css\"#href=\"src/style.css?v=$v\"#" \
+                 -e "s#src=\"src/app.js\"#src=\"src/app.js?v=$v\"#" _site/app/index.html
+          sed -i -E "s#from '\./([a-z]+)\.js'#from './\1.js?v=$v'#g" _site/app/src/*.js
+          grep -q "app.js?v=$v" _site/app/index.html
+          grep -q "equipment.js?v=$v" _site/app/src/app.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
