@@ -1,8 +1,9 @@
 // Ready-made equipment for the rig form. Picking an item fills in the numbers;
 // every number can still be edited, and "Other" leaves them as typed.
 //
-// Cameras: pixel size (µm) and sensor size (px) at bin 1, from the makers'
-// specification pages. DSLR and mirrorless pixel sizes are worked out from
+// Cameras: pixel size (µm) and image size (px) at bin 1, as the makers give
+// them (the effective image, not the total with overscan). Checked against
+// makers' and retailers' pages on 28 Nov 2026. DSLR and mirrorless pixel sizes are worked out from
 // the sensor width, so they can be a few percent out: a plate solve is better.
 // Telescopes: native focal length and aperture (mm). Reducers and flatteners
 // multiply the focal length.
@@ -28,7 +29,7 @@ export const CAMERAS = [
     ['ZWO ASI533MM / MC Pro', 3.76, 3008, 3008],
     ['ZWO ASI585MC (Pro)', 2.9, 3840, 2160],
     ['ZWO ASI662MC', 2.9, 1920, 1080],
-    ['ZWO ASI664MC', 2.9, 2712, 1538],
+    ['ZWO ASI664MC', 2.9, 2704, 1536],
     ['ZWO ASI676MC', 2.0, 3552, 3552],
     ['ZWO ASI678MM / MC', 2.0, 3840, 2160],
     ['ZWO ASI715MC', 1.45, 3864, 2192],
@@ -45,26 +46,26 @@ export const CAMERAS = [
     ['QHY5III462C', 2.9, 1920, 1080],
     ['QHY5III485C', 2.9, 3864, 2180],
     ['QHY5III585C', 2.9, 3856, 2180],
-    ['QHY5III678M / C', 2.0, 3840, 2160],
-    ['QHY5III715C', 1.45, 3864, 2196],
+    ['QHY5III678M / C', 2.0, 3856, 2180],
+    ['QHY5III715C', 1.45, 3840, 2192],
     ['QHY128C', 5.97, 6036, 4028],
     ['QHY163M / C', 3.8, 4656, 3522],
     ['QHY183M / C', 2.4, 5544, 3684],
-    ['QHY268M / C', 3.76, 6280, 4210],
+    ['QHY268M / C', 3.76, 6252, 4176],
     ['QHY294M / C Pro', 4.63, 4164, 2796],
-    ['QHY367C', 4.88, 7376, 4928],
+    ['QHY367C', 4.88, 7376, 4938],
     ['QHY410C', 5.94, 6072, 4044],
-    ['QHY411M / C', 3.76, 14304, 10748],
+    ['QHY411M / C', 3.76, 14208, 10656],
     ['QHY533M / C', 3.76, 3008, 3008],
     ['QHY600M / C', 3.76, 9576, 6388],
   ]],
   ['Player One', [
     ['Player One Ares-M / C Pro', 3.76, 3008, 3008],
     ['Player One Ceres-C', 3.75, 1304, 976],
-    ['Player One Mars-M', 2.9, 1936, 1096],
-    ['Player One Mars-C II', 2.9, 1920, 1080],
+    ['Player One Mars-M / Mars-M II', 2.9, 1944, 1096],
+    ['Player One Mars-C II', 2.9, 1936, 1100],
     ['Player One Neptune-C II', 2.9, 2712, 1538],
-    ['Player One Neptune-M', 2.4, 3096, 2080],
+    ['Player One Neptune-M', 2.4, 3096, 2078],
     ['Player One Poseidon-M / C Pro', 3.76, 6252, 4176],
     ['Player One Uranus-C', 2.9, 3856, 2180],
     ['Player One Zeus 455M / C Pro', 3.76, 9576, 6388],
@@ -76,8 +77,8 @@ export const CAMERAS = [
     ['SVBony SV405CC', 4.63, 4144, 2822],
     ['SVBony SV505C', 2.9, 2712, 1538],
     ['SVBony SV605CC / SV605MC', 3.76, 3008, 3008],
-    ['SVBony SV705C', 2.9, 3840, 2160],
-    ['SVBony SV905C', 2.9, 1920, 1080],
+    ['SVBony SV705C', 2.9, 3856, 2180],
+    ['SVBony SV905C', 3.75, 1280, 960],
     ['Atik Horizon', 3.8, 4644, 3506],
     ['Atik 460EX', 4.54, 2750, 2200],
     ['Atik 383L+', 5.4, 3326, 2504],
@@ -145,7 +146,7 @@ export const TELESCOPES = [
     ['Askar FRA500', 500, 90],
     ['Askar FRA600', 600, 108],
     ['Askar FMA180 Pro', 180, 40],
-    ['Askar FMA230', 230, 50],
+    ['Askar FMA230 (with its 0.84× reducer)', 230, 50],
     ['Askar 71F', 490, 71],
     ['Askar 103APO', 700, 103],
     ['Askar 107PHQ', 749, 107],
@@ -167,16 +168,16 @@ export const TELESCOPES = [
   ['Ritchey–Chrétien (GSO, Astro-Tech, TS and others)', [
     ['RC6 (152 mm f/9)', 1370, 152],
     ['RC8 (203 mm f/8)', 1624, 203],
-    ['RC10 (254 mm f/8)', 2000, 254],
+    ['RC10 (254 mm f/8)', 2032, 254],
     ['RC12 (305 mm f/8)', 2432, 305],
   ]],
   ['Explore Scientific, Meade, Sharpstar', [
     ['Explore Scientific ED80', 480, 80],
     ['Explore Scientific ED102', 714, 102],
     ['Explore Scientific ED127', 952, 127],
-    ['Meade 8″ ACF', 2000, 203],
-    ['Meade 10″ ACF', 2500, 254],
-    ['Meade 12″ ACF', 3048, 305],
+    ['Meade 8″ ACF f/10', 2000, 203],
+    ['Meade 10″ ACF f/10', 2500, 254],
+    ['Meade 12″ ACF f/10', 3048, 305],
     ['Sharpstar 15028HNT', 420, 150],
   ]],
   ['Sky-Watcher', [
@@ -197,7 +198,7 @@ export const TELESCOPES = [
     ['Sky-Watcher Quattro 150P', 600, 150],
     ['Sky-Watcher Quattro 200P', 800, 200],
     ['Sky-Watcher Quattro 250P', 1000, 250],
-    ['Sky-Watcher Skymax 127', 1500, 127],
+    ['Sky-Watcher Skymax 127', 1540, 127],
     ['Sky-Watcher Skymax 150', 1800, 150],
   ]],
   ['Takahashi', [
@@ -214,14 +215,14 @@ export const TELESCOPES = [
   ['William Optics', [
     ['William Optics RedCat 51', 250, 51],
     ['William Optics RedCat 61', 300, 61],
-    ['William Optics RedCat 71', 350, 71],
+    ['William Optics RedCat 71', 348, 71],
     ['William Optics Zenithstar 61', 360, 61],
     ['William Optics Zenithstar 73', 430, 73],
     ['William Optics GT71', 420, 71],
     ['William Optics GT81', 478, 81],
     ['William Optics FLT 91', 540, 91],
     ['William Optics GT102', 703, 102],
-    ['William Optics FLT 120', 840, 120],
+    ['William Optics FLT 120', 780, 120],
     ['William Optics FLT 132', 925, 132],
   ]],
   ['ZWO', [
@@ -285,7 +286,7 @@ export const GUIDE_CAMERAS = [
   'ZWO ASI120MM / MC (Mini)', 'ZWO ASI174MM / MC (Mini)', 'ZWO ASI178MM / MC', 'ZWO ASI220MM Mini',
   'ZWO ASI290MM / MC (Mini)', 'ZWO ASI462MM / MC', 'ZWO ASI662MC', 'ZWO ASI678MM / MC', 'ZWO ASI715MC', 'ZWO ASI432MM',
   'QHY5L-II M / C', 'QHY5III174M', 'QHY5III462C', 'QHY5III678M / C', 'QHY5III715C',
-  'Player One Ceres-C', 'Player One Mars-M', 'Player One Mars-C II', 'Player One Neptune-M', 'SVBony SV305', 'SVBony SV905C',
+  'Player One Ceres-C', 'Player One Mars-M / Mars-M II', 'Player One Mars-C II', 'Player One Neptune-M', 'SVBony SV305', 'SVBony SV905C',
 ];
 
 export const allCameras = () => CAMERAS.flatMap(([, items]) => items);
