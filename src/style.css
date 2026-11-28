@@ -134,6 +134,21 @@ button[aria-pressed="true"] { background: var(--accent); color: var(--accent-tex
 .summary { margin: 0; font-variant-numeric: tabular-nums; }
 .hidden, [hidden] { display: none !important; }
 
+/* The rig form: a dialog over the planner, so the sidebar keeps just the list. */
+.dialog { width: min(640px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); box-shadow: 0 18px 50px rgb(0 0 0 / 0.35); overflow: hidden; }
+.dialog[open] { display: flex; flex-direction: column; }
+.dialog::backdrop { background: rgb(5 7 12 / 0.55); }
+.dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px 10px; border-bottom: 1px solid var(--line); }
+.dialog-head h2 { margin: 0; font-size: 16px; }
+.dialog .form { padding: 4px 18px 0; overflow-y: auto; min-height: 0; flex: 1; }
+#rig-fov-summary { flex: 1 0 100%; margin: 0; }
+.dialog-foot { position: sticky; bottom: 0; margin: 4px -18px 0; padding: 12px 18px; background: var(--panel); border-top: 1px solid var(--line); }
+@media (max-width: 520px) {
+  .dialog .form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dialog .form .s2, .dialog .form .s3, .dialog .form .s4 { grid-column: span 1; }
+  .dialog .form .s4 { grid-column: 1 / -1; }
+}
+
 details summary { cursor: pointer; color: var(--muted); font-size: 12px; padding: 4px 0; }
 details summary:hover { color: var(--text); }
 details[open] > summary { margin-bottom: 4px; }

@@ -486,8 +486,11 @@ function openRigForm(id) {
   showControllerFields();
   fillEquipment(form, r);
   $('#rig-delete').hidden = !id;
-  form.classList.remove('hidden');
+  $('#rig-dialog-title').textContent = id ? `${r.name} settings` : 'Add rig';
   updateRigSummary();
+  const dlg = $('#rig-dialog');
+  if (!dlg.open) dlg.showModal();
+  form.scrollTop = 0;
   renderRigs();
 }
 
@@ -497,9 +500,16 @@ function showControllerFields() {
   form.querySelectorAll('.sa-only').forEach((n) => { n.hidden = !sa; });
 }
 
+// The rig form is a dialog over the planner. Cancel, ✕ and Esc close it
+// without saving; clicking outside it does nothing, so typing isn't lost.
 function closeRigForm() {
+  const dlg = $('#rig-dialog');
+  if (dlg.open) dlg.close();
+  else rigDialogClosed();
+}
+
+function rigDialogClosed() {
   editingRigId = null;
-  $('#rig-form').classList.add('hidden');
   renderRigs();
 }
 
@@ -624,6 +634,8 @@ function setupRigForm() {
   $('#add-rig').addEventListener('click', () => openRigForm(null));
 
   $('#rig-cancel').addEventListener('click', closeRigForm);
+  $('#rig-close').addEventListener('click', closeRigForm);
+  $('#rig-dialog').addEventListener('close', rigDialogClosed);
   $('#rig-delete').addEventListener('click', () => {
     const used = state.targets.filter((t) => t.rigId === editingRigId).length;
     const r = rigById(editingRigId);
