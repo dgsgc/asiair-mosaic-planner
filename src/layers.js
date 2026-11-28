@@ -195,7 +195,11 @@ export function skyLayers(A, aladin) {
     for (const l of LAYERS) if (l.zoomed) refresh(l.id);
   });
 
-  return async function show(id, on) {
+  // Object catalogues once made, for finding the object under a click.
+  const ready = new Map();
+  const isObjects = (id) => id !== 'names' && id !== 'lines' && id !== 'borders' && id !== 'grid';
+
+  async function show(id, on) {
     wanted.set(id, on);
     if (id === 'grid') {
       aladin.setCooGrid({ enabled: on, color: COLOURS.grid, opacity: 0.45, labelSize: 12 });
@@ -212,6 +216,24 @@ export function skyLayers(A, aladin) {
       made.delete(id);
       throw e;
     }
+    if (layer && isObjects(id)) ready.set(id, layer);
     if (layer) (visible(id) ? layer.show() : layer.hide());
+  }
+
+  /** The shown object nearest to pixel x, y of the sky view (within maxPx), or null. */
+  show.objectAt = (x, y, maxPx = 14) => {
+    let best = null;
+    let bestD = maxPx * maxPx;
+    for (const [id, cat] of ready) {
+      if (!visible(id)) continue;
+      for (const src of cat.getSources?.() ?? cat.sources ?? []) {
+        const p = aladin.world2pix(src.ra, src.dec);
+        if (!p) continue;
+        const d = (p[0] - x) ** 2 + (p[1] - y) ** 2;
+        if (d < bestD) { bestD = d; best = { ra: src.ra, dec: src.dec, data: src.data, catalog: cat }; }
+      }
+    }
+    return best;
   };
+  return show;
 }

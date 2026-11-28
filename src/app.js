@@ -204,6 +204,7 @@ async function initSky() {
     if (!e || !Number.isFinite(e.ra) || Date.now() < ignoreMovesUntil) return;
     viewMoved(e.ra, e.dec);
   });
+  // Clicking a labelled object on the sky finds it (see setupFastDrag).
   setupFastDrag($('#aladin'));
   if (t) frameTarget(t);
   // Shapes added while the view is still starting up get lost, so draw
@@ -239,14 +240,20 @@ const DRAG_SPEEDS = [1, 1.5, 2];
 const dragSpeed = () => (DRAG_SPEEDS.includes(state.dragSpeed) ? state.dragSpeed : 1.5);
 function setupFastDrag(box) {
   let last = null;
+  let start = null; // where a press began: a press that hardly moves is a click
   box.addEventListener('mousedown', (e) => {
-    if (e.button !== 0 || dragSpeed() === 1 || !(e.target instanceof HTMLCanvasElement)) return;
+    if (e.button !== 0 || !(e.target instanceof HTMLCanvasElement)) return;
+    start = { x: e.clientX, y: e.clientY, moved: false };
+    if (dragSpeed() === 1) return; // the sky view drags by itself
     e.stopPropagation();
     e.preventDefault();
     last = { x: e.clientX, y: e.clientY };
     box.style.cursor = 'grabbing';
   }, true);
   window.addEventListener('mousemove', (e) => {
+    if (!start) return;
+    if (!start.moved && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 4) return;
+    start.moved = true;
     if (!last || !aladin) return;
     e.stopPropagation();
     const k = dragSpeed();
@@ -261,10 +268,20 @@ function setupFastDrag(box) {
     viewMoved(c[0], c[1]);
   }, true);
   window.addEventListener('mouseup', (e) => {
-    if (!last) return;
-    e.stopPropagation();
-    last = null;
-    box.style.cursor = '';
+    if (!start) return;
+    const clicked = !start.moved;
+    start = null;
+    if (last) {
+      e.stopPropagation();
+      last = null;
+      box.style.cursor = '';
+    }
+    // A click (no drag) on a labelled object finds it, at any drag speed.
+    if (clicked && showLayer?.objectAt) {
+      const r = box.getBoundingClientRect();
+      const o = showLayer.objectAt(e.clientX - r.left, e.clientY - r.top);
+      if (o) objectClicked(o);
+    }
   }, true);
 }
 
@@ -718,6 +735,31 @@ const foundSize = () => {
   const [cols, rows] = $('#found-size').value.split('x').map(Number);
   return { cols, rows };
 };
+
+// Catalogue number → the common name from the planner's list ("NGC 7000" →
+// "North America Nebula"), for objects clicked on the sky.
+const desigKey = (s) => String(s).toLowerCase().replace(/[\s_-]+/g, '');
+let commonNames = null;
+async function commonNameFor(desig) {
+  if (!commonNames) {
+    const { list } = await loadNames();
+    commonNames = new Map(list.filter((n) => n[3]).map(([name, , , d]) => [desigKey(d), name]));
+  }
+  return commonNames.get(desigKey(desig)) ?? null;
+}
+
+async function objectClicked(o) {
+  const layer = o.catalog?.name;
+  const label = o.data?.name;
+  // Only objects: not the panel numbers or constellation names.
+  if (!label || layer === 'Panes' || layer === 'Constellations' || !Number.isFinite(o.ra)) return;
+  const common = (await commonNameFor(label)) || o.data.alt || null;
+  $('#search').value = '';
+  $('#search-status').textContent = '';
+  showFound({ name: common || String(label), desig: String(label), ra: ((o.ra % 360) + 360) % 360, dec: o.dec });
+  // On a phone the sidebar is below the sky: bring the card into view.
+  if (window.matchMedia('(max-width: 760px)').matches) $('#found').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
 
 function showFound(hit) {
   found = hit;
