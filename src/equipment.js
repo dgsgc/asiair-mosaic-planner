@@ -71,9 +71,24 @@ export const CAMERAS = [
     ['Player One Uranus-C', 2.9, 3856, 2180],
     ['Player One Zeus 455M / C Pro', 3.76, 9576, 6388],
   ]],
-  ['ToupTek, SVBony, Atik', [
-    ['ToupTek ATR2600M / C / ATR3CMOS26000KPA', 3.76, 6224, 4168],
-    ['ToupTek ATR533M / C', 3.76, 3008, 3008],
+  ['ToupTek', [
+    ['ToupTek ATR2600M / C / 571C Pro / ATR3CMOS26000KMA / KPA', 3.76, 6224, 4168],
+    ['ToupTek ATR533M / C / ATR3CMOS09000KPA', 3.76, 3008, 3008],
+    ['ToupTek ATR585M / C / ATR3CMOS08300KPA', 2.9, 3840, 2160],
+    ['ToupTek ATR294M (bin 2) / ATR3CMOS10300KPA', 4.63, 4144, 2822],
+    ['ToupTek ATR3CMOS16000KMA / KPA (MN34230)', 3.8, 4656, 3520],
+    ['ToupTek ATR3CMOS20000KMA / KPA (IMX183)', 2.4, 5496, 3672],
+    ['ToupTek ATR3CMOS07100KMA / KPA (IMX428)', 4.5, 3216, 2208],
+    ['ToupTek ATR3CMOS1700KMA / KPA (IMX432)', 9.0, 1608, 1104],
+    ['ToupTek G3M678M / C', 2.0, 3840, 2160],
+    ['ToupTek G3M178M / C', 2.4, 3096, 2080],
+    ['ToupTek G3M224C', 3.75, 1304, 976],
+    ['ToupTek GPM462M / C', 2.9, 1920, 1080],
+    ['ToupTek GPM662C', 2.9, 1920, 1080],
+    ['ToupTek G3M2210M / 2210M', 4.0, 1920, 1080],
+    ['ToupTek GPCMOS02000KMA / KPA (IMX290)', 2.9, 1920, 1080],
+  ]],
+  ['SVBony, Atik', [
     ['SVBony SV305', 2.9, 1920, 1080],
     ['SVBony SV405CC', 4.63, 4144, 2822],
     ['SVBony SV505C', 2.9, 2712, 1538],
@@ -573,6 +588,7 @@ export const GUIDE_CAMERAS = [
   'ZWO ASI290MM / MC (Mini)', 'ZWO ASI462MM / MC', 'ZWO ASI662MC', 'ZWO ASI678MM / MC', 'ZWO ASI715MC', 'ZWO ASI432MM',
   'QHY5L-II M / C', 'QHY5III174M', 'QHY5III462C', 'QHY5III678M / C', 'QHY5III715C',
   'Orion StarShoot AutoGuider', 'Starlight Xpress Lodestar / Lodestar X2', 'QHY5 (original)',
+  'ToupTek GPM462M / C', 'ToupTek GPM662C', 'ToupTek G3M678M / C', 'ToupTek G3M2210M / 2210M', 'ToupTek GPCMOS02000KMA / KPA (IMX290)',
   'Player One Ceres-C', 'Player One Mars-M / Mars-M II', 'Player One Mars-C II', 'Player One Neptune-M', 'SVBony SV305', 'SVBony SV905C',
 ];
 
