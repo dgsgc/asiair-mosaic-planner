@@ -289,6 +289,8 @@ enum SelfCheck {
               r.rigs = document.querySelectorAll('#rig-list li').length;
               r.names = (await fetch('data/names.json').then((x) => x.json()).catch(() => null))?.names?.length ?? null;
               r.suggestions = document.querySelectorAll('#name-suggestions option').length;
+              const rf = document.querySelector('#rig-form')?.elements;
+              r.equipment = rf ? { scopes: rf.scope.options.length - 1, cameras: rf.preset.options.length - 1, reducers: rf.reducer.options.length } : null;
               r.sesame = await fetch('https://vizier.cfa.harvard.edu/viz-bin/nph-sesame/-oI/SNV?M31').then((x) => x.text()).then((x) => x.includes('%J')).catch((e) => String(e));
               r.sendHeading = document.querySelector('#send-asiair h3')?.textContent;
               if (\(CommandLine.arguments.contains("--check-send"))) {
