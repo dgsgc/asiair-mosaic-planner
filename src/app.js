@@ -788,7 +788,7 @@ function setupRigForm() {
         ? 'Location is blocked for this page. Allow it in the browser’s settings for this site, and for the browser itself in System Settings → Privacy & Security → Location Services (Mac), then try again.'
         : err?.code === 3
           ? 'The computer took too long to find its location.'
-          : 'The computer couldn’t work out where it is (Location Services may be off).';
+          : 'The computer couldn’t work out where it is. Computers find themselves from nearby Wi‑Fi networks, so turn Wi‑Fi on (it needn’t join one) and try again.';
       hint.textContent = `${why} Or paste the coordinates from a map into Latitude: in Google Maps, right-click your site and click the numbers at the top to copy them.`;
       hint.classList.add('warn');
       locate.disabled = false;
