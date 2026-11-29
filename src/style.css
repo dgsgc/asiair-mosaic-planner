@@ -152,6 +152,8 @@ button.fold .current:empty { display: none; }
 .form > *, .rig-sec > * { min-width: 0; }
 .form label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
 .form input, .form select { width: 100%; }
+/* Examples in empty boxes must not look like values. */
+.form input::placeholder { color: var(--muted); opacity: 0.6; font-style: italic; }
 /* A long option (some camera names are) otherwise counts as overflow, and the
    dialog scrolls sideways. Paint containment keeps it inside the select. */
 .form select { contain: paint; }

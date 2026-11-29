@@ -1864,6 +1864,7 @@ function renderNight(t, rig) {
   const chart = $('#night-chart');
   const site = hasSite(rig);
   $('#night-nosite').hidden = site;
+  if (!site) $('#night-nosite-text').textContent = `${rig?.name ?? 'This target’s rig'} has no site yet: add its latitude and longitude to see when this target is up, with darkness and the moon.`;
   chart.hidden = !site;
   $('#night-summary').hidden = !site;
   $('.night-nav').hidden = !site;
