@@ -70,6 +70,14 @@ body {
 .tools { display: flex; gap: 6px; }
 .brand .intro { margin: 6px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
 .plan-files { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.plan-files .night-toggle { margin-left: auto; }
+button.night-toggle[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); border-color: var(--accent); }
+/* Night mode: the page, the sky and every dialog in shades of pure red. */
+html.night { filter: url(#night-red); background: #000; }
+html.night body { --bg: #000; --panel: #0b0b0b; --field: #050505; --accent-text: #000; }
+/* Solid buttons are the brightest things on the page: tone them down at night. */
+html.night button:not(.ghost):not(.fold), html.night .button:not(.ghost) { background: color-mix(in srgb, var(--accent) 55%, #000); border-color: color-mix(in srgb, var(--accent) 55%, #000); }
+.filters { position: absolute; width: 0; height: 0; }
 .btn-icon { width: 13px; height: 13px; margin-right: 4px; flex: none; }
 /* Sky view settings: labels in one column, controls in the other. */
 .settings { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 10px 8px; align-items: center; }

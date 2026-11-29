@@ -129,6 +129,10 @@ const SURVEY_MIRRORS = {
   'P/SDSS9/color': ['https://irsa.ipac.caltech.edu/data/hips/CDS/SDSS/DR9/color', 'https://alasky.cds.unistra.fr/SDSS/DR9/color'],
   'P/Mellinger/color': ['https://alasky.cds.unistra.fr/MellingerRGB'],
   'CDS/P/DESI-Legacy-Surveys/DR10/color': ['https://alasky.cds.unistra.fr/DESI-legacy-surveys/DR10/CDS_P_DESI-Legacy-Surveys_DR10_color'],
+  // Narrowband, for framing emission nebulae that DSS barely shows. NSNS is an
+  // amateur survey (about 6″ per pixel), Finkbeiner a coarse whole-sky H-alpha map.
+  'simg.de/P/NSNS/DR0_2/ohs8': ['https://alasky.cds.unistra.fr/simg.de/simg.de_P_NSNS_DR0_2_ohs8', 'https://alaskybis.cds.unistra.fr/simg.de/simg.de_P_NSNS_DR0_2_ohs8'],
+  'CDS/P/Finkbeiner': ['https://skies.esac.esa.int/FinkbeinerHa', 'https://alasky.cds.unistra.fr/FinkbeinerHalpha'],
 };
 
 function withTimeout(promise, ms) {
@@ -148,7 +152,7 @@ async function pickSurveyUrl(id) {
   const url = await firstAnswering(known);
   if (url) return url;
   try {
-    const cdsId = id.startsWith('CDS/') ? id : `CDS/${id}`;
+    const cdsId = id.startsWith('P/') ? `CDS/${id}` : id;
     const r = await withTimeout(fetch(`https://alasky.cds.unistra.fr/MocServer/query?ID=${encodeURIComponent(cdsId)}&fmt=json&get=record`), 5000);
     const rec = (await r.json())[0] || {};
     const listed = Object.keys(rec).filter((k) => /^hips_service_url(_\d+)?$/.test(k)).sort().map((k) => rec[k]);
@@ -174,6 +178,7 @@ async function showSurvey(id) {
     return;
   }
   box.hidden = true;
+  document.querySelector('.nsns-credit').hidden = !id.includes('NSNS');
   aladin?.setBaseImageLayer(A.imageHiPS(url, { name: id }));
 }
 
@@ -1609,6 +1614,22 @@ function download(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// ---- night mode ----------------------------------------------------------
+// The whole page in shades of red, for use at the scope. Kept per browser
+// (it's about this screen, not the plan).
+const NIGHT_KEY = 'asiair-mosaic-planner.night';
+function setNight(on) {
+  document.documentElement.classList.toggle('night', on);
+  $('#night-mode').setAttribute('aria-pressed', String(on));
+  try { localStorage.setItem(NIGHT_KEY, on ? '1' : ''); } catch { /* fine */ }
+}
+function setupNight() {
+  let on = false;
+  try { on = localStorage.getItem(NIGHT_KEY) === '1'; } catch { /* fine */ }
+  setNight(on);
+  $('#night-mode').addEventListener('click', () => setNight(!document.documentElement.classList.contains('night')));
+}
+
 // ---- plan files ----------------------------------------------------------
 function setupPlanFiles() {
   $('#export-plan').addEventListener('click', () => {
@@ -1672,5 +1693,6 @@ setupSeqs();
 setupCsv();
 setupTargetScheduler();
 setupPlanFiles();
+setupNight();
 changed();
 initSky();
