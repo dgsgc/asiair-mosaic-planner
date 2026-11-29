@@ -108,7 +108,11 @@ h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: 
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 /* Folded or open, a card's heading row keeps the same padding and height
    (whether a chip, a button or nothing sits beside it), so headings don't jump. */
-.card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; height: 32px; }
+/* Heading rows are as tall as their tallest button (27px), so the heading
+   text has about 14px above it, below it and under the card's last row,
+   open or folded. */
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; height: 28px; margin-bottom: 2px; }
+.card.folded .card-head { margin-bottom: 0; }
 .card-head h2 { display: flex; align-items: center; align-self: stretch; line-height: 1; }
 /* Folding card heading: looks like the other headings, with a caret. */
 button.fold { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; }
