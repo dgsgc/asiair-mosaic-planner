@@ -403,3 +403,59 @@ export function telescopiusCsv({ centre, pa, cols, rows, overlap, fov }) {
   }
   return lines.join('\n');
 }
+
+// ---- N.I.N.A. Target Scheduler --------------------------------------------
+// Target Scheduler (a N.I.N.A. plugin) bulk-imports targets from a CSV with
+// the columns name, ra, dec, rotation, roi and type (its CsvTargetLoader).
+// RA and Dec go through N.I.N.A.'s HMSToDegrees / DMSToDegrees, which read
+// the numbers in order and take the sign from a "-", so 05:35:17.3 and
+// -05:23:28 both work. Rotation is the sky position angle (east of north):
+// the same loader takes Telescopius's "position angle (east)" as Rotation.
+// Exposures can't go in the file; they come from a template target picked
+// at import.
+
+/** RA as 05:35:17.3 (J2000), for Target Scheduler. */
+export function formatRaTs(ra) {
+  const total = Math.round((normRa(ra) / 15) * 36000) % (24 * 36000);
+  const ds = total % 600;
+  const m = Math.floor(total / 600) % 60;
+  const h = Math.floor(total / 36000);
+  return `${pad(h)}:${pad(m)}:${(ds / 10).toFixed(1).padStart(4, '0')}`;
+}
+
+/** Dec as -05:23:28 (J2000), for Target Scheduler. */
+export function formatDecTs(dec) {
+  const { d, m, s } = sexagesimal(dec, 1);
+  const sign = dec < 0 && d + m + s > 0 ? '-' : '+';
+  return `${sign}${pad(d)}:${pad(m)}:${pad(s)}`;
+}
+
+/** A panel's name in Target Scheduler: "NGC 7000 Panel 1", numbered in shooting order. */
+export function tsPanelName(name, number, count) {
+  const clean = String(name).replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Target';
+  return count > 1 ? `${clean} Panel ${number}` : clean;
+}
+
+const csvField = (v) => {
+  const s = String(v);
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+/**
+ * A Target Scheduler import file: one row per panel of every target given.
+ * Each target: {name, centre: {ra, dec}, pa, cols, rows, overlap, order, fov}.
+ * `type` is the target's name, so the import can pick one mosaic out of a
+ * file holding several.
+ */
+export function targetSchedulerCsv(targets) {
+  const lines = ['name,ra,dec,rotation,roi,type'];
+  for (const t of targets) {
+    const panels = targetPanels(t);
+    const type = String(t.name).replace(/[\r\n]+/g, ' ').trim() || 'Target';
+    panels.forEach((p, i) => {
+      const rot = Math.round((((p.pa % 360) + 360) % 360) * 10) / 10;
+      lines.push([tsPanelName(t.name, i + 1, panels.length), formatRaTs(p.ra), formatDecTs(p.dec), (rot === 360 ? 0 : rot).toFixed(1), 100, type].map(csvField).join(','));
+    });
+  }
+  return `${lines.join('\r\n')}\r\n`;
+}

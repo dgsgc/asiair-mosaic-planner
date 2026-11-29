@@ -24,6 +24,7 @@ Your rigs and targets stay in your browser (or in the app). The planner never co
 - **Exposures:** give each target its exposure lines (type, exposure, gain, count, binning) and see the time per panel and for the whole mosaic.
 - **Sending to the ASIAIR:** in the Mac app, **Send to ASIAIR** enters the plans into the ASIAIR app for Mac, exposures included (see [Sending plans to the ASIAIR](#sending-plans-to-the-asiair)).
 - **Into the ASIAIR app by hand:** "Copy this target" or "Copy all for <rig>" puts the panels on the clipboard in the ASIAIR app's own plan text format (the one its Share button writes). Paste it with Import on the app's Plan screen. Panels are named the way the app names its own mosaics, for example `NGC 7000_1-2`.
+- **N.I.N.A. Target Scheduler:** set a rig's controller to "N.I.N.A. Target Scheduler" and its Send card saves a file for Target Scheduler's bulk import instead (see [Sending to N.I.N.A.'s Target Scheduler](#sending-to-ninas-target-scheduler)). Everything that differs follows the rig: panel names, the labels on the sky, and angles, which are shown as N.I.N.A.'s position angle.
 - **Plan files:** save and open your rigs and targets as a JSON file, to move them to another computer or between the web page and the app.
 - **Tidy sidebar:** the Sky view and Rigs cards fold away to one line (showing the survey and the rig in use); the target card is split into Position, Camera angle, Mosaic and Exposures, with sending in its own card.
 
@@ -76,6 +77,12 @@ The planner can't write to an ASIAIR itself (the ASIAIR only takes plans from ZW
 - **Mac app (easiest):** press **Send to ASIAIR: this target** or **…all for <rig>**. A Send panel slides down with the plans; with the ASIAIR app for Mac open and connected, press **Send to ASIAIR** there and leave the mouse alone while it works. Each target becomes its own ASIAIR plan, every panel with its exposure lines; nothing is started. Details and limits: [helper/README.md](helper/README.md).
 - **ASIAIR Plan Sender** (from the online planner; Mac, Apple silicon): save a send file with "Send file: this target" or "Send file: all for <rig>", then open it in the [Plan Sender](helper/README.md) with the ASIAIR app open. Each target becomes its own ASIAIR plan, exposures included. [Download the Plan Sender](https://github.com/dgsgc/asiair-mosaic-planner/releases/tag/sender-v0.1.1).
 - **By hand:** copy the panels, paste them with Import in the ASIAIR app's plan, and add the exposure lines in the app.
+
+## Sending to N.I.N.A.'s Target Scheduler
+
+[Target Scheduler](https://tcpalmer.github.io/nina-scheduler/) can't take targets over the network, so the planner saves a CSV file for its bulk import: **Save file: this target** or **…all for <rig>**. Each panel is one row (`name, ra, dec, rotation, roi, type`): named like `NGC 7000 Panel 1` in shooting order, J2000 coordinates, rotation as the sky position angle (east of north, as N.I.N.A. shows after a plate solve), and the target's name as `type`, so the import can pick one mosaic out of a file holding several.
+
+In N.I.N.A., open Target Scheduler, select the profile, use bulk import, pick the file, choose a project and a template target for the exposure plans, and import. Turn on the project's Mosaic setting for a mosaic. The file can't carry exposures: Target Scheduler takes them from its own exposure templates, by filter.
 
 ## What the ASIAIR app does with the pasted text
 

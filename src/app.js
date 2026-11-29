@@ -2,7 +2,7 @@ import A from 'https://cdn.jsdelivr.net/npm/aladin-lite@3.8.2/dist/aladin.js';
 import {
   rigFov, cameraFov, mosaicPanels, mosaicExtent, asiairPlanText, panelName,
   sequenceSeconds, formatDuration, formatRa, formatDec, parseRa, parseDec,
-  asiairToPa, paToAsiair, senderFile, orderPanels, PANEL_ORDERS, rigPlanUrl,
+  asiairToPa, paToAsiair, senderFile, targetSchedulerCsv, tsPanelName, orderPanels, PANEL_ORDERS, rigPlanUrl,
 } from './mosaic.js';
 import { LAYERS, skyLayers, upgradeLayers } from './layers.js';
 import { nameIndex, findLocal, sesameQueries } from './search.js';
@@ -36,10 +36,12 @@ const defaultOrder = (rig) => (isSa(rig) ? 'serpentine' : 'rows');
 const SEQ_TYPES = ['Light', 'Dark', 'Flat', 'Bias'];
 const newSeq = () => ({ type: 'Light', exp: 300, gain: '', repeat: 10, bin: 1 });
 
-// What a rig's plans go to: the ASIAIR (by paste or the Plan Sender) or a
-// Star Adventurer controller (sent over the network to its /plan address).
-const CONTROLLERS = ['asiair', 'star-adventurer'];
+// What a rig's plans go to: the ASIAIR (by paste or the Plan Sender), a
+// Star Adventurer controller (sent over the network to its /plan address)
+// or N.I.N.A.'s Target Scheduler plugin (a file for its bulk import).
+const CONTROLLERS = ['asiair', 'star-adventurer', 'nina-ts'];
 const isSa = (rig) => rig?.controller === 'star-adventurer';
+const isNina = (rig) => rig?.controller === 'nina-ts';
 
 // Older saved plans lack newer fields.
 function upgrade(s) {
@@ -68,6 +70,10 @@ const rigAngle = (rig) => (rig && Number.isFinite(rig.angle) ? rig.angle : 0);
 const targetAngle = (t) => (t.useRigAngle ? rigAngle(rigById(t.rigId)) : t.pa);
 const targetPa = (t) => asiairToPa(targetAngle(t));
 const fmtAngle = (a) => `${Math.round(a * 10) / 10}°`;
+// N.I.N.A. shows the position angle after a plate solve, so a N.I.N.A. rig's
+// angles are shown and typed that way; they're still kept as the ASIAIR's.
+// The conversion is its own inverse, so it works both ways.
+const shownAngle = (rig, a) => (isNina(rig) ? paToAsiair(a) : a);
 
 function loadState() {
   try {
@@ -317,9 +323,12 @@ function draw() {
     if (!rig) continue;
     const isSel = sel && t.id === sel.id;
     const panels = mosaicPanels({ centre: t, pa: targetPa(t), cols: t.cols, rows: t.rows, overlap: t.overlap, fov: rigFov(rig) });
+    // Labels match the names each controller gets: ASIAIR "row-col", Target
+    // Scheduler "Panel n" in shooting order.
+    const shot = isNina(rig) ? orderPanels(panels, t.order, targetPa(t)) : null;
     for (const p of panels) {
       overlay.add(A.polygon(p.corners.map((c) => [...c]), { color: rig.color, lineWidth: isSel ? 2.5 : 1, opacity: isSel ? 1 : OTHER_OPACITY }));
-      if (isSel && panels.length > 1) panes.push(A.source(p.ra, p.dec, { name: `${p.row}-${p.col}` }));
+      if (isSel && panels.length > 1) panes.push(A.source(p.ra, p.dec, { name: shot ? `Panel ${shot.indexOf(p) + 1}` : `${p.row}-${p.col}` }));
       if (isSel && p.index === 1) {
         // A short tick inside the top edge of pane 1 shows which way is "up" for the camera.
         const [tl, tr] = p.corners;
@@ -423,7 +432,7 @@ function renderRigs() {
     list.append(el('li', { class: cls, style: `--rig:${r.color}`, title: inUse ? `Planning with ${r.name}` : `Plan with ${r.name}`, 'aria-current': inUse ? 'true' : 'false', onclick: () => useRig(r.id) },
       el('span', { class: 'dot', style: `background:${r.color}` }),
       el('span', { class: 'name' }, r.name),
-      el('span', { class: 'meta' }, `${fmtDeg(f.width)} × ${fmtDeg(f.height)} · ${fmtAngle(rigAngle(r))}`),
+      el('span', { class: 'meta' }, `${fmtDeg(f.width)} × ${fmtDeg(f.height)} · ${fmtAngle(shownAngle(r, rigAngle(r)))}`),
       cog));
   }
 }
@@ -472,7 +481,8 @@ function rigFormValues(form) {
     focalLength: num('focalLength'), pixelSize: num('pixelSize'),
     sensorWidthPx: num('sensorWidthPx'), sensorHeightPx: num('sensorHeightPx'),
     fovWidth: num('fovWidth'), fovHeight: num('fovHeight'),
-    angle: (((num('angle') ?? 0) % 360) + 360) % 360,
+    // The field shows a N.I.N.A. rig's angle as N.I.N.A. does; it's kept as the ASIAIR's.
+    angle: shownAngle({ controller: form.elements.controller.value }, (((num('angle') ?? 0) % 360) + 360) % 360),
     controller: CONTROLLERS.includes(form.elements.controller.value) ? form.elements.controller.value : 'asiair',
     address: form.elements.address.value.trim(),
     camera: form.elements.preset.value,
@@ -509,6 +519,8 @@ function openRigForm(id) {
     form.elements[k].value = r[k] ?? '';
   }
   form.elements.controller.value = r.controller || 'asiair';
+  if (Number.isFinite(r.angle)) form.elements.angle.value = Math.round(shownAngle(r, r.angle) * 10) / 10;
+  form.dataset.controller = form.elements.controller.value;
   showControllerFields();
   fillEquipment(form, r);
   $('#rig-delete').hidden = !id;
@@ -522,8 +534,18 @@ function openRigForm(id) {
 
 function showControllerFields() {
   const form = $('#rig-form');
-  const sa = form.elements.controller.value === 'star-adventurer';
-  form.querySelectorAll('.sa-only').forEach((n) => { n.hidden = !sa; });
+  const ctl = form.elements.controller.value;
+  form.querySelectorAll('.sa-only').forEach((n) => { n.hidden = ctl !== 'star-adventurer'; });
+  // Switching to or from N.I.N.A. keeps the same camera angle, written the other way.
+  const was = form.dataset.controller;
+  const angle = parseFloat(form.elements.angle.value);
+  if (was && (was === 'nina-ts') !== (ctl === 'nina-ts') && Number.isFinite(angle)) {
+    form.elements.angle.value = Math.round(paToAsiair(angle) * 10) / 10;
+  }
+  form.dataset.controller = ctl;
+  form.querySelector('.angle-hint').textContent = ctl === 'nina-ts'
+    ? 'The position angle N.I.N.A. shows after a plate solve. New targets use it.'
+    : 'The angle the ASIAIR shows after a plate solve. New targets use it.';
 }
 
 // The rig form is a dialog over the planner. Cancel, ✕ and Esc close it
@@ -909,13 +931,15 @@ function renderEditor() {
   rigSel.value = t.rigId; // its options were just rebuilt, so always set it
   set('ra', formatRa(t.ra));
   set('dec', formatDec(t.dec));
-  const pa = targetAngle(t);
+  const tRig = rigById(t.rigId);
+  const pa = shownAngle(tRig, targetAngle(t));
   set('pa', pa);
   set('paNum', Math.round(pa * 10) / 10);
+  $('#angle-how').textContent = isNina(tRig) ? 'Position angle, as N.I.N.A. shows it after a plate solve' : 'Degrees, as the ASIAIR shows it after a plate solve';
   form.elements.useRigAngle.checked = t.useRigAngle;
   form.elements.locked.checked = !!t.locked;
   form.elements.pa.disabled = form.elements.paNum.disabled = t.useRigAngle;
-  const ra0 = rigAngle(rigById(t.rigId));
+  const ra0 = shownAngle(tRig, rigAngle(tRig));
   $('#rig-angle').textContent = `(${fmtAngle(ra0)})`;
   const note = $('#angle-note');
   const diff = Math.abs(((pa - ra0 + 540) % 360) - 180);
@@ -925,7 +949,7 @@ function renderEditor() {
   set('rows', t.rows);
   set('overlapNum', Math.round(t.overlap * 100));
   set('order', t.order || 'rows');
-  $('#order-row').hidden = t.cols * t.rows === 1;
+  $('#order-row').hidden = t.cols * t.rows === 1 || isNina(rigById(t.rigId));
   $('#editor-title').textContent = t.name;
 
   const rig = rigById(t.rigId);
@@ -941,13 +965,18 @@ function renderEditor() {
   $('#send-rig').textContent = inApp ? `Send to ASIAIR: all for ${rig.name}` : `Send file: all for ${rig.name}`;
   $('#sa-send-rig').textContent = `Send all for ${rig.name}`;
   $('#send-sa').hidden = !isSa(rig);
-  $('#send-asiair').hidden = isSa(rig);
+  $('#send-nina').hidden = !isNina(rig);
+  $('#send-asiair').hidden = isSa(rig) || isNina(rig);
+  $('#ts-file-rig').textContent = `Save file: all for ${rig.name}`;
+  $('#panel-angle-head').textContent = isNina(rig) ? 'Angle (PA)' : 'ASIAIR angle';
   const rows = $('#panel-rows');
   rows.replaceChildren();
   const ordered = orderPanels(mosaicPanels({ centre: t, pa: targetPa(t), cols: t.cols, rows: t.rows, overlap: t.overlap, fov }), t.order, targetPa(t));
   for (const [i, p] of ordered.entries()) {
-    rows.append(el('tr', {}, el('td', {}, n > 1 ? `${i + 1}. ${panelName(t.name, p, n)}` : panelName(t.name, p, n)),
-      el('td', {}, formatRa(p.ra)), el('td', {}, formatDec(p.dec)), el('td', {}, `${paToAsiair(p.pa).toFixed(1)}°`)));
+    const label = isNina(rig) ? tsPanelName(t.name, i + 1, n) : n > 1 ? `${i + 1}. ${panelName(t.name, p, n)}` : panelName(t.name, p, n);
+    const angle = isNina(rig) ? ((p.pa % 360) + 360) % 360 : paToAsiair(p.pa);
+    rows.append(el('tr', {}, el('td', {}, label),
+      el('td', {}, formatRa(p.ra)), el('td', {}, formatDec(p.dec)), el('td', {}, `${angle.toFixed(1)}°`)));
   }
   renderSeqs(t);
 }
@@ -1007,7 +1036,11 @@ function updateSeqSummary(t) {
   const per = sequenceSeconds(used);
   const frames = used.reduce((a, s) => a + (Number(s.repeat) || 0), 0);
   const note = $('#seq-note');
-  note.hidden = !sa;
+  note.hidden = !sa && !isNina(rigById(t.rigId));
+  if (!sa) {
+    note.classList.remove('warn');
+    note.textContent = 'Target Scheduler takes exposures from its own templates, by filter, so these lines aren’t in its file. Use them as a reminder when you pick the template target at import.';
+  }
   if (sa) {
     const extra = t.seqs.length - used.length;
     note.classList.toggle('warn', extra > 0 || !used.length);
@@ -1072,8 +1105,8 @@ function setupTargetForm() {
       case 'dec': { const v = parseDec(f.dec.value); if (Number.isFinite(v) && Math.abs(v) <= 90) { t.dec = v; centreOn(t); } break; }
       case 'locked': t.locked = f.locked.checked; if (!t.locked) centreOn(t); break;
       case 'useRigAngle': t.useRigAngle = f.useRigAngle.checked; if (!t.useRigAngle) t.pa = rigAngle(rigById(t.rigId)); break;
-      case 'pa': t.pa = clamp(parseFloat(f.pa.value), 0, 360, 0); f.paNum.value = t.pa; break;
-      case 'paNum': t.pa = clamp(parseFloat(f.paNum.value), 0, 360, t.pa); f.pa.value = t.pa; break;
+      case 'pa': { const a = clamp(parseFloat(f.pa.value), 0, 360, 0); t.pa = shownAngle(rigById(t.rigId), a); f.paNum.value = a; break; }
+      case 'paNum': { const a = clamp(parseFloat(f.paNum.value), 0, 360, shownAngle(rigById(t.rigId), t.pa)); t.pa = shownAngle(rigById(t.rigId), a); f.pa.value = a; break; }
       case 'cols': t.cols = Math.round(clamp(parseFloat(f.cols.value), 1, 12, t.cols)); break;
       case 'rows': t.rows = Math.round(clamp(parseFloat(f.rows.value), 1, 12, t.rows)); break;
       case 'order': t.order = PANEL_ORDERS.includes(f.order.value) ? f.order.value : 'rows'; break;
@@ -1209,6 +1242,32 @@ function textForTargets(targets) {
   return asiairPlanText(targets.filter((t) => rigById(t.rigId)).map((t) => ({
     name: t.name, centre: t, pa: targetPa(t), cols: t.cols, rows: t.rows, overlap: t.overlap, order: t.order, fov: rigFov(rigById(t.rigId)),
   })));
+}
+
+function tsFileFor(targets) {
+  return targetSchedulerCsv(targets.filter((t) => rigById(t.rigId)).map((t) => ({
+    name: t.name, centre: t, pa: targetPa(t), cols: t.cols, rows: t.rows, overlap: t.overlap, order: t.order, fov: rigFov(rigById(t.rigId)),
+  })));
+}
+
+function setupTargetScheduler() {
+  const status = $('#ts-status');
+  const save = (targets) => {
+    const rig = rigById(targets[0].rigId);
+    const text = tsFileFor(targets);
+    const rows = text.trimEnd().split('\n').length - 1;
+    const base = targets.length > 1 ? `${safeName(rig?.name || 'rig')}_targets` : safeName(targets[0].name);
+    download(`${base}_target_scheduler.csv`, text, 'text/csv');
+    status.textContent = `Saved ${rows} target${rows > 1 ? 's' : ''}${targets.length > 1 ? ` from ${targets.length} plans` : ''}. Import it with Target Scheduler’s bulk import.`;
+  };
+  $('#ts-file-target').addEventListener('click', () => {
+    const t = selected();
+    if (t) save([t]);
+  });
+  $('#ts-file-rig').addEventListener('click', () => {
+    const t = selected();
+    if (t) save(state.targets.filter((x) => x.rigId === t.rigId));
+  });
 }
 
 function setupCsv() {
@@ -1436,6 +1495,7 @@ setupRigForm();
 setupTargetForm();
 setupSeqs();
 setupCsv();
+setupTargetScheduler();
 setupPlanFiles();
 changed();
 initSky();

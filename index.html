@@ -125,6 +125,29 @@
           </div>
           <p id="sa-status" class="hint" role="status"></p>
         </div>
+        <div id="send-nina" class="send-ways" hidden>
+          <div class="way">
+            <h3>To N.I.N.A.’s Target Scheduler</h3>
+            <p class="hint">Save a file for Target Scheduler’s bulk import. Each panel becomes a target, named like “NGC 7000 Panel 1”, with its position and angle. Copy it to the N.I.N.A. PC if that’s another computer.</p>
+            <div class="row">
+              <button id="ts-file-target">Save file: this target</button>
+              <button id="ts-file-rig" class="ghost">Save file: all for rig</button>
+            </div>
+            <p id="ts-status" class="hint" role="status"></p>
+          </div>
+          <div class="mores">
+          <details class="more howto">
+            <summary>How to import it into Target Scheduler</summary>
+            <ol>
+              <li>In N.I.N.A., open Target Scheduler’s navigator (Plugins → Target Scheduler) and select the profile for this rig.</li>
+              <li>Choose bulk import, pick the file, and if it holds several targets choose one in Type to import just that one.</li>
+              <li>Choose a project (or make a new one), and a template target whose exposure plans are copied to every panel. Then import.</li>
+              <li>For a mosaic, turn on the project’s Mosaic setting, so Target Scheduler finishes panels in turn.</li>
+            </ol>
+            <p>The file can’t carry exposures: Target Scheduler takes them from its own exposure templates, by filter. The exposure lines here are a reminder of what to set up. Angles are position angles, as N.I.N.A. shows them after a plate solve. Coordinates are J2000.</p>
+          </details>
+          </div>
+        </div>
         <div id="send-asiair" class="send-ways">
           <div class="way">
             <h3 data-app="Straight to the ASIAIR app">With the ASIAIR Plan Sender app</h3>
@@ -186,7 +209,7 @@
 
           <h3 class="form-section">Camera angle</h3>
           <label class="s6 check"><input type="checkbox" name="useRigAngle"> <span>Use the rig’s angle <span id="rig-angle"></span></span></label>
-          <label class="s6"><span class="hint">Degrees, as the ASIAIR shows it after a plate solve</span> <span class="pair"><input name="pa" type="range" min="0" max="360" step="0.5" aria-label="Camera angle slider"><input name="paNum" type="number" min="0" max="360" step="0.1" aria-label="Camera angle"></span></label>
+          <label class="s6"><span class="hint" id="angle-how">Degrees, as the ASIAIR shows it after a plate solve</span> <span class="pair"><input name="pa" type="range" min="0" max="360" step="0.5" aria-label="Camera angle slider"><input name="paNum" type="number" min="0" max="360" step="0.1" aria-label="Camera angle"></span></label>
           <p id="angle-note" class="hint s6 warn" hidden></p>
 
           <h3 class="form-section">Mosaic</h3>
@@ -203,7 +226,7 @@
           <summary>Panel centres</summary>
           <div class="table-wrap">
             <table class="panels">
-              <thead><tr><th>Name</th><th>RA</th><th>Dec</th><th>ASIAIR angle</th></tr></thead>
+              <thead><tr><th>Name</th><th>RA</th><th>Dec</th><th id="panel-angle-head">ASIAIR angle</th></tr></thead>
               <tbody id="panel-rows"></tbody>
             </table>
           </div>
@@ -232,6 +255,7 @@
       <label class="s3">Controller <select name="controller">
         <option value="asiair">ASIAIR</option>
         <option value="star-adventurer">Star Adventurer controller</option>
+        <option value="nina-ts">N.I.N.A. Target Scheduler</option>
       </select></label>
       <label class="s3 sa-only">Address <input name="address" placeholder="http://rig.local" maxlength="120"></label>
       <h3 class="form-section">Telescope</h3>

@@ -5,6 +5,7 @@ import {
   telescopiusCsv, formatRaTelescopius, formatDecTelescopius, parseRa, parseDec, mosaicExtent,
   formatRaAsiair, formatDecAsiair, asiairPlanText, sequenceSeconds, formatDuration,
   asiairToPa, paToAsiair, senderFile, orderPanels, rigPlanUrl,
+  targetSchedulerCsv, formatRaTs, formatDecTs, tsPanelName,
 } from '../src/mosaic.js';
 
 const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg ?? ''} ${a} vs ${b} (±${tol})`);
@@ -196,4 +197,34 @@ test('Star Adventurer controller address becomes its /plan URL', () => {
   assert.equal(rigPlanUrl('10.0.0.5:8080'), 'http://10.0.0.5:8080/plan');
   assert.equal(rigPlanUrl('http://10.0.0.5:8080/plan'), 'http://10.0.0.5:8080/plan');
   assert.equal(rigPlanUrl('HTTPS://example.test'), 'HTTPS://example.test/plan');
+});
+
+// N.I.N.A.'s DMSToDegrees: the numbers in order, the sign from any "-".
+const ninaDms = (s) => {
+  const m = s.trim().match(/[0-9.]+/g) || [];
+  const [d = 0, mi = 0, se = 0] = m.map(Number);
+  return (s.includes('-') ? -1 : 1) * (d + mi / 60 + se / 3600);
+};
+
+test('Target Scheduler coordinates read back through N.I.N.A.’s parser', () => {
+  for (const ra of [0, 0.004, 83.8221, 180, 359.9999]) near(Math.abs((((ninaDms(formatRaTs(ra)) * 15 - ra) % 360) + 540) % 360 - 180), 0, 0.0004 * 15, `ra ${ra}`);
+  for (const dec of [-89.99, -5.3911, -0.2, 0, 0.0001, 41.27, 89.5]) near(ninaDms(formatDecTs(dec)), dec, 1 / 3600, `dec ${dec}`);
+  assert.equal(formatDecTs(-0.2), '-00:12:00');
+  assert.equal(formatRaTs(83.8221), '05:35:17.3');
+});
+
+test('Target Scheduler CSV: one row per panel, rotation as position angle', () => {
+  const fov = { width: 2, height: 1.5 };
+  const csv = targetSchedulerCsv([
+    { name: 'NGC 7000', centre: { ra: 314.7, dec: 44.3 }, pa: 30, cols: 2, rows: 2, overlap: 0.15, order: 'rows', fov },
+    { name: 'M42, Orion', centre: { ra: 83.82, dec: -5.39 }, pa: 359.99, cols: 1, rows: 1, overlap: 0.15, fov },
+  ]);
+  const lines = csv.trimEnd().split('\r\n');
+  assert.equal(lines[0], 'name,ra,dec,rotation,roi,type');
+  assert.equal(lines.length, 1 + 4 + 1);
+  assert.match(lines[1], /^NGC 7000 Panel 1,\d\d:\d\d:\d\d\.\d,\+\d\d:\d\d:\d\d,\d+\.\d,100,NGC 7000$/);
+  const rot = Number(lines[1].split(',')[3]);
+  near(rot, 30, 1.5);
+  assert.equal(lines[5], '"M42, Orion",05:35:16.8,-05:23:24,0.0,100,"M42, Orion"');
+  assert.equal(tsPanelName('X', 3, 1), 'X');
 });
