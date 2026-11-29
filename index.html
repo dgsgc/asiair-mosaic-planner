@@ -14,12 +14,12 @@
       <header class="brand">
         <div class="brand-row">
           <h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="14" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.6"/><rect x="14" y="15" width="14" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>ASIAIR Mosaic Planner</h1>
-        </div>
-        <p class="intro">Frame targets and mosaics on real sky images, then send them to your rig. A plan file keeps all your rigs and targets.</p>
-        <div class="plan-files">
-          <button id="export-plan" class="ghost small" title="Save all your rigs and targets to a plan file, to keep a copy or move them to another computer"><svg class="btn-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Save plan</button>
-          <label class="button ghost small" title="Open a plan file saved before (replaces your rigs and targets; you're asked first)"><svg class="btn-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 11V3M4.5 6.5 8 3l3.5 3.5M3 13h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Open plan<input id="import-plan" type="file" accept=".json,application/json" hidden></label>
           <button id="night-mode" class="ghost small night-toggle" type="button" aria-pressed="false" title="Turn the whole page red, to keep your eyes dark-adapted at the scope"><svg class="btn-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 9.6A5.5 5.5 0 0 1 6.4 3 5.5 5.5 0 1 0 13 9.6Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Night</button>
+        </div>
+        <p class="intro">Frame targets and mosaics on real sky images, then send them to your rig.</p>
+        <div class="plan-files">
+          <button id="export-plan" class="ghost small" title="Save all your rigs and every target (mosaics, angles and exposures) to one file, to keep a copy or move them to another computer"><svg class="btn-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Save rigs &amp; targets</button>
+          <label class="button ghost small" title="Open a file saved with Save rigs &amp; targets. It replaces the rigs and targets here (you're asked first)"><svg class="btn-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 11V3M4.5 6.5 8 3l3.5 3.5M3 13h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Open saved file<input id="import-plan" type="file" accept=".json,application/json" hidden></label>
         </div>
       </header>
 
