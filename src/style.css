@@ -210,6 +210,20 @@ button[aria-pressed="true"] { background: var(--accent); color: var(--accent-tex
 .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px 10px; border-bottom: 1px solid var(--line); }
 .dialog-head h2 { margin: 0; font-size: 16px; }
 .dialog .form { padding: 4px 18px 0; overflow-y: auto; min-height: 0; flex: 0 1 auto; }
+/* The rig form's sections: on narrow screens their fields join the form's own
+   grid; on wide ones the dialog widens and the sections sit two by two, so it
+   fits without scrolling. */
+.rig-sec { display: contents; }
+@media (min-width: 1000px) {
+  #rig-dialog { width: min(980px, calc(100vw - 48px)); }
+  #rig-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 28px;
+    grid-template-areas: "basics site" "scope camera" "solve guide" "foot foot"; }
+  .rig-sec { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 8px; align-content: start; }
+  .sec-basics { grid-area: basics; padding-top: 10px; } .sec-site { grid-area: site; } .sec-scope { grid-area: scope; }
+  .sec-camera { grid-area: camera; } .sec-solve { grid-area: solve; } .sec-guide { grid-area: guide; }
+  #rig-form > .dialog-foot { grid-area: foot; }
+  .sec-site > .form-section:first-child { border-top: 0; }
+}
 #rig-fov-summary { flex: 1 0 100%; margin: 0; }
 .dialog-foot { position: sticky; bottom: 0; margin: 4px -18px 0; padding: 12px 18px; background: var(--panel); border-top: 1px solid var(--line); }
 @media (max-width: 520px) {
