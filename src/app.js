@@ -1097,6 +1097,8 @@ function addTarget(name, ra, dec, { keepZoom = false } = {}) {
 function renderTargets() {
   const list = $('#target-list');
   list.replaceChildren();
+  $('#open-send').hidden = !state.targets.length;
+  if ($('#send-dialog').open) { if (sendTarget()) renderSend(); else $('#send-dialog').close(); }
   if (!state.targets.length) list.append(el('li', { class: 'empty' }, 'No targets yet. Find an object above, or move the sky and press Add this target.'));
   for (const t of state.targets) {
     const rig = rigById(t.rigId);
@@ -1173,7 +1175,6 @@ function renderEditor() {
   box.hidden = !t || !editorOpen;
   if (wasHidden && !box.hidden) { placeEditor(box); slideIn(box); }
   $('.side').classList.toggle('covered', !box.hidden);
-  $('#send').hidden = !t;
   if (!t) return;
   const form = $('#target-form');
   const rigSel = form.elements.rigId;
@@ -1219,14 +1220,6 @@ function renderEditor() {
     ? `${n} panels of ${fmtDeg(fov.width)} × ${fmtDeg(fov.height)}, covering ${fmtDeg(ext.width)} × ${fmtDeg(ext.height)}.`
     : `One frame of ${fmtDeg(fov.width)} × ${fmtDeg(fov.height)}.`;
 
-  $('#csv-text').value = textForTargets([t]);
-  $('#copy-rig').textContent = `Copy all for ${rig.name}`;
-  $('#send-rig').textContent = inApp ? `Send to ASIAIR: all for ${rig.name}` : `Send file: all for ${rig.name}`;
-  $('#sa-send-rig').textContent = `Send all for ${rig.name}`;
-  $('#send-sa').hidden = !isSa(rig);
-  $('#send-nina').hidden = !isNina(rig);
-  $('#send-asiair').hidden = isSa(rig) || isNina(rig);
-  $('#ts-file-rig').textContent = `Save file: all for ${rig.name}`;
   $('#panel-angle-head').textContent = isNina(rig) ? 'Angle (PA)' : 'Angle';
   // A single frame has no panels to list.
   $('#panel-centres').hidden = n === 1;
@@ -1509,6 +1502,55 @@ async function resolveName(name) {
   }
 }
 
+// ---- send dialog -----------------------------------------------------------
+// Sending is its own dialog, opened from the Targets card (any target) or a
+// target's panel (that target). The ways to send follow the chosen target's
+// rig; "all for <rig>" sends every target on that rig.
+let sendId = null;
+const sendTarget = () => state.targets.find((t) => t.id === sendId) || null;
+
+function renderSend() {
+  const t = sendTarget();
+  const rig = t && rigById(t.rigId);
+  if (!t || !rig) return;
+  const pick = $('#send-pick');
+  pick.replaceChildren(...state.rigs.filter((r) => state.targets.some((x) => x.rigId === r.id)).map((r) => {
+    const g = el('optgroup', { label: r.name });
+    g.append(...state.targets.filter((x) => x.rigId === r.id).map((x) => el('option', { value: x.id }, x.name)));
+    return g;
+  }));
+  pick.value = t.id;
+  $('#csv-text').value = textForTargets([t]);
+  $('#copy-rig').textContent = `Copy all for ${rig.name}`;
+  $('#send-rig').textContent = inApp ? `Send to ASIAIR: all for ${rig.name}` : `Send file: all for ${rig.name}`;
+  $('#sa-send-rig').textContent = `Send all for ${rig.name}`;
+  $('#ts-file-rig').textContent = `Save file: all for ${rig.name}`;
+  $('#send-sa').hidden = !isSa(rig);
+  $('#send-nina').hidden = !isNina(rig);
+  $('#send-asiair').hidden = isSa(rig) || isNina(rig);
+}
+
+function openSend(id) {
+  if (!state.targets.length) return;
+  sendId = (id && state.targets.some((t) => t.id === id)) ? id
+    : state.targets.some((t) => t.id === sendId) ? sendId : state.targets[0].id;
+  for (const n of document.querySelectorAll('#send-dialog [role="status"]')) n.textContent = '';
+  renderSend();
+  const dlg = $('#send-dialog');
+  if (!dlg.open) dlg.showModal();
+}
+
+function setupSend() {
+  $('#open-send').addEventListener('click', () => openSend(null));
+  $('#editor-send').addEventListener('click', () => openSend(selected()?.id));
+  $('#send-close').addEventListener('click', () => $('#send-dialog').close());
+  $('#send-pick').addEventListener('change', (e) => {
+    sendId = e.target.value;
+    for (const n of document.querySelectorAll('#send-dialog [role="status"]')) n.textContent = '';
+    renderSend();
+  });
+}
+
 // ---- text for the ASIAIR app ---------------------------------------------
 function textForTargets(targets) {
   return asiairPlanText(targets.filter((t) => rigById(t.rigId)).map((t) => ({
@@ -1533,11 +1575,11 @@ function setupTargetScheduler() {
     status.textContent = `Saved ${rows} target${rows > 1 ? 's' : ''}${targets.length > 1 ? ` from ${targets.length} plans` : ''}. Import it with Target Scheduler’s bulk import.`;
   };
   $('#ts-file-target').addEventListener('click', () => {
-    const t = selected();
+    const t = sendTarget();
     if (t) save([t]);
   });
   $('#ts-file-rig').addEventListener('click', () => {
-    const t = selected();
+    const t = sendTarget();
     if (t) save(state.targets.filter((x) => x.rigId === t.rigId));
   });
 }
@@ -1569,11 +1611,11 @@ function setupCsv() {
       : 'The browser blocked copying. Select the text below and copy it, or use Download.';
   };
   $('#copy-target').addEventListener('click', () => {
-    const t = selected();
+    const t = sendTarget();
     if (t) copy([t]);
   });
   $('#copy-rig').addEventListener('click', () => {
-    const t = selected();
+    const t = sendTarget();
     if (t) copy(state.targets.filter((x) => x.rigId === t.rigId));
   });
   // Send files for the ASIAIR Plan Sender: one ASIAIR plan per target.
@@ -1661,27 +1703,27 @@ function setupCsv() {
     }
   };
   $('#sa-send-target').addEventListener('click', () => {
-    const t = selected();
+    const t = sendTarget();
     if (t) sendToRig([t]);
   });
   $('#sa-send-rig').addEventListener('click', () => {
-    const t = selected();
+    const t = sendTarget();
     if (t) sendToRig(state.targets.filter((x) => x.rigId === t.rigId));
   });
   $('#sa-file-target').addEventListener('click', () => {
-    const t = selected();
+    const t = sendTarget();
     if (t) sendFile([t], saStatus);
   });
   $('#send-target').addEventListener('click', () => {
-    const t = selected();
+    const t = sendTarget();
     if (t) (inApp ? sendToAsiair : sendFile)([t]);
   });
   $('#send-rig').addEventListener('click', () => {
-    const t = selected();
+    const t = sendTarget();
     if (t) (inApp ? sendToAsiair : sendFile)(state.targets.filter((x) => x.rigId === t.rigId));
   });
   $('#download-text').addEventListener('click', () => {
-    const t = selected();
+    const t = sendTarget();
     if (t) download(`${safeName(t.name)}.txt`, textForTargets([t]), 'text/plain');
   });
 }
@@ -2177,6 +2219,7 @@ setupTargetForm();
 setupSeqs();
 setupCsv();
 setupTargetScheduler();
+setupSend();
 setupPlanFiles();
 setupNight();
 setupNightChart();
