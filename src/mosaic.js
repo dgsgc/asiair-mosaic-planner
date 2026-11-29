@@ -346,6 +346,8 @@ export function senderFile(plans, { rig = null, created = new Date().toISOString
             gain: s.gain === '' || s.gain === null || s.gain === undefined ? null : Math.round(Number(s.gain)),
             count: Math.round(Number(s.repeat)),
             bin: [1, 2, 3, 4].includes(Number(s.bin)) ? Number(s.bin) : 1,
+            // Mono rigs: the filter for this line (L, R, G, B, Ha, SII, OIII).
+            ...(s.filter && s.type !== 'Dark' && s.type !== 'Bias' ? { filter: String(s.filter) } : {}),
           })),
       };
     }),

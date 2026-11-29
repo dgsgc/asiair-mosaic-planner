@@ -35,7 +35,20 @@ const SA_OVERLAP = 0.2;
 // column), so their panels go column by column, back and forth.
 const defaultOrder = (rig) => (isSa(rig) ? 'serpentine' : 'rows');
 const SEQ_TYPES = ['Light', 'Dark', 'Flat', 'Bias'];
-const newSeq = () => ({ type: 'Light', exp: 300, gain: '', repeat: 10, bin: 1 });
+const newSeq = () => ({ type: 'Light', exp: 300, gain: '', repeat: 10, bin: 1, filter: '' });
+// Filters for mono cameras: value kept with the line, label as shown.
+// [value kept with the line, short label in the narrow picker, full name]
+const FILTERS = [['L', 'L', 'L'], ['R', 'R', 'R'], ['G', 'G', 'G'], ['B', 'B', 'B'], ['Ha', 'Hα', 'Hα'], ['SII', 'S', 'SII'], ['OIII', 'O', 'OIII']];
+const filterLabel = (f) => FILTERS.find(([v]) => v === f)?.[2] ?? f;
+const PHOTO_BRANDS = ['Canon', 'Nikon', 'Sony', 'Fujifilm', 'Olympus / OM System', 'Pentax'];
+/** Mono (true), colour (false), or null when a camera's name covers both ("ASI2600MM / MC"). */
+function guessMono(name, brand) {
+  if (PHOTO_BRANDS.includes(brand)) return false;
+  const n = String(name || '');
+  const mono = /\d{2,}MM?\b|\/\s*MM?\b/.test(n);
+  const colour = /\d{2,}M?C\b|\/\s*M?C\b/.test(n);
+  return mono === colour ? null : mono;
+}
 
 // What a rig's plans go to: the ASIAIR (by paste or the Plan Sender), a
 // Star Adventurer controller (sent over the network to its /plan address)
@@ -50,6 +63,7 @@ function upgrade(s) {
     if (!Number.isFinite(r.angle)) r.angle = 0;
     if (!CONTROLLERS.includes(r.controller)) r.controller = 'asiair';
     if (typeof r.address !== 'string') r.address = '';
+    if (typeof r.mono !== 'boolean') r.mono = guessMono(r.camera, cameraNamed(r.camera)?.brand) ?? false;
   }
   for (const t of s.targets) {
     if (!Array.isArray(t.seqs)) t.seqs = [newSeq()];
@@ -577,6 +591,7 @@ function rigFormValues(form) {
     controller: CONTROLLERS.includes(form.elements.controller.value) ? form.elements.controller.value : 'asiair',
     address: form.elements.address.value.trim(),
     camera: form.elements.preset.value,
+    mono: form.elements.sensor.value === 'mono',
     scopeBrand: form.elements.scopeBrand.value,
     scope: form.elements.scope.value,
     reducer: form.elements.reducer.value,
@@ -617,6 +632,7 @@ function openRigForm(id) {
   }
   for (const k of ['lat', 'lon', 'minAlt']) form.elements[k].value = site[k] ?? '';
   form.elements.controller.value = r.controller || 'asiair';
+  form.elements.sensor.value = (typeof r.mono === 'boolean' ? r.mono : guessMono(r.camera, cameraNamed(r.camera)?.brand)) ? 'mono' : 'colour';
   if (Number.isFinite(r.angle)) form.elements.angle.value = Math.round(shownAngle(r, r.angle) * 10) / 10;
   form.dataset.controller = form.elements.controller.value;
   showControllerFields();
@@ -697,6 +713,13 @@ function setupEquipment(form) {
     fillCameraModels(form, E.cameraBrand.value);
     E.preset.focus();
   });
+  // Picking a camera sets Sensor when its name says mono or colour.
+  const guessSensor = () => {
+    const m = guessMono(E.preset.value, E.cameraBrand.value);
+    if (m !== null) E.sensor.value = m ? 'mono' : 'colour';
+  };
+  E.preset.addEventListener('change', guessSensor);
+  E.cameraBrand.addEventListener('change', guessSensor);
   E.guideScope.replaceChildren(
     el('option', { value: '' }, 'None'),
     ...GUIDE_SCOPES.map((g) => el('option', { value: g.name }, g.name)),
@@ -1249,13 +1272,17 @@ function renderSeqs(t) {
   // Star Adventurer controllers set the camera's ISO themselves and don't
   // bin, so gain and binning are shown greyed out for them.
   const sa = isSa(rigById(t.rigId));
-  const key = `${t.id}:${sa}`;
+  // Mono rigs (not the Star Adventurer, a DSLR) choose a filter per line.
+  const mono = !sa && !!rigById(t.rigId)?.mono;
+  const key = `${t.id}:${sa}:${mono}`;
   if (list.contains(document.activeElement) && list.dataset.for === key) {
     updateSeqSummary(t);
     return;
   }
   list.dataset.for = key;
   list.replaceChildren();
+  list.classList.toggle('mono', mono);
+  $('.seq-labels').classList.toggle('mono', mono);
   if (!t.seqs.length) list.append(el('p', { class: 'empty' }, 'No exposures yet.'));
   $('.seq-labels').hidden = !t.seqs.length;
   t.seqs.forEach((s, i) => {
@@ -1274,8 +1301,14 @@ function renderSeqs(t) {
       inp.value = s[k] ?? '';
       return inp;
     };
+    const noFilter = s.type === 'Dark' || s.type === 'Bias';
+    const filterSel = el('select', { 'data-i': i, 'data-k': 'filter', 'aria-label': 'Filter', title: noFilter ? 'Darks and bias frames don’t use a filter' : 'Filter' },
+      el('option', { value: '' }, '—'), ...FILTERS.map(([v, short, long]) => el('option', { value: v, title: long }, short)));
+    filterSel.value = noFilter ? '' : (s.filter || '');
+    filterSel.disabled = noFilter;
     list.append(el('div', { class: 'seq' },
       typeSel,
+      ...(mono ? [filterSel] : []),
       num('exp', 'Exposure in seconds', { step: 'any' }),
       sa
         ? el('input', { type: 'text', disabled: '', 'aria-label': 'Gain (set by the controller)', placeholder: 'ISO', title: 'The Star Adventurer controller sets the camera’s ISO itself' })
@@ -1311,11 +1344,23 @@ function updateSeqSummary(t) {
         ? `The Star Adventurer controller shoots only the first Light line; the other ${extra === 1 ? 'line is' : `${extra} lines are`} ignored. The controller sets the ISO itself; gain and binning don’t apply.`
         : 'The Star Adventurer controller shoots this Light line on every panel and sets the ISO itself, so gain and binning don’t apply.';
   }
-  $('#seq-summary').textContent = per
+  let text = per
     ? (n > 1
       ? `${formatDuration(per)} per panel, ${formatDuration(per * n)} for all ${n} panels (${frames * n} frames).`
       : `${formatDuration(per)} in all (${frames} frames).`)
     : '';
+  // Mono rigs: light time per filter, over all panels.
+  if (per && !sa && rigById(t.rigId)?.mono) {
+    const by = new Map();
+    for (const q of used.filter((x) => x.type === 'Light')) {
+      const f = q.filter || '';
+      by.set(f, (by.get(f) || 0) + sequenceSeconds([q]) * n);
+    }
+    if (by.size > 1 || !by.has('')) {
+      text += ` Lights: ${[...by].map(([f, sec]) => `${f ? filterLabel(f) : 'no filter'} ${formatDuration(sec)}`).join(', ')}.`;
+    }
+  }
+  $('#seq-summary').textContent = text;
 }
 
 function setupSeqs() {
@@ -1325,7 +1370,11 @@ function setupSeqs() {
     const { i, k } = e.target.dataset;
     if (!t || i === undefined) return;
     const s = t.seqs[+i];
-    if (k === 'type') s.type = e.target.value;
+    if (k === 'type') {
+      s.type = e.target.value;
+      if (s.type === 'Dark' || s.type === 'Bias') s.filter = '';
+      list.dataset.for = ''; // redraw: the filter is greyed out for darks and bias
+    } else if (k === 'filter') s.filter = e.target.value;
     else if (k === 'bin') s.bin = +e.target.value;
     else if (k === 'gain') s.gain = e.target.value === '' ? '' : Math.max(0, Math.round(+e.target.value));
     else {
@@ -1656,7 +1705,8 @@ function setupCsv() {
     return senderFile(targets.filter((t) => rigById(t.rigId)).map((t) => ({
       name: t.name,
       target: { name: t.name, centre: t, pa: targetPa(t), cols: t.cols, rows: t.rows, overlap: t.overlap, order: t.order, fov: rigFov(rigById(t.rigId)) },
-      exposures: t.seqs,
+      // Filters only for mono rigs (a colour rig's lines may still hold old ones).
+      exposures: rigById(t.rigId)?.mono ? t.seqs : t.seqs.map(({ filter, ...q }) => q),
       angle: targetAngle(t),
     })), { rig: rig ? { name: rig.name, focalLength: rig.focalLength, fov: rigFov(rig), angle: rigAngle(rig) } : null });
   };

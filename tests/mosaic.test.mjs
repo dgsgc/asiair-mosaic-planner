@@ -255,3 +255,13 @@ test('fit a mosaic to an object', async () => {
   assert.equal(heart.pa, 30);
   assert.deepEqual([heart.cols, heart.rows], [2, 2]);
 });
+
+test('send file carries each line’s filter, but not on darks and bias', () => {
+  const target = { name: 'X', centre: { ra: 10, dec: 40 }, pa: 0, cols: 1, rows: 1, overlap: 0.15, fov: { width: 1, height: 1 } };
+  const f = senderFile([{ name: 'X', target, exposures: [
+    { type: 'Light', exp: 300, gain: 100, repeat: 10, bin: 1, filter: 'Ha' },
+    { type: 'Light', exp: 300, gain: 100, repeat: 10, bin: 1, filter: '' },
+    { type: 'Dark', exp: 300, gain: 100, repeat: 10, bin: 1, filter: 'Ha' },
+  ] }], { created: 'x' });
+  assert.deepEqual(f.plans[0].exposures.map((e) => e.filter ?? null), ['Ha', null, null]);
+});
