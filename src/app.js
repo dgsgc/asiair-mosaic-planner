@@ -458,7 +458,14 @@ const FOLDS = {
   },
   view: {
     card: '#view-card', key: 'viewFolded', also: [],
-    current: () => [$('#survey').selectedOptions[0]?.textContent.replace(/\s*\(.*\)$/, '') ?? ''],
+    current: () => {
+      const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      icon.setAttribute('viewBox', '0 0 12 12');
+      icon.setAttribute('class', 'sky-icon');
+      icon.setAttribute('aria-hidden', 'true');
+      icon.innerHTML = '<circle cx="6" cy="6" r="5" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="4.3" cy="4.6" r="1" fill="currentColor"/><circle cx="7.6" cy="7.4" r="0.8" fill="currentColor"/>';
+      return [icon, $('#survey').selectedOptions[0]?.textContent.replace(/\s*\(.*\)$/, '') ?? ''];
+    },
   },
 };
 
@@ -739,10 +746,18 @@ function setupRigForm() {
   $('#rig-cancel').addEventListener('click', closeRigForm);
   $('#rig-close').addEventListener('click', closeRigForm);
   $('#rig-dialog').addEventListener('close', rigDialogClosed);
-  $('#rig-delete').addEventListener('click', () => {
+  $('#rig-delete').addEventListener('click', async () => {
     const used = state.targets.filter((t) => t.rigId === editingRigId).length;
     const r = rigById(editingRigId);
-    if (!confirm(used ? `Delete ${r.name}? Its ${used} target(s) will move to another rig, or be removed if there is none.` : `Delete ${r.name}?`)) return;
+    const others = state.rigs.length > 1;
+    const yes = await askUser({
+      title: `Delete ${r.name}?`,
+      text: !used ? 'The rig is removed from the planner. This can’t be undone.'
+        : others ? `Its ${used} target${used > 1 ? 's' : ''} will move to another rig. This can’t be undone.`
+          : `It’s your only rig, so its ${used} target${used > 1 ? 's' : ''} will be removed too. This can’t be undone.`,
+      ok: 'Delete rig', danger: true,
+    });
+    if (!yes || !rigById(editingRigId)) return;
     state.rigs = state.rigs.filter((x) => x.id !== editingRigId);
     const fallback = state.rigs[0];
     state.targets = fallback ? state.targets.map((t) => (t.rigId === editingRigId ? { ...t, rigId: fallback.id } : t)) : [];
@@ -854,7 +869,7 @@ function placeUnder(box, panels) {
 }
 
 // While browsing (no target selected, nothing found) the rig's frame is
-// drawn dashed at the view centre, with Add this target just under it.
+// drawn at the view centre, with Add this target at the foot of the view.
 const browsing = () => !!(aladin && !selected() && !found && activeRig() && !isPhone());
 function browseFrame() {
   const rig = activeRig();
@@ -862,10 +877,9 @@ function browseFrame() {
   if (!rig || !Number.isFinite(ra) || !Number.isFinite(dec)) return [];
   return mosaicPanels({ centre: { ra: ((ra % 360) + 360) % 360, dec }, pa: targetPa({ useRigAngle: true, rigId: rig.id }), cols: 1, rows: 1, overlap: 0, fov: rigFov(rig) });
 }
+// The button keeps a fixed place at the foot of the sky view.
 function placeAddHere() {
-  const btn = $('#add-here-sky');
-  btn.hidden = !browsing();
-  if (!btn.hidden) placeUnder(btn, browseFrame());
+  $('#add-here-sky').hidden = !browsing();
 }
 let browseQueued = false;
 function browseMoved() {
@@ -1237,9 +1251,16 @@ function setupTargetForm() {
   // Tidy the coordinate text once the person leaves the field.
   form.addEventListener('focusout', () => setTimeout(renderEditor));
 
-  $('#target-delete').addEventListener('click', () => {
+  $('#target-delete').addEventListener('click', async () => {
     const t = selected();
-    if (!t || !confirm(`Remove ${t.name}?`)) return;
+    if (!t) return;
+    const n = t.cols * t.rows;
+    const yes = await askUser({
+      title: `Remove ${t.name}?`,
+      text: `The ${n > 1 ? `${t.cols}×${t.rows} mosaic` : 'target'} and its exposure lines are removed from the planner. This can’t be undone.`,
+      ok: 'Remove target', danger: true,
+    });
+    if (!yes || selected()?.id !== t.id) return;
     state.targets = state.targets.filter((x) => x.id !== t.id);
     state.selectedId = state.targets[0]?.id ?? null;
     editorOpen = false;
@@ -1548,10 +1569,33 @@ function setupAppWording() {
   for (const n of document.querySelectorAll('[data-app]')) n.textContent = n.dataset.app;
 }
 
+/**
+ * The planner's own confirm box, in place of the browser's (which looks out of
+ * place and isn't shown at all in some app windows). Resolves true for OK.
+ * With cancel: null it is a message box with just OK.
+ */
+function askUser({ title, text, ok = 'OK', cancel = 'Cancel', danger = false }) {
+  const dlg = $('#confirm-dialog');
+  $('#confirm-title').textContent = title;
+  $('#confirm-text').textContent = text;
+  const okBtn = $('#confirm-ok');
+  okBtn.textContent = ok;
+  okBtn.classList.toggle('danger', danger);
+  const cancelBtn = $('#confirm-cancel');
+  cancelBtn.hidden = cancel === null;
+  if (cancel) cancelBtn.textContent = cancel;
+  dlg.returnValue = 'cancel';
+  dlg.showModal();
+  // Safer default: Cancel has the focus for anything that deletes.
+  (danger && cancel ? cancelBtn : okBtn).focus();
+  return new Promise((resolve) => dlg.addEventListener('close', () => resolve(dlg.returnValue === 'ok'), { once: true }));
+}
+const tell = (title, text) => askUser({ title, text, cancel: null });
+
 const safeName = (s) => s.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') || 'plan';
 function download(name, text, type) {
   if (inApp) {
-    ask({ op: 'save', name, text }).catch((e) => alert(`Couldn't save ${name}: ${e.message || e}`));
+    ask({ op: 'save', name, text }).catch((e) => tell(`Couldn’t save ${name}`, String(e.message || e)));
     return;
   }
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -1574,13 +1618,19 @@ function setupPlanFiles() {
     try {
       const s = JSON.parse(await file.text());
       if (!Array.isArray(s.rigs) || !Array.isArray(s.targets)) throw new Error('not a plan file');
-      if (!confirm(`Replace your ${state.targets.length} target(s) and ${state.rigs.length} rig(s) with the ${s.targets.length} target(s) and ${s.rigs.length} rig(s) in ${file.name}?`)) return;
+      const n = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
+      const yes = await askUser({
+        title: `Open ${file.name}?`,
+        text: `Your ${n(state.targets.length, 'target')} and ${n(state.rigs.length, 'rig')} will be replaced by the ${n(s.targets.length, 'target')} and ${n(s.rigs.length, 'rig')} in the file. Save first if you want to keep them.`,
+        ok: 'Replace',
+      });
+      if (!yes) return;
       state = upgrade({ ...defaultState(), ...s });
       changed();
       const t = selected();
       if (t) frameTarget(t);
     } catch (err) {
-      alert(`Couldn't open ${file.name}: ${err.message}`);
+      tell(`Couldn’t open ${file.name}`, `${err.message}.`);
     }
   });
   renderLayerChips();

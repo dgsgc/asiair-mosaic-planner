@@ -245,6 +245,16 @@
       </section>
     </main>
   </div>
+  <dialog id="confirm-dialog" class="dialog confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <form method="dialog">
+      <div class="dialog-head"><h2 id="confirm-title"></h2></div>
+      <p id="confirm-text" class="confirm-text"></p>
+      <div class="confirm-foot">
+        <button type="submit" value="cancel" id="confirm-cancel" class="ghost">Cancel</button>
+        <button type="submit" value="ok" id="confirm-ok">OK</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="rig-dialog" class="dialog" aria-labelledby="rig-dialog-title">
     <div class="dialog-head">
       <h2 id="rig-dialog-title">Add rig</h2>
