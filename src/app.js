@@ -9,7 +9,7 @@ import { nightSamples, nightSummary, nightNoon, darkness, moonIllumination, moon
 import { nameIndex, findLocal, sesameQueries, squash } from './search.js';
 import {
   CAMERAS, TELESCOPES, REDUCERS, GUIDE_SCOPES, GUIDE_CAMERAS,
-  allCameras, cameraNamed, telescopeNamed, reducerNamed, guideScopeNamed, guideScale,
+  allCameras, cameraNamed, telescopeNamed, reducerNamed, guideScopeNamed, guideScale, currentCameraName,
 } from './equipment.js';
 
 const PALETTE = ['#ff5c5c', '#4fc3f7', '#ffd54f', '#81c784', '#ba68c8', '#ff8a65'];
@@ -40,15 +40,8 @@ const newSeq = () => ({ type: 'Light', exp: 300, gain: '', repeat: 10, bin: 1, f
 // [value kept with the line, short label in the narrow picker, full name]
 const FILTERS = [['L', 'L', 'L'], ['R', 'R', 'R'], ['G', 'G', 'G'], ['B', 'B', 'B'], ['Ha', 'Hα', 'Hα'], ['SII', 'S', 'SII'], ['OIII', 'O', 'OIII']];
 const filterLabel = (f) => FILTERS.find(([v]) => v === f)?.[2] ?? f;
-const PHOTO_BRANDS = ['Canon', 'Nikon', 'Sony', 'Fujifilm', 'Olympus / OM System', 'Pentax'];
-/** Mono (true), colour (false), or null when a camera's name covers both ("ASI2600MM / MC"). */
-function guessMono(name, brand) {
-  if (PHOTO_BRANDS.includes(brand)) return false;
-  const n = String(name || '');
-  const mono = /\d{2,}MM?\b|\/\s*MM?\b/.test(n);
-  const colour = /\d{2,}M?C\b|\/\s*M?C\b/.test(n);
-  return mono === colour ? null : mono;
-}
+/** Mono (filters on each exposure line): from the camera's entry, or the rig's own Sensor setting for a typed-in camera. */
+const rigMono = (rig) => cameraNamed(rig?.camera)?.mono ?? !!rig?.mono;
 
 // What a rig's plans go to: the ASIAIR (by paste or the Plan Sender), a
 // Star Adventurer controller (sent over the network to its /plan address)
@@ -63,7 +56,11 @@ function upgrade(s) {
     if (!Number.isFinite(r.angle)) r.angle = 0;
     if (!CONTROLLERS.includes(r.controller)) r.controller = 'asiair';
     if (typeof r.address !== 'string') r.address = '';
-    if (typeof r.mono !== 'boolean') r.mono = guessMono(r.camera, cameraNamed(r.camera)?.brand) ?? false;
+    // Cameras sold both ways used to share an entry; they're now split, so a
+    // rig moves to the mono or colour one (by its Sensor setting, colour if unset).
+    r.camera = currentCameraName(r.camera, r.mono === true);
+    r.guideCamera = currentCameraName(r.guideCamera, true);
+    r.mono = rigMono(r);
   }
   for (const t of s.targets) {
     if (!Array.isArray(t.seqs)) t.seqs = [newSeq()];
@@ -591,7 +588,7 @@ function rigFormValues(form) {
     controller: CONTROLLERS.includes(form.elements.controller.value) ? form.elements.controller.value : 'asiair',
     address: form.elements.address.value.trim(),
     camera: form.elements.preset.value,
-    mono: form.elements.sensor.value === 'mono',
+    mono: cameraNamed(form.elements.preset.value)?.mono ?? form.elements.sensor.value === 'mono',
     scopeBrand: form.elements.scopeBrand.value,
     scope: form.elements.scope.value,
     reducer: form.elements.reducer.value,
@@ -632,11 +629,12 @@ function openRigForm(id) {
   }
   for (const k of ['lat', 'lon', 'minAlt']) form.elements[k].value = site[k] ?? '';
   form.elements.controller.value = r.controller || 'asiair';
-  form.elements.sensor.value = (typeof r.mono === 'boolean' ? r.mono : guessMono(r.camera, cameraNamed(r.camera)?.brand)) ? 'mono' : 'colour';
+  form.elements.sensor.value = rigMono(r) ? 'mono' : 'colour';
   if (Number.isFinite(r.angle)) form.elements.angle.value = Math.round(shownAngle(r, r.angle) * 10) / 10;
   form.dataset.controller = form.elements.controller.value;
   showControllerFields();
   fillEquipment(form, r);
+  form.dispatchEvent(new Event('rig-form-filled'));
   $('#rig-delete').hidden = !id;
   $('#rig-dialog-title').textContent = id ? `${r.name} settings` : 'Add rig';
   updateRigSummary();
@@ -713,13 +711,10 @@ function setupEquipment(form) {
     fillCameraModels(form, E.cameraBrand.value);
     E.preset.focus();
   });
-  // Picking a camera sets Sensor when its name says mono or colour.
-  const guessSensor = () => {
-    const m = guessMono(E.preset.value, E.cameraBrand.value);
-    if (m !== null) E.sensor.value = m ? 'mono' : 'colour';
-  };
-  E.preset.addEventListener('change', guessSensor);
-  E.cameraBrand.addEventListener('change', guessSensor);
+  // Every listed camera is mono or colour; Sensor is only asked for a typed-in one.
+  const showSensor = () => { form.querySelector('.sensor-row').hidden = !!E.cameraBrand.value; form.querySelector('.sensor-hint').hidden = !!E.cameraBrand.value; };
+  E.cameraBrand.addEventListener('change', showSensor);
+  form.addEventListener('rig-form-filled', showSensor);
   E.guideScope.replaceChildren(
     el('option', { value: '' }, 'None'),
     ...GUIDE_SCOPES.map((g) => el('option', { value: g.name }, g.name)),
@@ -1273,7 +1268,7 @@ function renderSeqs(t) {
   // bin, so gain and binning are shown greyed out for them.
   const sa = isSa(rigById(t.rigId));
   // Mono rigs (not the Star Adventurer, a DSLR) choose a filter per line.
-  const mono = !sa && !!rigById(t.rigId)?.mono;
+  const mono = !sa && rigMono(rigById(t.rigId));
   const key = `${t.id}:${sa}:${mono}`;
   if (list.contains(document.activeElement) && list.dataset.for === key) {
     updateSeqSummary(t);
@@ -1350,7 +1345,7 @@ function updateSeqSummary(t) {
       : `${formatDuration(per)} in all (${frames} frames).`)
     : '';
   // Mono rigs: light time per filter, over all panels.
-  if (per && !sa && rigById(t.rigId)?.mono) {
+  if (per && !sa && rigMono(rigById(t.rigId))) {
     const by = new Map();
     for (const q of used.filter((x) => x.type === 'Light')) {
       const f = q.filter || '';
@@ -1706,7 +1701,7 @@ function setupCsv() {
       name: t.name,
       target: { name: t.name, centre: t, pa: targetPa(t), cols: t.cols, rows: t.rows, overlap: t.overlap, order: t.order, fov: rigFov(rigById(t.rigId)) },
       // Filters only for mono rigs (a colour rig's lines may still hold old ones).
-      exposures: rigById(t.rigId)?.mono ? t.seqs : t.seqs.map(({ filter, ...q }) => q),
+      exposures: rigMono(rigById(t.rigId)) ? t.seqs : t.seqs.map(({ filter, ...q }) => q),
       angle: targetAngle(t),
     })), { rig: rig ? { name: rig.name, focalLength: rig.focalLength, fov: rigFov(rig), angle: rigAngle(rig) } : null });
   };

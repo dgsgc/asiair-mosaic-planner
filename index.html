@@ -310,11 +310,11 @@
         <label class="s2">Pixel (µm) <input name="pixelSize" type="number" step="0.01" min="0.1" required></label>
         <label class="s2">Width (px) <input name="sensorWidthPx" type="number" step="1" min="1" required></label>
         <label class="s2">Height (px) <input name="sensorHeightPx" type="number" step="1" min="1" required></label>
-        <label class="s3">Sensor <select name="sensor">
+        <label class="s3 sensor-row">Sensor <select name="sensor">
           <option value="colour">Colour (one-shot colour)</option>
           <option value="mono">Mono, with filters</option>
         </select></label>
-        <p class="hint s3 sensor-hint">Mono rigs get a filter on each exposure line. Set from the camera’s name when it says.</p>
+        <p class="hint s3 sensor-hint">For a camera typed in by hand. Mono rigs get a filter on each exposure line.</p>
       </div>
       <div class="rig-sec sec-solve">
         <h3 class="form-section">Plate solve <span class="hint">optional</span></h3>
