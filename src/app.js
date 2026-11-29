@@ -1,8 +1,8 @@
 import A from 'https://cdn.jsdelivr.net/npm/aladin-lite@3.8.2/dist/aladin.js';
 import {
-  rigFov, cameraFov, mosaicPanels, mosaicExtent, asiairPlanText, panelName,
+  rigFov, cameraFov, mosaicPanels, mosaicExtent, asiairPlanText,
   sequenceSeconds, formatDuration, formatRa, formatDec, parseRa, parseDec,
-  asiairToPa, paToAsiair, senderFile, targetSchedulerCsv, tsPanelName, orderPanels, PANEL_ORDERS, rigPlanUrl,
+  asiairToPa, paToAsiair, senderFile, targetSchedulerCsv, orderPanels, PANEL_ORDERS, rigPlanUrl,
 } from './mosaic.js';
 import { LAYERS, skyLayers, upgradeLayers } from './layers.js';
 import { nameIndex, findLocal, sesameQueries } from './search.js';
@@ -1101,12 +1101,15 @@ function renderEditor() {
   $('#send-nina').hidden = !isNina(rig);
   $('#send-asiair').hidden = isSa(rig) || isNina(rig);
   $('#ts-file-rig').textContent = `Save file: all for ${rig.name}`;
-  $('#panel-angle-head').textContent = isNina(rig) ? 'Angle (PA)' : 'ASIAIR angle';
+  $('#panel-angle-head').textContent = isNina(rig) ? 'Angle (PA)' : 'Angle';
+  // A single frame has no panels to list.
+  $('#panel-centres').hidden = n === 1;
   const rows = $('#panel-rows');
   rows.replaceChildren();
   const ordered = orderPanels(mosaicPanels({ centre: t, pa: targetPa(t), cols: t.cols, rows: t.rows, overlap: t.overlap, fov }), t.order, targetPa(t));
   for (const [i, p] of ordered.entries()) {
-    const label = isNina(rig) ? tsPanelName(t.name, i + 1, n) : n > 1 ? `${i + 1}. ${panelName(t.name, p, n)}` : panelName(t.name, p, n);
+    // The target's name is the same on every row, so just the panel: "1. 1-1" (sent as "NGC 7000_1-1"), or "Panel 1".
+    const label = isNina(rig) ? `Panel ${i + 1}` : `${i + 1}. ${p.row}-${p.col}`;
     const angle = isNina(rig) ? ((p.pa % 360) + 360) % 360 : paToAsiair(p.pa);
     rows.append(el('tr', {}, el('td', {}, label),
       el('td', {}, formatRa(p.ra)), el('td', {}, formatDec(p.dec)), el('td', {}, `${angle.toFixed(1)}°`)));

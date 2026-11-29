@@ -44,10 +44,10 @@
             <option value="2">2×</option>
           </select>
         </label>
-        <div class="survey show-layers">Show
+        <div class="survey show-layers"><span class="row-label">Show</span>
           <div class="chips" id="layer-chips" role="group" aria-label="Show on the sky"></div>
         </div>
-        <div class="survey show-layers">Objects
+        <div class="survey show-layers"><span class="row-label">Objects</span>
           <div class="chips" id="object-chips" role="group" aria-label="Object catalogues"></div>
         </div>
         <p id="layer-error" class="hint" hidden></p>
@@ -202,8 +202,8 @@
           </div>
         </div>
         <form id="target-form" class="form" autocomplete="off">
-          <label class="s4">Name <input name="name" maxlength="60"></label>
-          <label class="s2">Rig <select name="rigId"></select></label>
+          <label class="s3">Name <input name="name" maxlength="60"></label>
+          <label class="s3">Rig <select name="rigId"></select></label>
           <label class="s3">RA <input name="ra" placeholder="05 35 17.3"></label>
           <label class="s3">Dec <input name="dec" placeholder="−05 23 28"></label>
           <label class="s6 check"><input type="checkbox" name="locked"> <span>Lock position <span class="hint">· otherwise dragging the sky moves the target</span></span></label>
@@ -223,11 +223,11 @@
           </select></label>
         </form>
         <p id="target-summary" class="summary"></p>
-        <details class="more">
+        <details class="more" id="panel-centres">
           <summary>Panel centres</summary>
           <div class="table-wrap">
             <table class="panels">
-              <thead><tr><th>Name</th><th>RA</th><th>Dec</th><th id="panel-angle-head">ASIAIR angle</th></tr></thead>
+              <thead><tr><th>Panel</th><th>RA</th><th>Dec</th><th id="panel-angle-head">Angle</th></tr></thead>
               <tbody id="panel-rows"></tbody>
             </table>
           </div>

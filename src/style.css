@@ -53,7 +53,7 @@ body {
    --panel-top/left/width line it up with the first card, set by the page. */
 .target-panel {
   --panel: color-mix(in srgb, var(--accent) 9%, var(--bg));
-  position: fixed; top: var(--panel-top, 60px); left: var(--panel-left, 12px); bottom: 12px; width: var(--panel-width, calc(var(--side-w) - 24px)); z-index: 5; overflow-y: auto;
+  position: fixed; top: var(--panel-top, 60px); left: var(--panel-left, 12px); max-height: calc(100dvh - var(--panel-top, 60px) - 12px); width: var(--panel-width, calc(var(--side-w) - 24px)); z-index: 5; overflow-y: auto;
   border: 1px solid var(--accent); border-radius: 12px;
   background: var(--panel); box-shadow: 0 14px 40px rgb(0 0 0 / 0.45);
 }
@@ -75,6 +75,8 @@ body {
 .settings { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 10px 8px; align-items: center; }
 .settings .survey { display: contents; font-size: 12px; color: var(--muted); }
 .settings > .hint { grid-column: 1 / -1; }
+/* Labels beside chip rows line up with the first row of chips. */
+.settings .row-label { align-self: start; padding-top: 4px; }
 .survey { font-size: 12px; color: var(--muted); }
 .survey select { padding: 4px 6px; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -138,6 +140,10 @@ button.fold .current:empty { display: none; }
 input:disabled { opacity: 0.55; }
 .pair { display: grid; grid-template-columns: minmax(0, 1fr) 72px; gap: 8px; align-items: center; }
 input, select { font: inherit; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; min-width: 0; }
+/* Pickers match the height of the text boxes beside them. */
+.form input:not([type="checkbox"]):not([type="range"]):not([type="color"]), .form select { height: 34px; }
+.seq input, .seq select { height: 32px; }
+.survey select { height: 30px; }
 textarea { width: 100%; margin-top: 6px; font: 11px/1.4 ui-monospace, Menlo, Consolas, monospace; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 6px; padding: 6px; resize: vertical; white-space: pre; }
 input[type="range"] { padding: 0; accent-color: var(--accent); }
 input[type="color"] { padding: 2px; height: 32px; }
@@ -196,8 +202,9 @@ details summary { cursor: pointer; color: var(--muted); font-size: 12px; padding
 details summary:hover { color: var(--text); }
 details[open] > summary { margin-bottom: 4px; }
 .table-wrap { overflow-x: auto; }
-.panels { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
-.panels th, .panels td { text-align: left; padding: 3px 4px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.panels { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.panels th, .panels td { text-align: left; padding: 4px 3px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.panels th { color: var(--muted); font-weight: 600; }
 h3 { font-size: 13px; margin: 0; }
 h3 .hint { font-weight: 400; margin-left: 4px; }
 .sub-head { display: flex; justify-content: space-between; align-items: center; }
@@ -211,7 +218,7 @@ h3 .hint { font-weight: 400; margin-left: 4px; }
 .seqs .empty { color: var(--muted); font-size: 12px; margin: 0; }
 .howto ol { margin: 6px 0; padding-left: 18px; }
 .howto p { margin: 0; font-size: 12px; color: var(--muted); }
-.foot { padding: 4px 4px 0; }
+.foot { padding: 0 15px; }
 /* Send card: each way to send is its own block, well spaced. */
 .send-ways { display: flex; flex-direction: column; gap: 16px; }
 .send-ways[hidden] { display: none; }
