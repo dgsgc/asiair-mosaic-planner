@@ -911,12 +911,6 @@ function renderEditor() {
   const t = selected();
   const box = $('#editor');
   box.hidden = !t || !editorOpen;
-  const sky = $('.sky');
-  if (sky.classList.contains('panel-open') === box.hidden) {
-    // The sky view changes size: keep the target in the middle of it.
-    sky.classList.toggle('panel-open', !box.hidden);
-    if (t) requestAnimationFrame(() => centreOn(t));
-  }
   $('#send').hidden = !t;
   if (!t) return;
   const form = $('#target-form');
@@ -1129,6 +1123,7 @@ function setupTargetForm() {
 
   $('#add-here').addEventListener('click', addTargetHere);
   $('#editor-close').addEventListener('click', closeEditor);
+  $('#editor-done').addEventListener('click', closeEditor);
   $('#editor').addEventListener('keydown', (e) => { if (e.key === 'Escape') closeEditor(); });
   $('#browse').addEventListener('click', () => {
     state.selectedId = null;
