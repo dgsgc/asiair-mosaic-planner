@@ -60,7 +60,7 @@ body {
 /* The sidebar's own cards stay out of sight around the panel (not on phones,
    where the panel is a sheet over the sky). */
 @media (min-width: 761px) { .side.covered > :not(.brand) { visibility: hidden; } }
-.target-panel .card-head { position: sticky; top: -14px; margin: -14px -14px 0; padding: 12px 14px 10px; background: var(--panel); border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: 12px 12px 0 0; z-index: 1; }
+.target-panel .card-head { position: sticky; top: -14px; margin: -14px -14px 0; height: auto; min-height: 58px; padding: 12px 14px; background: var(--panel); border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: 12px 12px 0 0; z-index: 1; }
 .target-panel .done-row { position: sticky; bottom: -14px; z-index: 1; display: flex; justify-content: space-between; align-items: center; margin: 2px -14px -14px; padding: 12px 14px; background: var(--panel); border-top: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: 0 0 12px 12px; }
 
 .brand { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 12px 0 10px; margin-bottom: -2px; border-bottom: 1px solid var(--line); }
@@ -68,6 +68,8 @@ body {
 .brand h1 { font-size: 16px; margin: 0; letter-spacing: -0.01em; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
 .brand h1 .logo { width: 20px; height: 20px; flex: none; color: var(--accent); }
 .tools { display: flex; gap: 6px; }
+/* The panel's close button: a square, centred on the title. */
+#editor-close { width: 32px; height: 32px; padding: 0; font-size: 14px; line-height: 1; }
 .brand .intro { margin: 6px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
 .plan-files { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
 .plan-files .night-toggle { margin-left: auto; }
