@@ -2,7 +2,7 @@ import A from 'https://cdn.jsdelivr.net/npm/aladin-lite@3.8.2/dist/aladin.js';
 import {
   rigFov, cameraFov, mosaicPanels, mosaicExtent, asiairPlanText,
   sequenceSeconds, formatDuration, formatRa, formatDec, parseRa, parseDec,
-  asiairToPa, paToAsiair, senderFile, targetSchedulerCsv, orderPanels, PANEL_ORDERS, rigPlanUrl, separation, fitMosaic,
+  asiairToPa, paToAsiair, senderFile, targetSchedulerCsv, orderPanels, PANEL_ORDERS, rigPlanUrl, separation, fitMosaic, panelName, tsPanelName,
 } from './mosaic.js';
 import { LAYERS, skyLayers, upgradeLayers } from './layers.js';
 import { nightSamples, nightSummary, nightNoon, darkness, moonIllumination, moonWaxing, moonPosition, crossings } from './sky.js';
@@ -342,9 +342,12 @@ function draw() {
     // Labels match the names each controller gets: ASIAIR "row-col", Target
     // Scheduler "Panel n" in shooting order.
     const shot = isNina(rig) ? orderPanels(panels, t.order, targetPa(t)) : null;
+    const prog = isSel ? panelProgress(t, rig) : null;
     for (const p of panels) {
       overlay.add(A.polygon(p.corners.map((c) => [...c]), { color: rig.color, lineWidth: isSel ? 2.5 : 1, opacity: isSel ? 1 : OTHER_OPACITY }));
-      if (isSel && panels.length > 1) panes.push(A.source(p.ra, p.dec, { name: shot ? `Panel ${shot.indexOf(p) + 1}` : `${p.row}-${p.col}` }));
+      const pr = prog?.byIndex.get(p.index);
+      const mark = pr ? (pr.done >= pr.need ? ' ✓' : ` ${pr.done}/${pr.need}`) : '';
+      if (isSel && panels.length > 1) panes.push(A.source(p.ra, p.dec, { name: `${shot ? `Panel ${shot.indexOf(p) + 1}` : `${p.row}-${p.col}`}${mark}` }));
       if (isSel && p.index === 1) {
         // A short tick inside the top edge of pane 1 shows which way is "up" for the camera.
         const [tl, tr] = p.corners;
@@ -1019,7 +1022,7 @@ function renderTargets() {
     },
     el('span', { class: 'dot', style: `background:${rig?.color ?? '#888'}` }),
     el('span', { class: 'name' }, t.name),
-    el('span', { class: 'meta' }, `${t.cols * t.rows > 1 ? `${t.cols}×${t.rows}` : 'single'} · ${formatDuration(sequenceSeconds(isSa(rig) ? firstLight(t.seqs) : t.seqs) * t.cols * t.rows)} · ${rig?.name ?? 'no rig'}`)));
+    el('span', { class: 'meta' }, `${t.cols * t.rows > 1 ? `${t.cols}×${t.rows}` : 'single'} · ${formatDuration(sequenceSeconds(isSa(rig) ? firstLight(t.seqs) : t.seqs) * t.cols * t.rows)} · ${rig?.name ?? 'no rig'}${progressMeta(t, rig)}`)));
   }
 }
 
@@ -1140,12 +1143,17 @@ function renderEditor() {
   const rows = $('#panel-rows');
   rows.replaceChildren();
   const ordered = orderPanels(mosaicPanels({ centre: t, pa: targetPa(t), cols: t.cols, rows: t.rows, overlap: t.overlap, fov }), t.order, targetPa(t));
+  const prog = panelProgress(t, rig);
+  document.querySelector('.done-col').hidden = !prog;
+  renderProgress(t, prog);
   for (const [i, p] of ordered.entries()) {
     // The target's name is the same on every row, so just the panel: "1. 1-1" (sent as "NGC 7000_1-1"), or "Panel 1".
     const label = isNina(rig) ? `Panel ${i + 1}` : `${i + 1}. ${p.row}-${p.col}`;
     const angle = isNina(rig) ? ((p.pa % 360) + 360) % 360 : paToAsiair(p.pa);
-    rows.append(el('tr', {}, el('td', {}, label),
-      el('td', {}, formatRa(p.ra)), el('td', {}, formatDec(p.dec)), el('td', {}, `${angle.toFixed(1)}°`)));
+    const pr = prog?.byIndex.get(p.index);
+    rows.append(el('tr', { class: pr && pr.done >= pr.need ? 'finished' : '' }, el('td', {}, label),
+      el('td', {}, formatRa(p.ra)), el('td', {}, formatDec(p.dec)), el('td', {}, `${angle.toFixed(1)}°`),
+      ...(prog ? [el('td', {}, pr ? `${pr.done}/${pr.need}${pr.done >= pr.need ? ' ✓' : ''}` : '')] : [])));
   }
   renderSeqs(t);
 }
@@ -1642,6 +1650,103 @@ function download(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// ---- progress from the monitor -------------------------------------------
+// The Astro Rig Monitor counts the light frames each ASIAIR plan target has
+// had (from the ASIAIR's Sequence events), by name. Its web page opens the
+// planner with the counts after the # in the address (never sent anywhere),
+// or its progress.json can be opened like a plan. Panels match by name:
+// "NGC 7000_1-2" as sent to the ASIAIR, "NGC 7000 Panel 2" for N.I.N.A.
+const progressKey = (s) => String(s).toLowerCase().replace(/[\s_]+/g, '');
+
+/** Light frames planned per panel: what a panel needs to count as finished. */
+const lightsPlanned = (t, rig) => (isSa(rig) ? firstLight(t.seqs) : t.seqs)
+  .filter((q) => q.type === 'Light').reduce((a, q) => a + (Number(q.repeat) || 0), 0);
+
+/**
+ * Frames captured for each of a target's panels, or null when the monitor has
+ * nothing for it. { byIndex: Map(panel index → {done, need}), done, need, finished, panels }
+ */
+function panelProgress(t, rig) {
+  const got = state.progress?.targets;
+  if (!got || !rig) return null;
+  const table = new Map(Object.entries(got).map(([k, v]) => [progressKey(k), v]));
+  const n = t.cols * t.rows;
+  const panels = orderPanels(mosaicPanels({ centre: t, pa: targetPa(t), cols: t.cols, rows: t.rows, overlap: t.overlap, fov: rigFov(rig) }), t.order, targetPa(t));
+  const need = lightsPlanned(t, rig);
+  const byIndex = new Map();
+  let any = false;
+  let done = 0;
+  let finished = 0;
+  for (const [i, p] of panels.entries()) {
+    const hit = table.get(progressKey(panelName(t.name, p, n))) ?? table.get(progressKey(tsPanelName(t.name, i + 1, n)));
+    const frames = hit ? hit[0] : 0;
+    if (hit) any = true;
+    byIndex.set(p.index, { done: frames, need });
+    done += Math.min(frames, need || frames);
+    if (need && frames >= need) finished++;
+  }
+  return any ? { byIndex, done, need: need * n, finished, panels: n } : null;
+}
+
+function progressMeta(t, rig) {
+  const pr = panelProgress(t, rig);
+  if (!pr) return '';
+  if (pr.panels > 1) return ` · ${pr.finished}/${pr.panels} done`;
+  return pr.need && pr.done >= pr.need ? ' · done' : ` · ${pr.done}/${pr.need || '?'} frames`;
+}
+
+function renderProgress(t, pr) {
+  const line = $('#progress-summary');
+  line.hidden = !pr;
+  if (!pr) return;
+  const when = state.progress.at ? new Date(state.progress.at * 1000).toLocaleDateString([], { day: 'numeric', month: 'short' }) : '';
+  const left = Math.max(0, pr.need - pr.done);
+  const per = lightsPlanned(t, rigById(t.rigId)) ? sequenceSeconds(t.seqs.filter((q) => q.type === 'Light')) / lightsPlanned(t, rigById(t.rigId)) : 0;
+  const text = pr.panels > 1
+    ? `Captured: ${pr.done} of ${pr.need} light frames, ${pr.finished} of ${pr.panels} panels finished`
+    : `Captured: ${pr.done} of ${pr.need} light frames`;
+  line.replaceChildren(
+    `${text}${left && per ? `; about ${formatDuration(left * per)} to go` : left ? '' : '. All done'}. `,
+    el('span', { class: 'hint' }, `From the Astro Rig Monitor${when ? `, ${when}` : ''}.`), ' ',
+    el('button', { type: 'button', class: 'link', onclick: forgetProgress, title: 'Stop showing frames captured (the monitor keeps its counts)' }, 'Hide'),
+  );
+}
+
+async function forgetProgress() {
+  const yes = await askUser({ title: 'Hide the captured frames?', text: 'The counts from the monitor are removed from the planner. Open the monitor’s link again to bring them back.', ok: 'Hide' });
+  if (!yes) return;
+  delete state.progress;
+  changed();
+}
+
+/** Takes a progress object from the monitor ({targets: {name: {frames, nights, last}}} or the link's slim form). */
+function takeProgress(p, at) {
+  const targets = {};
+  for (const [name, v] of Object.entries(p || {})) {
+    const frames = Array.isArray(v) ? v[0] : v?.frames;
+    if (Number.isFinite(frames)) targets[name] = [frames, Array.isArray(v) ? v[1] : v.nights, Array.isArray(v) ? v[2] : v.last];
+  }
+  state.progress = { at: at || Math.round(Date.now() / 1000), targets };
+  return Object.keys(targets).length;
+}
+
+function progressFromAddress() {
+  const m = location.hash.match(/[#&]progress=([A-Za-z0-9_-]+)/);
+  if (!m) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  try {
+    const b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+    const json = decodeURIComponent(escape(atob(b64 + '==='.slice((b64.length + 3) % 4))));
+    const data = JSON.parse(json);
+    const n = takeProgress(data.t, data.at);
+    changed();
+    const matched = state.targets.filter((t) => panelProgress(t, rigById(t.rigId))).length;
+    tell('Frames captured, from the monitor', `${n} plan target${n === 1 ? '' : 's'} from the monitor; ${matched ? `${matched} of your targets ${matched === 1 ? 'matches' : 'match'} by name. Their panels show what’s been captured.` : 'none match your targets by name yet. Names must be the same as sent to the ASIAIR (for example NGC 7000_1-2).'}`);
+  } catch {
+    tell('Couldn’t read the progress', 'The link from the monitor looks damaged. Open it again from the monitor’s page.');
+  }
+}
+
 // ---- fit to object -------------------------------------------------------
 // Columns, rows and angle from the object's catalogue size: OpenNGC's ellipses
 // (data/sizes.json) for NGC, IC and Messier objects, and the Sharpless and LBN
@@ -1914,6 +2019,12 @@ function setupPlanFiles() {
     if (!file) return;
     try {
       const s = JSON.parse(await file.text());
+      if (s?.kind === 'progress' && s.targets) {
+        const n = takeProgress(s.targets);
+        changed();
+        tell('Frames captured, from the monitor', `Read ${n} plan target${n === 1 ? '' : 's'} from ${file.name}.`);
+        return;
+      }
       if (!Array.isArray(s.rigs) || !Array.isArray(s.targets)) throw new Error('not a plan file');
       const n = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
       const yes = await askUser({
@@ -1969,4 +2080,6 @@ setupPlanFiles();
 setupNight();
 setupNightChart();
 changed();
+progressFromAddress();
+window.addEventListener('hashchange', progressFromAddress);
 initSky();

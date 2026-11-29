@@ -239,6 +239,9 @@ h3 .hint { font-weight: 400; margin-left: 4px; }
 #night-summary { font-size: 12.5px; line-height: 1.55; margin-top: 6px; }
 #night-nosite button { margin-left: 6px; }
 .locate { align-self: end; }
+.progress-line { font-size: 12.5px; line-height: 1.5; }
+.progress-line .hint { display: inline; }
+table.panels tr.finished td { color: var(--accent); }
 .fit-row { display: flex; align-items: baseline; gap: 10px; }
 .fit-row button { flex: none; }
 .fit-row .hint { line-height: 1.45; }
