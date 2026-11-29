@@ -499,3 +499,41 @@ export function fitMosaic({ major, minor = major, objectPa = null, fov, overlap 
   }
   return best;
 }
+
+/** Bridge address from a rig's N.I.N.A. PC setting: "192.168.1.131" → "http://192.168.1.131:1891". */
+export function bridgeUrl(address) {
+  let a = String(address || '').trim().replace(/\/+$/, '');
+  if (!a) return '';
+  if (!/^https?:\/\//i.test(a)) a = `http://${a}`;
+  try {
+    const u = new URL(a);
+    if (!u.port) u.port = '1891';
+    return `${u.protocol}//${u.host}`;
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * The Mosaic Planner Bridge request that adds one planner target to Target
+ * Scheduler: one Target Scheduler target per panel (named as in the file
+ * export, "NGC 7000 Panel 1"), rotation as the panel's position angle.
+ * `exposures`: [{filter, exposure, count}], added to every panel.
+ */
+export function bridgeRequest(target, { exposures = [], minimumAltitude = null, projectId = null, description = '' } = {}) {
+  const panels = targetPanels(target);
+  const name = String(target.name).replace(/[\r\n]+/g, ' ').trim() || 'Target';
+  return {
+    ...(projectId ? { projectId } : { projectName: name }),
+    mosaic: panels.length > 1,
+    ...(Number.isFinite(minimumAltitude) ? { minimumAltitude } : {}),
+    description,
+    targets: panels.map((p, i) => ({
+      name: tsPanelName(target.name, i + 1, panels.length),
+      ra: Math.round(normRa(p.ra) * 1e6) / 1e6,
+      dec: Math.round(p.dec * 1e6) / 1e6,
+      rotation: Math.round(normRa(p.pa) * 10) / 10 % 360,
+    })),
+    exposures,
+  };
+}

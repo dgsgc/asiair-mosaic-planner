@@ -2,7 +2,7 @@ import A from 'https://cdn.jsdelivr.net/npm/aladin-lite@3.8.2/dist/aladin.js';
 import {
   rigFov, cameraFov, mosaicPanels, mosaicExtent, asiairPlanText,
   sequenceSeconds, formatDuration, formatRa, formatDec, parseRa, parseDec,
-  asiairToPa, paToAsiair, senderFile, targetSchedulerCsv, orderPanels, PANEL_ORDERS, rigPlanUrl, separation, fitMosaic, panelName, tsPanelName,
+  asiairToPa, paToAsiair, senderFile, targetSchedulerCsv, orderPanels, PANEL_ORDERS, rigPlanUrl, separation, fitMosaic, panelName, tsPanelName, bridgeUrl, bridgeRequest,
 } from './mosaic.js';
 import { LAYERS, skyLayers, upgradeLayers } from './layers.js';
 import { nightSamples, nightSummary, nightNoon, darkness, moonIllumination, moonWaxing, moonPosition, crossings } from './sky.js';
@@ -647,7 +647,11 @@ function openRigForm(id) {
 function showControllerFields() {
   const form = $('#rig-form');
   const ctl = form.elements.controller.value;
-  form.querySelectorAll('.sa-only').forEach((n) => { n.hidden = ctl !== 'star-adventurer'; });
+  // The address: a Star Adventurer controller's, or the N.I.N.A. PC's (for the Mosaic Planner Bridge).
+  const addr = form.querySelector('.addr-row');
+  addr.hidden = ctl !== 'star-adventurer' && ctl !== 'nina-ts';
+  addr.querySelector('.addr-label').textContent = ctl === 'nina-ts' ? 'N.I.N.A. PC' : 'Address';
+  form.elements.address.placeholder = ctl === 'nina-ts' ? '192.168.1.20 (for Send to Target Scheduler)' : 'http://rig.local';
   // Switching to or from N.I.N.A. keeps the same camera angle, written the other way.
   const was = form.dataset.controller;
   const angle = parseFloat(form.elements.angle.value);
@@ -1597,6 +1601,142 @@ function renderSend() {
   $('#send-sa').hidden = !isSa(rig);
   $('#send-nina').hidden = !isNina(rig);
   $('#send-asiair').hidden = isSa(rig) || isNina(rig);
+  $('#ts-send').textContent = sel.length > 1 ? `Send ${sel.length} targets to Target Scheduler` : 'Send to Target Scheduler';
+  $('#ts-send').disabled = !sel.length || !bridgeState.ok || bridgeState.rigId !== rig.id;
+  if (isNina(rig) && bridgeState.rigId !== rig.id) checkBridge(rig);
+  else if (bridgeState.ok) warnFilters();
+}
+
+// ---- Mosaic Planner Bridge (N.I.N.A. Target Scheduler) -------------------------
+// The bridge is a small N.I.N.A. plugin on the rig's PC (port 1891). The Mac
+// app reaches it through its own post; a page needs to be opened over http.
+let bridgeState = { rigId: null, ok: false, status: null };
+
+async function bridgeCall(rig, path, body = {}) {
+  const base = bridgeUrl(rig?.address);
+  if (!base) throw new Error('no-address');
+  const url = `${base}${path}`;
+  let text;
+  if (inApp) {
+    const r = await ask({ op: 'post', url, body: JSON.stringify(body) });
+    if (!r?.ok) throw new Error(r?.timeout ? `No answer from ${base} in 8 s.` : `Couldn’t reach ${base}: ${r?.error || 'no answer'}.`);
+    text = r.text;
+  } else {
+    if (location.protocol === 'https:') throw new Error('https');
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 8000);
+    try {
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal });
+      text = await res.text();
+    } catch (e) {
+      throw new Error(e.name === 'AbortError' ? `No answer from ${base} in 8 s.` : `Couldn’t reach ${base}.`);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  let reply;
+  try { reply = JSON.parse(text); } catch { throw new Error(`${base} answered, but not as the Mosaic Planner Bridge. Is the address right?`); }
+  if (!reply.ok) throw new Error(reply.error || 'The bridge refused.');
+  return reply;
+}
+
+function bridgeErrorText(e, rig) {
+  if (e.message === 'no-address') return `Add the N.I.N.A. PC’s address (for example 192.168.1.20) in ${rig.name}’s settings to send straight to Target Scheduler.`;
+  if (e.message === 'https') return 'This web page can’t reach the N.I.N.A. PC (browsers block it from an https page). Use the Mac app, open the planner from your computer (http://localhost), or save a file below.';
+  return `${e.message} Is N.I.N.A. running with the Mosaic Planner Bridge plugin, on the same network or Tailscale? Or save a file below.`;
+}
+
+async function checkBridge(rig) {
+  bridgeState = { rigId: rig.id, ok: false, status: null };
+  const conn = $('#ts-conn');
+  $('#ts-into-row').hidden = true;
+  $('#ts-send').disabled = true;
+  conn.classList.remove('warn');
+  conn.textContent = rig.address ? `Checking ${bridgeUrl(rig.address)}…` : '';
+  try {
+    const st = await bridgeCall(rig, '/mpb/v1/status');
+    if (bridgeState.rigId !== rig.id) return;
+    bridgeState = { rigId: rig.id, ok: st.schemaOk, status: st };
+    const profile = st.profiles.find((p) => p.id === st.profileId)?.name ?? 'the active profile';
+    conn.textContent = st.schemaOk
+      ? `Connected: N.I.N.A. profile “${profile}”${st.filters?.length ? `, filters ${st.filters.join(', ')}` : ''}. Target Scheduler has ${st.projects.length} project${st.projects.length === 1 ? '' : 's'} there.`
+      : `Connected, but Target Scheduler’s database is a version this bridge doesn’t know (${st.schema}). Update the Mosaic Planner Bridge plugin.`;
+    conn.classList.toggle('warn', !st.schemaOk);
+    const into = $('#ts-into');
+    into.replaceChildren(el('option', { value: '' }, 'A new project for each target'),
+      ...st.projects.map((p) => el('option', { value: String(p.id) }, `${p.name} (${p.targets} target${p.targets === 1 ? '' : 's'}${p.isMosaic ? ', mosaic' : ''})`)));
+    $('#ts-into-row').hidden = false;
+    warnFilters();
+  } catch (e) {
+    if (bridgeState.rigId !== rig.id) return;
+    conn.textContent = bridgeErrorText(e, rig);
+    conn.classList.add('warn');
+  }
+  $('#ts-send').disabled = !sendTargets().length || !bridgeState.ok;
+}
+
+// Lights to send for a target: by filter on a mono rig.
+function bridgeExposures(t, rig) {
+  return t.seqs.filter((q) => q.type === 'Light' && Number(q.exp) > 0 && Number(q.repeat) > 0)
+    .map((q) => ({ filter: rigMono(rig) ? (q.filter || '') : '', exposure: Number(q.exp), count: Math.round(Number(q.repeat)) }));
+}
+
+// Filters in the planner that the N.I.N.A. profile doesn't have.
+function warnFilters() {
+  const st = bridgeState.status;
+  const rig = rigById(sendRigId);
+  const out = $('#ts-send-status');
+  if (!st?.filters || !rig) return;
+  const missing = new Set();
+  for (const t of sendTargets()) for (const e of bridgeExposures(t, rig)) if (e.filter && !st.filters.some((f) => f.toLowerCase() === e.filter.toLowerCase())) missing.add(filterLabel(e.filter));
+  // Only replaces its own text (not a send's result).
+  if (missing.size) {
+    out.dataset.kind = 'filters';
+    out.classList.add('warn');
+    out.textContent = `The N.I.N.A. profile has no ${[...missing].join(', ')} filter. Target Scheduler can’t shoot those lines until the filter wheel has them.`;
+  } else if (out.dataset.kind === 'filters') {
+    out.dataset.kind = '';
+    out.classList.remove('warn');
+    out.textContent = '';
+  }
+}
+
+async function sendToTs() {
+  const rig = rigById(sendRigId);
+  const sel = sendTargets();
+  const out = $('#ts-send-status');
+  if (!rig || !sel.length) return;
+  out.classList.remove('warn');
+  out.dataset.kind = 'send';
+  const into = $('#ts-into').value ? Number($('#ts-into').value) : null;
+  const done = [];
+  const btn = $('#ts-send');
+  btn.disabled = true;
+  try {
+    for (const t of sel) {
+      const exposures = bridgeExposures(t, rig);
+      if (!exposures.length) throw new Error(`${t.name} has no Light lines to send.`);
+      out.textContent = `Sending ${t.name}…`;
+      const plan = { name: t.name, centre: t, pa: targetPa(t), cols: t.cols, rows: t.rows, overlap: t.overlap, order: t.order, fov: rigFov(rig) };
+      const req = bridgeRequest(plan, {
+        exposures, projectId: into, minimumAltitude: Number.isFinite(rig.minAlt) ? rig.minAlt : null,
+        description: `From the ASIAIR Mosaic Planner, ${new Date().toLocaleDateString()}`,
+      });
+      req.profileId = bridgeState.status?.profileId;
+      const { result } = await bridgeCall(rig, '/mpb/v1/add', req);
+      done.push(`${result.targetNames.length > 1 ? `${result.targetNames.length} panels of ${t.name}` : t.name} → ${result.newProject ? 'new project' : 'project'} “${result.projectName}”`
+        + (result.newTemplates.length ? ` (new exposure template${result.newTemplates.length > 1 ? 's' : ''} ${result.newTemplates.join(', ')})` : ''));
+    }
+    out.textContent = `Added to Target Scheduler: ${done.join('; ')}. It plans them from its next run.`;
+  } catch (e) {
+    out.classList.add('warn');
+    // Network trouble gets the connection advice; anything the bridge said is shown as it is.
+    const network = e.message === 'no-address' || e.message === 'https' || /^No answer|^Couldn’t reach/.test(e.message);
+    out.textContent = (done.length ? `Added: ${done.join('; ')}. Then: ` : '') + (network ? bridgeErrorText(e, rig) : e.message);
+  } finally {
+    btn.disabled = false;
+    checkBridge(rig);
+  }
 }
 
 function clearSendStatus() {
@@ -1612,6 +1752,7 @@ function openSend(id) {
   sendChecked.clear();
   for (const x of state.targets) if (t ? x.id === t.id : x.rigId === sendRigId) sendChecked.add(x.id);
   clearSendStatus();
+  bridgeState = { rigId: null, ok: false, status: null };
   renderSend();
   const dlg = $('#send-dialog');
   if (!dlg.open) dlg.showModal();
@@ -1621,6 +1762,8 @@ function setupSend() {
   $('#open-send').addEventListener('click', () => openSend(null));
   $('#editor-send').addEventListener('click', () => openSend(selected()?.id));
   $('#send-close').addEventListener('click', () => $('#send-dialog').close());
+  $('#ts-send').addEventListener('click', sendToTs);
+  $('#ts-check').addEventListener('click', () => { const r = rigById(sendRigId); if (r) checkBridge(r); });
   $('#send-rig-pick').addEventListener('change', (e) => {
     sendRigId = e.target.value;
     sendChecked.clear();

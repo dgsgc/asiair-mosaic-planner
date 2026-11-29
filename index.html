@@ -223,7 +223,18 @@
         </div>
         <div id="send-nina" class="send-ways" hidden>
           <div class="way">
-            <h3>To N.I.N.A.’s Target Scheduler</h3>
+            <h3>Straight into Target Scheduler</h3>
+            <p class="hint">Adds the ticked targets to Target Scheduler on the N.I.N.A. PC, through the free <a href="https://github.com/dgsgc/asiair-mosaic-planner/tree/main/nina-plugin" target="_blank" rel="noopener">Mosaic Planner Bridge</a> plugin. Each target becomes a project (a mosaic project for a mosaic), with its exposures by filter. It only adds: nothing already in Target Scheduler changes, and its database is backed up first. <span class="web-only">From the web page this works only when the planner is opened from your computer (http://localhost); the Mac app always can.</span></p>
+            <p id="ts-conn" class="hint" role="status"></p>
+            <label class="send-pick" id="ts-into-row" hidden>Into <select id="ts-into" aria-label="Target Scheduler project"></select></label>
+            <div class="row">
+              <button id="ts-send">Send to Target Scheduler</button>
+              <button id="ts-check" class="ghost small" type="button">Check again</button>
+            </div>
+            <p id="ts-send-status" class="hint" role="status"></p>
+          </div>
+          <div class="way">
+            <h3>Or with a file</h3>
             <p class="hint">Save a file for Target Scheduler’s bulk import. Each panel becomes a target, named like “NGC 7000 Panel 1”, with its position and angle. Copy it to the N.I.N.A. PC if that’s another computer.</p>
             <div class="row">
               <button id="ts-file">Save file</button>
@@ -294,7 +305,7 @@
           <option value="star-adventurer">Star Adventurer controller</option>
           <option value="nina-ts">N.I.N.A. Target Scheduler</option>
         </select></label>
-        <label class="s3 sa-only">Address <input name="address" placeholder="http://rig.local" maxlength="120"></label>
+        <label class="s3 addr-row"><span class="addr-label">Address</span> <input name="address" placeholder="http://rig.local" maxlength="120"></label>
       </div>
       <div class="rig-sec sec-scope">
         <h3 class="form-section">Telescope</h3>

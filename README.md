@@ -84,7 +84,9 @@ The planner can't write to an ASIAIR itself (the ASIAIR only takes plans from ZW
 
 ## Sending to N.I.N.A.'s Target Scheduler
 
-[Target Scheduler](https://tcpalmer.github.io/nina-scheduler/) can't take targets over the network, so the planner saves a CSV file for its bulk import: **Save file: this target** or **…all for <rig>**. Each panel is one row (`name, ra, dec, rotation, roi, type`): named like `NGC 7000 Panel 1` in shooting order, J2000 coordinates, rotation as the sky position angle (east of north, as N.I.N.A. shows after a plate solve), and the target's name as `type`, so the import can pick one mosaic out of a file holding several.
+**Straight in:** with the free [Mosaic Planner Bridge](nina-plugin/) plugin in N.I.N.A., **Send to Target Scheduler** in the Send window adds the ticked targets to Target Scheduler on the N.I.N.A. PC: each becomes a project (a mosaic project for a mosaic, one target per panel) with its exposure plans by filter, or they go into a project you pick. It only adds, and backs Target Scheduler's database up first. Set the rig's **N.I.N.A. PC** address in its settings. It works from the Mac app, or with the planner opened from your computer over http; the online (https) page can't reach a PC on your network.
+
+**With a file:** Target Scheduler itself can't take targets over the network, so the planner can also save a CSV file for its bulk import: **Save file**. Each panel is one row (`name, ra, dec, rotation, roi, type`): named like `NGC 7000 Panel 1` in shooting order, J2000 coordinates, rotation as the sky position angle (east of north, as N.I.N.A. shows after a plate solve), and the target's name as `type`, so the import can pick one mosaic out of a file holding several.
 
 In N.I.N.A., open Target Scheduler, select the profile, use bulk import, pick the file, choose a project and a template target for the exposure plans, and import. Turn on the project's Mosaic setting for a mosaic. The file can't carry exposures: Target Scheduler takes them from its own exposure templates, by filter.
 

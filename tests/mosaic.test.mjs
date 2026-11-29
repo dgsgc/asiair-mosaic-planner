@@ -265,3 +265,22 @@ test('send file carries each line’s filter, but not on darks and bias', () => 
   ] }], { created: 'x' });
   assert.deepEqual(f.plans[0].exposures.map((e) => e.filter ?? null), ['Ha', null, null]);
 });
+
+test('Mosaic Planner Bridge request and address', async () => {
+  const { bridgeRequest, bridgeUrl } = await import('../src/mosaic.js');
+  assert.equal(bridgeUrl('192.168.1.131'), 'http://192.168.1.131:1891');
+  assert.equal(bridgeUrl('http://astro.local:2000/'), 'http://astro.local:2000');
+  assert.equal(bridgeUrl(''), '');
+  const target = { name: 'M31', centre: { ra: 10.68, dec: 41.27 }, pa: 30, cols: 2, rows: 1, overlap: 0.15, order: 'rows', fov: { width: 1, height: 1 } };
+  const r = bridgeRequest(target, { exposures: [{ filter: 'L', exposure: 120, count: 10 }], minimumAltitude: 25 });
+  assert.equal(r.projectName, 'M31');
+  assert.equal(r.mosaic, true);
+  assert.equal(r.minimumAltitude, 25);
+  assert.deepEqual(r.targets.map((t) => t.name), ['M31 Panel 1', 'M31 Panel 2']);
+  assert.ok(r.targets.every((t) => t.rotation >= 0 && t.rotation < 360));
+  const into = bridgeRequest({ ...target, cols: 1 }, { projectId: 7 });
+  assert.equal(into.projectId, 7);
+  assert.equal(into.projectName, undefined);
+  assert.equal(into.mosaic, false);
+  assert.deepEqual(into.targets.map((t) => t.name), ['M31']);
+});
