@@ -2,9 +2,10 @@ import A from 'https://cdn.jsdelivr.net/npm/aladin-lite@3.8.2/dist/aladin.js';
 import {
   rigFov, cameraFov, mosaicPanels, mosaicExtent, asiairPlanText,
   sequenceSeconds, formatDuration, formatRa, formatDec, parseRa, parseDec,
-  asiairToPa, paToAsiair, senderFile, targetSchedulerCsv, orderPanels, PANEL_ORDERS, rigPlanUrl,
+  asiairToPa, paToAsiair, senderFile, targetSchedulerCsv, orderPanels, PANEL_ORDERS, rigPlanUrl, separation,
 } from './mosaic.js';
 import { LAYERS, skyLayers, upgradeLayers } from './layers.js';
+import { nightSamples, nightSummary, nightNoon, darkness, moonIllumination, moonWaxing, moonPosition, crossings } from './sky.js';
 import { nameIndex, findLocal, sesameQueries } from './search.js';
 import {
   CAMERAS, TELESCOPES, REDUCERS, GUIDE_SCOPES, GUIDE_CAMERAS,
@@ -69,6 +70,7 @@ const rigAngle = (rig) => (rig && Number.isFinite(rig.angle) ? rig.angle : 0);
 // position angle.
 const targetAngle = (t) => (t.useRigAngle ? rigAngle(rigById(t.rigId)) : t.pa);
 const targetPa = (t) => asiairToPa(targetAngle(t));
+const hasSite = (rig) => Number.isFinite(rig?.lat) && Number.isFinite(rig?.lon);
 const fmtAngle = (a) => `${Math.round(a * 10) / 10}°`;
 // N.I.N.A. shows the position angle after a plate solve, so a N.I.N.A. rig's
 // angles are shown and typed that way; they're still kept as the ASIAIR's.
@@ -516,6 +518,10 @@ function rigFormValues(form) {
     guideScope: form.elements.guideScope.value,
     guideFocalLength: num('guideFocalLength'),
     guideCamera: form.elements.guideCamera.value,
+    // Site, for the altitude chart.
+    lat: num('lat') !== null && Math.abs(num('lat')) <= 90 ? num('lat') : null,
+    lon: num('lon') !== null && Math.abs(num('lon')) <= 180 ? num('lon') : null,
+    minAlt: num('minAlt'),
   };
 }
 
@@ -539,9 +545,12 @@ function openRigForm(id) {
     focalLength: 400, pixelSize: 3.76, sensorWidthPx: 6248, sensorHeightPx: 4176,
   };
   editingRigId = id || null;
+  // A new rig is most likely at the same site as the others.
+  const site = id ? r : (state.rigs.find(hasSite) ?? {});
   for (const k of ['name', 'color', 'focalLength', 'pixelSize', 'sensorWidthPx', 'sensorHeightPx', 'fovWidth', 'fovHeight', 'angle', 'address']) {
     form.elements[k].value = r[k] ?? '';
   }
+  for (const k of ['lat', 'lon', 'minAlt']) form.elements[k].value = site[k] ?? '';
   form.elements.controller.value = r.controller || 'asiair';
   if (Number.isFinite(r.angle)) form.elements.angle.value = Math.round(shownAngle(r, r.angle) * 10) / 10;
   form.dataset.controller = form.elements.controller.value;
@@ -747,6 +756,21 @@ function setupRigForm() {
     changed();
   });
   $('#add-rig').addEventListener('click', () => openRigForm(null));
+  const locate = $('#rig-locate');
+  locate.hidden = !navigator.geolocation;
+  locate.addEventListener('click', () => {
+    const hint = $('#site-hint');
+    locate.disabled = true;
+    navigator.geolocation.getCurrentPosition((p) => {
+      // Rounded to about 1 km: plenty for the sky, and less precise to keep.
+      form.elements.lat.value = p.coords.latitude.toFixed(2);
+      form.elements.lon.value = p.coords.longitude.toFixed(2);
+      locate.disabled = false;
+    }, () => {
+      hint.textContent = 'This browser couldn’t give a location. Type the latitude and longitude instead (a map site shows them).';
+      locate.disabled = false;
+    }, { timeout: 10000, maximumAge: 600000 });
+  });
 
   $('#rig-cancel').addEventListener('click', closeRigForm);
   $('#rig-close').addEventListener('click', closeRigForm);
@@ -1109,6 +1133,7 @@ function renderEditor() {
   $('#panel-angle-head').textContent = isNina(rig) ? 'Angle (PA)' : 'Angle';
   // A single frame has no panels to list.
   $('#panel-centres').hidden = n === 1;
+  renderNight(t, rig);
   const rows = $('#panel-rows');
   rows.replaceChildren();
   const ordered = orderPanels(mosaicPanels({ centre: t, pa: targetPa(t), cols: t.cols, rows: t.rows, overlap: t.overlap, fov }), t.order, targetPa(t));
@@ -1614,6 +1639,165 @@ function download(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// ---- when to shoot ---------------------------------------------------------
+// The target's altitude through a night at its rig's site, with darkness, the
+// moon and the meridian, and how many such nights the exposures need.
+let nightOffset = 0; // 0 = tonight; the ‹ › buttons step a night at a time
+const DEFAULT_MIN_ALT = 30;
+const SVG_NS = 'http://www.w3.org/2000/svg';
+function svg(tag, attrs = {}, text) {
+  const n = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (text != null) n.textContent = text;
+  return n;
+}
+const hhmm = (d) => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+const fmtHours = (h) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`; };
+
+// "London time", from the computer's time zone (Europe/London).
+function zoneName() {
+  try {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    const place = zone.split('/').pop().replace(/_/g, ' ');
+    return place && place !== 'UTC' ? `${place} time` : 'UTC';
+  } catch { return ''; }
+}
+
+// Seconds of light frames a target needs in all (every panel): what the nights must hold.
+const targetSeconds = (t, rig) => sequenceSeconds((isSa(rig) ? firstLight(t.seqs) : t.seqs).filter((q) => q.type === 'Light')) * t.cols * t.rows;
+
+function renderNight(t, rig) {
+  const chart = $('#night-chart');
+  const site = hasSite(rig);
+  $('#night-nosite').hidden = site;
+  chart.hidden = !site;
+  $('#night-summary').hidden = !site;
+  $('.night-nav').hidden = !site;
+  $('#night-zone').textContent = site ? zoneName() || 'your time' : '';
+  if (!site) return;
+  const noon = nightNoon(new Date(), nightOffset);
+  $('#night-date').textContent = nightOffset === 0 ? 'Tonight'
+    : noon.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+  const minAlt = Number.isFinite(rig.minAlt) ? rig.minAlt : DEFAULT_MIN_ALT;
+  const samples = nightSamples({ ra: t.ra, dec: t.dec, lat: rig.lat, lon: rig.lon, noon, step: 5 });
+  const n = nightSummary(samples, { minAlt });
+
+  // Show from an hour before sunset to an hour after sunrise (all day and
+  // night where the sun doesn't set or rise).
+  const t0 = n.sunset ? n.sunset.getTime() - 3600000 : samples[0].time.getTime();
+  const t1 = n.sunrise ? n.sunrise.getTime() + 3600000 : samples.at(-1).time.getTime();
+  const shown = samples.filter((p) => p.time >= t0 && p.time <= t1);
+  const W = 400; const H = 150; const L = 26; const R = 6; const T = 8; const B = 20;
+  const x = (time) => L + ((time - t0) / (t1 - t0)) * (W - L - R);
+  const y = (alt) => T + (1 - Math.max(0, Math.min(90, alt)) / 90) * (H - T - B);
+  const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', class: 'night-svg' });
+
+  // Darkness bands, darker as the sun goes down.
+  const shade = { day: 0.16, civil: 0.11, nautical: 0.07, astro: 0.035, night: 0 };
+  let runStart = 0;
+  for (let i = 1; i <= shown.length; i++) {
+    const level = darkness(shown[runStart].sun);
+    if (i < shown.length && darkness(shown[i].sun) === level) continue;
+    const a = x(shown[runStart].time); const b = x(shown[Math.min(i, shown.length - 1)].time);
+    if (shade[level]) root.append(svg('rect', { x: a, y: T, width: Math.max(0, b - a), height: H - T - B, class: 'band', 'fill-opacity': shade[level] }));
+    runStart = i;
+  }
+  // Altitude grid and hour ticks.
+  for (const alt of [0, 30, 60, 90]) {
+    root.append(svg('line', { x1: L, x2: W - R, y1: y(alt), y2: y(alt), class: 'grid' }));
+    root.append(svg('text', { x: L - 4, y: y(alt) + 3.5, class: 'axis', 'text-anchor': 'end' }, `${alt}°`));
+  }
+  const firstHour = new Date(t0); firstHour.setMinutes(60, 0, 0);
+  for (let h = firstHour.getTime(); h <= t1; h += 3600000) {
+    const d = new Date(h);
+    if (d.getHours() % 2) continue;
+    root.append(svg('line', { x1: x(h), x2: x(h), y1: H - B, y2: H - B + 3, class: 'grid' }));
+    root.append(svg('text', { x: x(h), y: H - 6, class: 'axis', 'text-anchor': 'middle' }, String(d.getHours()).padStart(2, '0')));
+  }
+  // Lowest altitude.
+  root.append(svg('line', { x1: L, x2: W - R, y1: y(minAlt), y2: y(minAlt), class: 'min-alt' }));
+  // The meridian (an ASIAIR or N.I.N.A. meridian flip happens around then).
+  if (n.meridian && n.meridian.time >= t0 && n.meridian.time <= t1) {
+    const mx = x(n.meridian.time);
+    root.append(svg('line', { x1: mx, x2: mx, y1: T, y2: H - B, class: 'meridian' }));
+    root.append(svg('text', { x: mx + 3, y: T + 9, class: 'axis' }, 'meridian'));
+  }
+  const path = (pts, key) => pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.time).toFixed(1)},${y(p[key]).toFixed(1)}`).join('');
+  root.append(svg('path', { d: path(shown, 'moon'), class: 'moon-line' }));
+  root.append(svg('path', { d: path(shown, 'alt'), class: 'alt-line' }));
+  // The part of the curve that counts: above the lowest altitude, in the dark.
+  const limit = n.neverDark ? -12 : -18;
+  let seg = [];
+  const flush = () => { if (seg.length > 1) root.append(svg('path', { d: path(seg, 'alt'), class: 'alt-usable' })); seg = []; };
+  for (const p of shown) { if (p.sun < limit && p.alt >= minAlt) seg.push(p); else flush(); }
+  flush();
+  // Hover: time and altitude under the pointer.
+  const cursor = svg('line', { y1: T, y2: H - B, class: 'cursor', visibility: 'hidden' });
+  const readout = svg('text', { y: T + 9, class: 'axis readout', visibility: 'hidden' });
+  root.append(cursor, readout);
+  root.addEventListener('pointermove', (e) => {
+    const box = root.getBoundingClientRect();
+    const px = ((e.clientX - box.left) / box.width) * W;
+    const time = t0 + ((px - L) / (W - L - R)) * (t1 - t0);
+    const p = shown.reduce((a, b) => (Math.abs(b.time - time) < Math.abs(a.time - time) ? b : a));
+    const cx = x(p.time);
+    cursor.setAttribute('x1', cx); cursor.setAttribute('x2', cx); cursor.setAttribute('visibility', 'visible');
+    readout.textContent = `${hhmm(p.time)} · ${Math.round(p.alt)}°${p.moon > 0 ? ` · moon ${Math.round(p.moon)}°` : ''}`;
+    const right = cx > W * 0.6;
+    readout.setAttribute('x', right ? cx - 4 : cx + 4);
+    readout.setAttribute('text-anchor', right ? 'end' : 'start');
+    readout.setAttribute('y', H - B - 6);
+    readout.setAttribute('visibility', 'visible');
+  });
+  root.addEventListener('pointerleave', () => { cursor.setAttribute('visibility', 'hidden'); readout.setAttribute('visibility', 'hidden'); });
+  root.setAttribute('aria-label', `Altitude of ${t.name} through the night`);
+  chart.replaceChildren(root, el('div', { class: 'night-key' },
+    el('span', { class: 'k-alt' }, t.name), el('span', { class: 'k-moon' }, 'Moon'), el('span', { class: 'k-min' }, `Lowest ${minAlt}°`)));
+
+  // In words.
+  const lines = [];
+  const darkWord = n.neverDark ? 'in nautical darkness (it never gets fully dark)' : 'in the dark';
+  if (n.usableHours > 0) {
+    lines.push(`Above ${minAlt}° ${darkWord} ${hhmm(n.usableStart)}–${hhmm(n.usableEnd)}: ${fmtHours(n.usableHours)}.`);
+  } else {
+    lines.push(`Not above ${minAlt}° ${darkWord} this night${n.best ? ` (highest ${Math.round(n.best.alt)}° in the dark)` : ''}.`);
+  }
+  if (n.meridian && n.meridian.alt > 0) lines.push(`On the meridian at ${hhmm(n.meridian.time)}, ${Math.round(n.meridian.alt)}° up.`);
+  // Moon: phase, how far from the target, when it's up in the dark.
+  const mid = n.darkStart && n.darkEnd ? new Date((n.darkStart.getTime() + n.darkEnd.getTime()) / 2) : new Date(noon.getTime() + 12 * 3600000);
+  const lit = Math.round(moonIllumination(mid) * 100);
+  const m = moonPosition(mid);
+  const away = Math.round(separation(m.ra, m.dec, t.ra, t.dec));
+  const moonUp = crossings(shown, 'moon', 0);
+  const darkMoon = shown.filter((p) => p.sun < limit);
+  const upInDark = darkMoon.filter((p) => p.moon > 0).length / Math.max(1, darkMoon.length);
+  let moonText = `Moon ${lit}% lit (${moonWaxing(mid) ? 'waxing' : 'waning'}), ${away}° from the target`;
+  if (lit < 3 || upInDark === 0) moonText += ', not in the dark sky.';
+  else if (upInDark > 0.97) moonText += ', up all night.';
+  else if (moonUp.up[0] && (!moonUp.down[0] || moonUp.up[0] < moonUp.down[0])) moonText += `, rises ${hhmm(moonUp.up[0])}.`;
+  else if (moonUp.down[0]) moonText += `, sets ${hhmm(moonUp.down[0])}.`;
+  else moonText += '.';
+  lines.push(moonText);
+  const need = targetSeconds(t, rig) / 3600;
+  if (need > 0 && n.usableHours > 0) {
+    const nights = Math.ceil(need / n.usableHours - 0.05);
+    lines.push(`The exposures take ${fmtHours(need)}: ${nights <= 1 ? 'one night like this' : `about ${nights} nights like this`}.`);
+  }
+  $('#night-summary').replaceChildren(...lines.flatMap((l, i) => (i ? [el('br'), l] : [l])));
+}
+
+function setupNightChart() {
+  const step = (d) => { nightOffset = Math.max(-1, Math.min(366, nightOffset + d)); renderEditor(); };
+  $('#night-prev').addEventListener('click', () => step(-1));
+  $('#night-next').addEventListener('click', () => step(1));
+  $('#night-set-site').addEventListener('click', () => {
+    const t = selected();
+    if (!t) return;
+    openRigForm(t.rigId);
+    setTimeout(() => $('#rig-form').elements.lat.focus(), 50);
+  });
+}
+
 // ---- night mode ----------------------------------------------------------
 // The whole page in shades of red, for use at the scope. Kept per browser
 // (it's about this screen, not the plan).
@@ -1694,5 +1878,6 @@ setupCsv();
 setupTargetScheduler();
 setupPlanFiles();
 setupNight();
+setupNightChart();
 changed();
 initSky();

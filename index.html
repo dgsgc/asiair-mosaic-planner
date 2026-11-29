@@ -244,6 +244,18 @@
         <div id="seq-list" class="seqs"></div>
         <p id="seq-summary" class="summary"></p>
         <p id="seq-note" class="hint" hidden></p>
+
+        <div class="sub-head form-section">
+          <h3>When <span class="hint" id="night-zone"></span></h3>
+          <div class="night-nav">
+            <button type="button" id="night-prev" class="ghost small" aria-label="The night before" title="The night before">‹</button>
+            <span id="night-date" aria-live="polite">Tonight</span>
+            <button type="button" id="night-next" class="ghost small" aria-label="The night after" title="The night after">›</button>
+          </div>
+        </div>
+        <div id="night-chart" class="night-chart"></div>
+        <p id="night-summary" class="summary"></p>
+        <p id="night-nosite" class="hint" hidden>Add the rig’s site to see when this target is up, with darkness and the moon. <button type="button" id="night-set-site" class="ghost small">Set the site</button></p>
         <div class="done-row"><button type="button" id="target-delete" class="danger ghost">Remove</button><button type="button" id="editor-done" title="Save and close (changes are kept as you make them)">Save</button></div>
       </section>
     </main>
@@ -293,6 +305,12 @@
       <label class="s3">Guide scope <select name="guideScope"></select></label>
       <label class="s3">Guide focal length (mm) <input name="guideFocalLength" type="number" step="1" min="1"></label>
       <label class="s6">Guide camera <select name="guideCamera"></select></label>
+      <h3 class="form-section">Site <span class="hint">optional, for the altitude chart</span></h3>
+      <label class="s2">Latitude (°) <input name="lat" type="number" step="any" min="-90" max="90" placeholder="51.48"></label>
+      <label class="s2">Longitude (°) <input name="lon" type="number" step="any" min="-180" max="180" placeholder="−0.13"></label>
+      <label class="s2">Lowest altitude (°) <input name="minAlt" type="number" step="1" min="0" max="80" placeholder="30"></label>
+      <p class="hint s4" id="site-hint">North and east are positive. Two decimals (about 1 km) are plenty. Lowest altitude: where the target clears your horizon.</p>
+      <button type="button" id="rig-locate" class="ghost small s2 locate">Use my location</button>
       <div class="row s6 dialog-foot">
         <p class="hint" id="rig-fov-summary" aria-live="polite"></p>
         <button type="submit">Save rig</button>
