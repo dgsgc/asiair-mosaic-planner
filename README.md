@@ -25,14 +25,14 @@ Your rigs and targets stay in your browser (or in the app). The planner never co
 - **Sending to the ASIAIR:** in the Mac app, **Send to ASIAIR** enters the plans into the ASIAIR app for Mac, exposures included (see [Sending plans to the ASIAIR](#sending-plans-to-the-asiair)).
 - **Into the ASIAIR app by hand:** "Copy this target" or "Copy all for <rig>" puts the panels on the clipboard in the ASIAIR app's own plan text format (the one its Share button writes). Paste it with Import on the app's Plan screen. Panels are named the way the app names its own mosaics, for example `NGC 7000_1-2`.
 - **N.I.N.A. Target Scheduler:** set a rig's controller to "N.I.N.A. Target Scheduler" and its Send card saves a file for Target Scheduler's bulk import instead (see [Sending to N.I.N.A.'s Target Scheduler](#sending-to-ninas-target-scheduler)). Everything that differs follows the rig: panel names, the labels on the sky, and angles, which are shown as N.I.N.A.'s position angle.
-- **Plan files:** save and open your rigs and targets as a JSON file, to move them to another computer or between the web page and the app.
+- **Plan files:** **Save plan** and **Open plan** (under the title) keep all your rigs and targets in a JSON file, to move them to another computer or between the web page and the app.
 - **Tidy sidebar:** the Sky view and Rigs cards fold away to one line (showing the survey and the rig in use); the target card is split into Position, Camera angle, Mosaic and Exposures, with sending in its own card.
 
 ## Using it
 
 ### A quick tour
 
-**1. Plan a mosaic.** Pick a rig on the left and **Find** an object: the sky goes to it and your rig's frame is drawn there. Choose the panels (1 × 1 for a single target, 2 × 2 and so on for a mosaic) and press **Add as target** or **Add as … mosaic** (or browse and press **Add this target**). The target's settings open in a panel over the sidebar, so the whole sky stays in view and you can still drag it to frame the target; Done or ✕ closes the panel and clicking the target in the list opens it again. The panels are drawn on the sky, numbered in the order they'll be shot; drag the sky underneath to frame it. Here a 600 mm refractor covers the North America and Pelican nebulae in four panels, with the NGC, IC and Sharpless labels switched on (the picture at the top).
+**1. Plan a mosaic.** Pick a rig on the left and **Find** an object: the sky goes to it and your rig's frame is drawn there. Choose the panels (1 × 1 for a single target, 2 × 2 and so on for a mosaic) and press **Add as target** or **Add as … mosaic** (or browse and press **Add this target**). The target's settings open in a panel over the sidebar, so the whole sky stays in view and you can still drag it to frame the target; **Save** or ✕ closes the panel and clicking the target in the list opens it again. The panels are drawn on the sky, numbered in the order they'll be shot; drag the sky underneath to frame it. Here a 600 mm refractor covers the North America and Pelican nebulae in four panels, with the NGC, IC and Sharpless labels switched on (the picture at the top).
 
 **2. Plan every rig side by side.** Each rig has its own colour, and each target remembers its rig. The Sky view and Rigs cards fold away to one line when you don't need them. Here a 1370 mm RC needs six panels for the Soul Nebula.
 
@@ -53,7 +53,7 @@ The screenshots use example rigs and targets.
 **Mac app (Apple silicon):** **[download ASIAIR Mosaic Planner](https://github.com/dgsgc/asiair-mosaic-planner/releases/latest)**, unzip it and move it to Applications. It's the same planner, with the Plan Sender built in: **Send to ASIAIR** opens a panel that enters the plans into the ASIAIR app for Mac. Saving, opening and copying use normal Mac dialogs and the clipboard, and your rigs and targets are kept by the app.
 - **First opening:** the app isn't signed with a paid Apple developer certificate, so right-click it, choose **Open**, then **Open** again (or System Settings → Privacy & Security → **Open Anyway**).
 - **Accessibility:** to send to the ASIAIR it needs System Settings → Privacy & Security → **Accessibility** (the Send panel has a button that opens it). Updates keep this permission. If it ever asks again although the app is switched on there, remove it with **−** and add it again with **+**.
-- **Bringing your plans:** press **Save** in the browser planner, then **Open** that file in the app.
+- **Bringing your plans:** press **Save plan** in the browser planner, then **Open plan** with that file in the app.
 
 **Online:** <https://dgsgc.github.io/asiair-mosaic-planner/app/> works in any modern browser, iPad included. For the ASIAIR it saves a send file for the Plan Sender, or copies the panels.
 

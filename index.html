@@ -14,10 +14,11 @@
       <header class="brand">
         <div class="brand-row">
           <h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="14" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.6"/><rect x="14" y="15" width="14" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>ASIAIR Mosaic Planner</h1>
-          <div class="tools">
-            <button id="export-plan" class="ghost small" title="Save your rigs and targets to a file">Save</button>
-            <label class="button ghost small" title="Open a saved plan file">Open<input id="import-plan" type="file" accept=".json,application/json" hidden></label>
-          </div>
+        </div>
+        <p class="intro">Frame targets and mosaics on real sky images, then send them to your rig. A plan file keeps all your rigs and targets.</p>
+        <div class="plan-files">
+          <button id="export-plan" class="ghost small" title="Save all your rigs and targets to a plan file, to keep a copy or move them to another computer"><svg class="btn-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Save plan</button>
+          <label class="button ghost small" title="Open a plan file saved before (replaces your rigs and targets; you're asked first)"><svg class="btn-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 11V3M4.5 6.5 8 3l3.5 3.5M3 13h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Open plan<input id="import-plan" type="file" accept=".json,application/json" hidden></label>
         </div>
       </header>
 
@@ -197,7 +198,6 @@
         <div class="card-head">
           <h2 id="editor-title">Target</h2>
           <div class="tools">
-            <button id="target-delete" class="small danger ghost">Remove</button>
             <button type="button" id="editor-close" class="ghost small" aria-label="Close the target settings" title="Close (the target stays selected)">✕</button>
           </div>
         </div>
@@ -241,7 +241,7 @@
         <div id="seq-list" class="seqs"></div>
         <p id="seq-summary" class="summary"></p>
         <p id="seq-note" class="hint" hidden></p>
-        <div class="done-row"><button type="button" id="editor-done">Done</button></div>
+        <div class="done-row"><button type="button" id="target-delete" class="danger ghost">Remove</button><button type="button" id="editor-done" title="Save and close (changes are kept as you make them)">Save</button></div>
       </section>
     </main>
   </div>
