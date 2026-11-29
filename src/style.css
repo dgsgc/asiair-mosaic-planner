@@ -60,6 +60,8 @@ body {
 /* The sidebar's own cards stay out of sight around the panel (not on phones,
    where the panel is a sheet over the sky). */
 @media (min-width: 761px) { .side.covered > :not(.brand) { visibility: hidden; } }
+/* Its sticky header and footer are pinned to 14px padding all round. */
+.card.target-panel { padding: 14px; }
 .target-panel .card-head { position: sticky; top: -14px; margin: -14px -14px 0; height: auto; min-height: 58px; padding: 12px 14px; background: var(--panel); border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: 12px 12px 0 0; z-index: 1; }
 .target-panel .done-row { position: sticky; bottom: -14px; z-index: 1; display: flex; justify-content: space-between; align-items: center; margin: 2px -14px -14px; padding: 12px 14px; background: var(--panel); border-top: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: 0 0 12px 12px; }
 
@@ -105,14 +107,16 @@ html.night .confirm-foot button.danger:not(.ghost) { color: #000; }
 .chip.on { background: color-mix(in srgb, var(--chip, var(--accent)) 22%, transparent); border-color: var(--chip, var(--accent)); color: var(--text); }
 h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0; }
 
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 14px 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 /* Folded or open, a card's heading row keeps the same padding and height
    (whether a chip, a button or nothing sits beside it), so headings don't jump. */
-/* Heading rows are as tall as their tallest button (27px), so the heading
-   text has about 14px above it, below it and under the card's last row,
-   open or folded. */
-.card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; height: 28px; margin-bottom: 2px; }
-.card.folded .card-head { margin-bottom: 0; }
+/* Heading rows stay 28px (the tallest button, Add rig, is 27px) so headings
+   don't jump when a card folds. The capitals are only ~9px tall, so the row
+   is pulled up into the card's padding: the letters then have the same space
+   above them as under the card's last row, and the same again before the
+   card's content. */
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; height: 28px; margin: -7px 0 -5px; }
+.card.folded .card-head { margin-bottom: -9px; }
 .card-head h2 { display: flex; align-items: center; align-self: stretch; line-height: 1; }
 /* Folding card heading: looks like the other headings, with a caret. */
 button.fold { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; }
