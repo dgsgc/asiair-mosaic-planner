@@ -194,8 +194,8 @@ async function showSurvey(id) {
   aladin?.setBaseImageLayer(A.imageHiPS(url, { name: id }));
 }
 
-// Labels on the sky (object names, panel numbers, constellations) get a dark
-// outline, so they stay readable over bright nebulae and galaxy cores. Aladin
+// Labels and object marks on the sky (object names, panel numbers,
+// constellations) get a dark outline, so they stay readable over bright nebulae and galaxy cores. Aladin
 // Lite draws every catalogue's labels with one shared routine, so it's
 // replaced once, drawing the same text the same way plus the outline.
 function outlineLabels(catalog) {
@@ -214,6 +214,34 @@ function outlineLabels(catalog) {
     ctx.strokeText(text, x, src.y);
     ctx.restore();
     ctx.fillText(text, x, src.y);
+  };
+  // The object marks (circles, and squares for dark nebulae) get the same
+  // outline. Aladin draws each mark once into a small cached canvas, centred
+  // on the object; it's made 4px bigger here for the outline.
+  const Cat = proto.constructor;
+  if (typeof Cat?.createShape !== 'function') return;
+  const plain = Cat.createShape;
+  Cat.createShape = function createOutlinedShape(shape, color, size) {
+    if (typeof shape !== 'string') return plain.call(this, shape, color, size);
+    const pad = 2;
+    const c = document.createElement('canvas');
+    c.width = c.height = size + 2 * pad;
+    const g = c.getContext('2d');
+    const path = () => {
+      g.beginPath();
+      const m = pad;
+      const n = size;
+      if (shape === 'circle') g.arc(m + n / 2, m + n / 2, n / 2 - 1, 0, 2 * Math.PI);
+      else if (shape === 'plus') { g.moveTo(m + n / 2, m); g.lineTo(m + n / 2, m + n); g.moveTo(m, m + n / 2); g.lineTo(m + n, m + n / 2); }
+      else if (shape === 'cross') { g.moveTo(m, m); g.lineTo(m + n - 1, m + n - 1); g.moveTo(m + n - 1, m); g.lineTo(m, m + n - 1); }
+      else if (shape === 'rhomb') { g.moveTo(m + n / 2, m); g.lineTo(m, m + n / 2); g.lineTo(m + n / 2, m + n); g.lineTo(m + n, m + n / 2); g.closePath(); }
+      else if (shape === 'triangle') { g.moveTo(m + n / 2, m); g.lineTo(m, m + n - 1); g.lineTo(m + n - 1, m + n - 1); g.closePath(); }
+      else g.rect(m + 1, m + 1, n - 2, n - 2);
+    };
+    g.lineJoin = 'round';
+    path(); g.lineWidth = 4; g.strokeStyle = 'rgba(0, 0, 0, 0.8)'; g.stroke();
+    path(); g.lineWidth = 2; g.strokeStyle = color; g.stroke();
+    return c;
   };
 }
 
