@@ -206,6 +206,9 @@ async function initSky() {
   labels = A.catalog({ name: 'Panes', sourceSize: 0, displayLabel: true, labelColumn: 'name', labelColor: '#ffffff', labelFont: '12px sans-serif' });
   aladin.addCatalog(labels);
   ignoreMovesUntil = Date.now() + 1500;
+  aladin.on('positionChanged', () => { if (found) requestAnimationFrame(placeFound); });
+  aladin.on('zoomChanged', () => { if (found) requestAnimationFrame(placeFound); });
+  window.addEventListener('resize', () => { if (found) placeFound(); });
   aladin.on('positionChanged', (e) => {
     if (!e || !Number.isFinite(e.ra) || Date.now() < ignoreMovesUntil) return;
     viewMoved(e.ra, e.dec);
@@ -780,7 +783,7 @@ async function objectClicked(o) {
   $('#search-status').textContent = '';
   showFound({ name: common || String(label), desig: String(label), ra: ((o.ra % 360) + 360) % 360, dec: o.dec });
   // On a phone the sidebar is below the sky: bring the card into view.
-  if (window.matchMedia('(max-width: 760px)').matches) $('#found').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  if (isPhone()) $('#found').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 function showFound(hit) {
@@ -800,9 +803,46 @@ function clearFound() {
   draw();
 }
 
+const isPhone = () => window.matchMedia('(max-width: 760px)').matches;
+
+// A found object gets its card on the sky, just under its
+// frame, whether it was found by search or clicked on the sky. Phones keep
+// it in the sidebar (their sky view is too small).
+let foundHome = null;
+function placeFound() {
+  const box = $('#found');
+  const sky = $('.sky');
+  foundHome ??= { parent: box.parentNode, next: box.nextSibling };
+  const floating = !!(found && aladin && !isPhone());
+  if (!floating) {
+    if (box.parentNode !== foundHome.parent) foundHome.parent.insertBefore(box, foundHome.next);
+    box.classList.remove('on-sky');
+    return;
+  }
+  if (box.parentNode !== sky) sky.append(box);
+  box.classList.add('on-sky');
+  const rig = activeRig();
+  const { cols, rows } = foundSize();
+  const panels = rig ? mosaicPanels({ centre: found, pa: rigAngle(rig), cols, rows, overlap: isSa(rig) ? SA_OVERLAP : DEFAULT_OVERLAP, fov: rigFov(rig) }) : [];
+  const pts = panels.flatMap((p) => p.corners).map(([ra, dec]) => aladin.world2pix(ra, dec)).filter((q) => q && Number.isFinite(q[0]));
+  const W = sky.clientWidth, H = sky.clientHeight, w = box.offsetWidth, h = box.offsetHeight, gap = 12;
+  let cx = W / 2, top = H - h - 56, bottom = H / 2;
+  if (pts.length) {
+    cx = pts.reduce((a, q) => a + q[0], 0) / pts.length;
+    top = Math.min(...pts.map((q) => q[1]));
+    bottom = Math.max(...pts.map((q) => q[1]));
+  }
+  // Below the frame if it fits, else above it, else at the foot of the view.
+  let y = bottom + gap;
+  if (y + h > H - 48) y = top - gap - h >= 48 ? top - gap - h : H - h - 48;
+  box.style.left = `${Math.round(Math.min(Math.max(cx - w / 2, gap), W - w - gap))}px`;
+  box.style.top = `${Math.round(y)}px`;
+}
+
 function renderFound() {
   const box = $('#found');
   box.hidden = !found;
+  placeFound();
   if (!found) return;
   const rig = activeRig();
   $('#found-name').textContent = found.name;
@@ -823,6 +863,7 @@ function frameFound() {
   ignoreMovesUntil = Date.now() + 600;
   aladin.gotoRaDec(found.ra, found.dec);
   aladin.setFoV(Math.min(180, Math.max(ext.width, ext.height) * 1.8));
+  requestAnimationFrame(placeFound);
 }
 
 function addFound() {
