@@ -194,6 +194,29 @@ async function showSurvey(id) {
   aladin?.setBaseImageLayer(A.imageHiPS(url, { name: id }));
 }
 
+// Labels on the sky (object names, panel numbers, constellations) get a dark
+// outline, so they stay readable over bright nebulae and galaxy cores. Aladin
+// Lite draws every catalogue's labels with one shared routine, so it's
+// replaced once, drawing the same text the same way plus the outline.
+function outlineLabels(catalog) {
+  const proto = Object.getPrototypeOf(catalog);
+  if (!proto || proto.outlinedLabels || typeof proto.drawSourceLabel !== 'function') return;
+  proto.outlinedLabels = true;
+  proto.drawSourceLabel = function drawOutlinedLabel(src, ctx) {
+    if (!src || !src.isShowing || !src.x || !src.y) return;
+    const text = src.data?.[this.labelColumn];
+    if (!text) return;
+    const x = src.x + this.sourceSize / 2;
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)';
+    ctx.strokeText(text, x, src.y);
+    ctx.restore();
+    ctx.fillText(text, x, src.y);
+  };
+}
+
 async function initSky() {
   try {
     await A.init;
@@ -222,6 +245,7 @@ async function initSky() {
   aladin.addOverlay(overlay);
   labels = A.catalog({ name: 'Panes', sourceSize: 0, displayLabel: true, labelColumn: 'name', labelColor: '#ffffff', labelFont: '12px sans-serif' });
   aladin.addCatalog(labels);
+  outlineLabels(labels);
   ignoreMovesUntil = Date.now() + 1500;
   aladin.on('positionChanged', () => { if (found) requestAnimationFrame(placeFound); else if (!selected()) browseMoved(); });
   aladin.on('zoomChanged', () => { if (found) requestAnimationFrame(placeFound); else if (!selected()) browseMoved(); });
