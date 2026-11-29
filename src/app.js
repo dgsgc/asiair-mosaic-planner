@@ -206,9 +206,9 @@ async function initSky() {
   labels = A.catalog({ name: 'Panes', sourceSize: 0, displayLabel: true, labelColumn: 'name', labelColor: '#ffffff', labelFont: '12px sans-serif' });
   aladin.addCatalog(labels);
   ignoreMovesUntil = Date.now() + 1500;
-  aladin.on('positionChanged', () => { if (found) requestAnimationFrame(placeFound); });
-  aladin.on('zoomChanged', () => { if (found) requestAnimationFrame(placeFound); });
-  window.addEventListener('resize', () => { if (found) placeFound(); });
+  aladin.on('positionChanged', () => { if (found) requestAnimationFrame(placeFound); else if (!selected()) browseMoved(); });
+  aladin.on('zoomChanged', () => { if (found) requestAnimationFrame(placeFound); else if (!selected()) browseMoved(); });
+  window.addEventListener('resize', () => { if (found) placeFound(); browseMoved(); });
   aladin.on('positionChanged', (e) => {
     if (!e || !Number.isFinite(e.ra) || Date.now() < ignoreMovesUntil) return;
     viewMoved(e.ra, e.dec);
@@ -219,7 +219,7 @@ async function initSky() {
   // Shapes added while the view is still starting up get lost, so draw
   // again once it has had a moment, and after the survey is chosen.
   draw();
-  setTimeout(draw, 400);
+  setTimeout(() => { draw(); placeAddHere(); }, 400);
   showSurvey(state.survey).then(draw);
   showLayer = skyLayers(A, aladin);
   for (const l of LAYERS) if (state.layers?.[l.id]) applyLayer(l.id, true);
@@ -345,6 +345,9 @@ function draw() {
     const { cols, rows } = foundSize();
     const panels = mosaicPanels({ centre: found, pa: rigAngle(rig), cols, rows, overlap: isSa(rig) ? SA_OVERLAP : DEFAULT_OVERLAP, fov: rigFov(rig) });
     for (const p of panels) overlay.add(A.polygon(p.corners.map((c) => [...c]), { color: rig.color, lineWidth: 1.5, opacity: 0.9, lineDash: [6, 4] }));
+  }
+  if (browsing()) {
+    for (const p of browseFrame()) overlay.add(A.polygon(p.corners.map((c) => [...c]), { color: rig.color, lineWidth: 1.5, opacity: 0.8, lineDash: [6, 4] }));
   }
   if (panes.length) labels.addSources(panes);
 }
@@ -823,9 +826,14 @@ function placeFound() {
   box.classList.add('on-sky');
   const rig = activeRig();
   const { cols, rows } = foundSize();
-  const panels = rig ? mosaicPanels({ centre: found, pa: rigAngle(rig), cols, rows, overlap: isSa(rig) ? SA_OVERLAP : DEFAULT_OVERLAP, fov: rigFov(rig) }) : [];
+  placeUnder(box, rig ? mosaicPanels({ centre: found, pa: rigAngle(rig), cols, rows, overlap: isSa(rig) ? SA_OVERLAP : DEFAULT_OVERLAP, fov: rigFov(rig) }) : []);
+}
+
+// Puts a box floating on the sky just under the given panels' frame.
+function placeUnder(box, panels) {
+  const sky = $('.sky');
   const pts = panels.flatMap((p) => p.corners).map(([ra, dec]) => aladin.world2pix(ra, dec)).filter((q) => q && Number.isFinite(q[0]));
-  const W = sky.clientWidth, H = sky.clientHeight, w = box.offsetWidth, h = box.offsetHeight, gap = 12;
+  const W = sky.clientWidth, H = sky.clientHeight, w = box.offsetWidth, h = box.offsetHeight, gap = 24;
   let cx = W / 2, top = H - h - 56, bottom = H / 2;
   if (pts.length) {
     cx = pts.reduce((a, q) => a + q[0], 0) / pts.length;
@@ -837,6 +845,27 @@ function placeFound() {
   if (y + h > H - 48) y = top - gap - h >= 48 ? top - gap - h : H - h - 48;
   box.style.left = `${Math.round(Math.min(Math.max(cx - w / 2, gap), W - w - gap))}px`;
   box.style.top = `${Math.round(y)}px`;
+}
+
+// While browsing (no target selected, nothing found) the rig's frame is
+// drawn dashed at the view centre, with Add view centre just under it.
+const browsing = () => !!(aladin && !selected() && !found && activeRig() && !isPhone());
+function browseFrame() {
+  const rig = activeRig();
+  const [ra, dec] = aladin.getRaDec();
+  if (!rig || !Number.isFinite(ra) || !Number.isFinite(dec)) return [];
+  return mosaicPanels({ centre: { ra: ((ra % 360) + 360) % 360, dec }, pa: targetPa({ useRigAngle: true, rigId: rig.id }), cols: 1, rows: 1, overlap: 0, fov: rigFov(rig) });
+}
+function placeAddHere() {
+  const btn = $('#add-here-sky');
+  btn.hidden = !browsing();
+  if (!btn.hidden) placeUnder(btn, browseFrame());
+}
+let browseQueued = false;
+function browseMoved() {
+  if (browseQueued) return;
+  browseQueued = true;
+  requestAnimationFrame(() => { browseQueued = false; draw(); placeAddHere(); });
 }
 
 function renderFound() {
@@ -870,8 +899,12 @@ function addFound() {
   if (!found) return;
   const { cols, rows } = foundSize();
   const hit = found;
+  const card = $('#found');
+  const from = card.classList.contains('on-sky') ? card.getBoundingClientRect() : null;
+  const ghost = from ? card.cloneNode(true) : null;
   found = null;
   addTarget(hit.name, hit.ra, hit.dec);
+  if (ghost) flyToPanel(ghost, from);
   const t = selected();
   if (t && cols * rows > 1) {
     t.cols = cols;
@@ -944,6 +977,36 @@ function renderTargets() {
 let editorFor = null; // id the editor's fields were last filled from
 // The target settings panel: opened when a target is added or picked from
 // the list, closed with ✕ or Esc (the target stays selected).
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// The added object's card flies over to the settings panel, so the eye follows it.
+function flyToPanel(ghost, from) {
+  // Layout position, not the bounding box: the panel may be mid-slide.
+  const box = $('#editor');
+  const to = { left: box.offsetLeft, top: box.offsetTop, width: box.offsetWidth };
+  if (calm() || !to.width || !ghost.animate) return;
+  const size = ghost.querySelector('select');
+  if (size) size.value = $('#found-size').value;
+  ghost.removeAttribute('id');
+  ghost.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+  ghost.classList.add('ghost-card');
+  Object.assign(ghost.style, { position: 'fixed', left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px`, margin: '0', pointerEvents: 'none', zIndex: '6' });
+  document.body.append(ghost);
+  const dx = to.left + 16 - from.left, dy = to.top + 16 - from.top;
+  const k = Math.min(1, (to.width - 32) / from.width);
+  ghost.animate([
+    { transform: 'none', opacity: 1 },
+    { transform: `translate(${dx}px, ${dy}px) scale(${k})`, opacity: 0 },
+  ], { duration: 320, easing: 'cubic-bezier(.3,.7,.2,1)' }).finished.finally(() => ghost.remove());
+}
+
+// The settings panel slides in from its edge when it opens.
+function slideIn(box) {
+  if (calm() || !box.animate) return;
+  const from = isPhone() ? 'translateY(100%)' : 'translateX(-100%)';
+  box.animate([{ transform: from }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
+}
+
 let editorOpen = false;
 function openEditor() { editorOpen = true; renderEditor(); }
 function closeEditor() { editorOpen = false; renderEditor(); }
@@ -951,7 +1014,9 @@ function closeEditor() { editorOpen = false; renderEditor(); }
 function renderEditor() {
   const t = selected();
   const box = $('#editor');
+  const wasHidden = box.hidden;
   box.hidden = !t || !editorOpen;
+  if (wasHidden && !box.hidden) slideIn(box);
   $('#send').hidden = !t;
   if (!t) return;
   const form = $('#target-form');
@@ -1163,6 +1228,7 @@ function setupTargetForm() {
   });
 
   $('#add-here').addEventListener('click', addTargetHere);
+  $('#add-here-sky').addEventListener('click', addTargetHere);
   $('#editor-close').addEventListener('click', closeEditor);
   $('#editor-done').addEventListener('click', closeEditor);
   $('#editor').addEventListener('keydown', (e) => { if (e.key === 'Escape') closeEditor(); });
@@ -1524,6 +1590,7 @@ function changed() {
   renderEditor();
   renderFound();
   draw();
+  if (aladin) placeAddHere();
 }
 
 setupAppWording();
