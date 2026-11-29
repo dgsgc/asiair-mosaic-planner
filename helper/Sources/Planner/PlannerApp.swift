@@ -209,7 +209,15 @@ struct PlannerView: View {
 
     var body: some View {
         WebView()
-            .onAppear { Bridge.shared.openSendWindow = { sending = true } }
+            .onAppear {
+                Bridge.shared.openSendWindow = { sending = true }
+                // Tell the page which plans reached the ASIAIR, so it can clear Waiting to send.
+                model.onFinished = { names in
+                    guard let data = try? JSONSerialization.data(withJSONObject: names),
+                          let json = String(data: data, encoding: .utf8) else { return }
+                    Bridge.shared.run("window.plannerSent && window.plannerSent(\(json))")
+                }
+            }
             // Send to ASIAIR slides down over the planner.
             .sheet(isPresented: $sending) {
                 ContentView(onClose: { sending = false }).tint(.plannerTeal)

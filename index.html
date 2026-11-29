@@ -107,6 +107,11 @@
         </div>
         <ul id="target-list" class="list"></ul>
         <button id="open-send" class="send-all" type="button" title="Pick a target, then send it or all targets for its rig" hidden><svg class="btn-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8h9M8 4.5 11.5 8 8 11.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.5 3v10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Send these targets to your rig</button>
+        <section id="later-card" class="later" hidden aria-labelledby="later-title">
+          <h3 id="later-title">Waiting to send</h3>
+          <p class="hint">Press Send now when the rig is powered up and online.</p>
+          <div id="later-list" class="later-list"></div>
+        </section>
       </section>
 
       <p class="hint foot"><span data-app="Your rigs and targets stay in this app.">Your rigs and targets stay in this browser.</span> Sky images come from CDS HiPS surveys via Aladin Lite<span class="nsns-credit" hidden>; narrowband sky from the Northern Sky Narrowband Survey by Stefan Ziegenbalg (CC BY-NC-SA 4.0)</span>. Unofficial; not made by ZWO.</p>
@@ -203,6 +208,10 @@
         <label class="send-row all"><input type="checkbox" id="send-all"> <span>All</span></label>
         <div id="send-targets"></div>
       </fieldset>
+      <div id="later-row" class="later-row" hidden>
+        <button id="send-later" class="ghost small" type="button">Send later</button>
+        <p class="hint"><span id="later-hint">Planning ahead? Keep the ticked targets under Waiting to send, and send them when the rig is online.</span><span id="later-status" role="status"></span></p>
+      </div>
       <div class="send" id="send">
         <div id="send-sa" class="send-ways" hidden>
           <div class="way">
@@ -290,6 +299,12 @@
         </div>
       </div>
     </div>
+  </dialog>
+  <dialog id="later-dialog" class="dialog later-dialog" aria-labelledby="later-dialog-title">
+    <div class="dialog-head"><h2 id="later-dialog-title">Waiting to send</h2></div>
+    <p class="hint later-intro">These targets are waiting for their rig. When the rig is powered up and online, press Send now.</p>
+    <div id="later-dialog-list" class="later-list"></div>
+    <div class="confirm-foot"><button type="button" id="later-close" class="ghost">Later</button></div>
   </dialog>
   <dialog id="rig-dialog" class="dialog" aria-labelledby="rig-dialog-title">
     <div class="dialog-head">

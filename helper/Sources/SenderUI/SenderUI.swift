@@ -21,6 +21,10 @@ final class Model: ObservableObject {
     @Published var asiairRunning = false
     @Published var error: String?
 
+    /// Called with the plan names after a send finishes without a problem
+    /// (the planner app uses it to clear its Waiting to send list).
+    var onFinished: (([String]) -> Void)?
+
     private var sender: Sender?
     private var timer: Timer?
 
@@ -106,6 +110,8 @@ final class Model: ObservableObject {
                 if let problem {
                     self.error = problem
                     self.log.append("Stopped: \(problem)")
+                } else {
+                    self.onFinished?(todo.map(\.name))
                 }
                 NSApp.activate(ignoringOtherApps: true)
             }

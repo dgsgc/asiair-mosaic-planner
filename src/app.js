@@ -1598,6 +1598,9 @@ function renderSend() {
   $('#ts-file').textContent = say('Save file');
   for (const id of ['send-go', 'copy-go', 'download-text', 'sa-send', 'sa-file', 'ts-file']) $(`#${id}`).disabled = !sel.length;
   $('#csv-text').value = sel.length ? textForTargets(sel) : '';
+  $('#later-row').hidden = !canSendLater(rig);
+  $('#later-hint').hidden = !!$('#later-status').textContent;
+  $('#send-later').disabled = !sel.length;
   $('#send-sa').hidden = !isSa(rig);
   $('#send-nina').hidden = !isNina(rig);
   $('#send-asiair').hidden = isSa(rig) || isNina(rig);
@@ -1750,6 +1753,7 @@ function openAddPage() {
   try {
     if (!base) throw new Error(bridgeErrorText(new Error('no-address'), rig));
     const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    addPageSends.set(id, { origin: base, ids: sel.map((t) => t.id) });
     const link = `${base}/add#p=${base64url(JSON.stringify({ v: 1, id, rig: rig.name, items: bridgeItems(rig, sel) }))}`;
     const tab = window.open(link, '_blank');
     out.textContent = tab
@@ -1767,7 +1771,7 @@ async function sendToTs() {
   const sel = sendTargets();
   const out = $('#ts-send-status');
   if (!rig || !sel.length) return;
-  if (!inApp) { openAddPage(); return; }
+  if (!inApp) { openAddPage(); return false; }
   out.classList.remove('warn');
   out.dataset.kind = 'send';
   const into = $('#ts-into').value ? Number($('#ts-into').value) : null;
@@ -1784,15 +1788,133 @@ async function sendToTs() {
         + (result.newTemplates.length ? ` (new exposure template${result.newTemplates.length > 1 ? 's' : ''} ${result.newTemplates.join(', ')})` : ''));
     }
     out.textContent = `Added to Target Scheduler: ${done.join('; ')}. It plans them from its next run.`;
+    clearLater(sel.map((t) => t.id));
+    return true;
   } catch (e) {
     out.classList.add('warn');
     // Network trouble gets the connection advice; anything the bridge said is shown as it is.
     const network = e.message === 'no-address' || e.message === 'https' || /^No answer|^Couldn’t reach/.test(e.message);
     out.textContent = (done.length ? `Added: ${done.join('; ')}. Then: ` : '') + (network ? bridgeErrorText(e, rig) : e.message);
+    return false;
   } finally {
     btn.disabled = false;
     checkBridge(rig);
   }
+}
+
+// ---- Waiting to send -------------------------------------------------------
+// Plan during the day, send at dusk: "Send later" keeps targets under Waiting
+// to send (a sendLater time on each target) until the rig is online. Send now
+// sends the targets as they are then. A list is kept only where there's a real
+// send: N.I.N.A. rigs (the Mac app, or the plugin's Add page from a browser),
+// and ASIAIR rigs in the Mac app. A send that's confirmed clears them.
+const canSendLater = (rig) => !!rig && (isNina(rig) || (inApp && !isSa(rig)));
+const addPageSends = new Map(); // Add page link id → {origin, ids}
+let asiairHandoff = null; // targets last handed to the Mac app's Send panel
+
+function waitingGroups() {
+  const groups = [];
+  for (const rig of state.rigs) {
+    if (!canSendLater(rig)) continue;
+    const targets = state.targets.filter((t) => t.rigId === rig.id && t.sendLater);
+    if (targets.length) groups.push({ rig, targets });
+  }
+  return groups;
+}
+
+function clearLater(ids) {
+  let n = 0;
+  for (const t of state.targets) if (ids.includes(t.id) && t.sendLater) { delete t.sendLater; n++; }
+  if (n) changed();
+}
+
+function keepForLater() {
+  const rig = rigById(sendRigId);
+  const sel = sendTargets();
+  if (!rig || !sel.length) return;
+  const now = Date.now();
+  for (const t of sel) t.sendLater = now;
+  $('#later-status').textContent = ' ';
+  changed();
+  $('#later-status').textContent = `${sel.length === 1 ? sel[0].name : `${sel.length} targets`} ${sel.length === 1 ? 'is' : 'are'} waiting to send. When ${rig.name} is online, press Send now under Waiting to send (it’s also shown when you open the planner).`;
+}
+
+function laterRows() {
+  return waitingGroups().map(({ rig, targets }) => {
+    const send = el('button', { type: 'button', class: 'small' }, 'Send now');
+    send.addEventListener('click', () => sendNow(rig.id));
+    const drop = el('button', { type: 'button', class: 'ghost small', title: `Take these off Waiting to send (the targets stay)`, 'aria-label': `Stop waiting to send to ${rig.name}` }, 'Remove');
+    drop.addEventListener('click', () => clearLater(targets.map((t) => t.id)));
+    const how = isNina(rig)
+      ? (inApp ? 'Sends straight to Target Scheduler.' : 'Opens the Add page on the N.I.N.A. PC.')
+      : 'Opens the Send panel; press Send to ASIAIR there with the ASIAIR app connected.';
+    return el('div', { class: 'later-rig' },
+      el('div', { class: 'who' }, el('strong', {}, rig.name), el('span', {}, targets.map((t) => t.name).join(', '))),
+      send, drop, el('p', { class: 'note' }, how));
+  });
+}
+
+function renderWaiting() {
+  const rows = laterRows();
+  $('#later-card').hidden = !rows.length;
+  $('#later-list').replaceChildren(...rows);
+  const dlg = $('#later-dialog');
+  if (dlg.open) {
+    if (rows.length) $('#later-dialog-list').replaceChildren(...laterRows());
+    else dlg.close();
+  }
+}
+
+/** Opens the Send window for the rig with its waiting targets ticked, and sends. */
+async function sendNow(rigId) {
+  const rig = rigById(rigId);
+  const ids = state.targets.filter((t) => t.rigId === rigId && t.sendLater).map((t) => t.id);
+  if (!rig || !ids.length) return;
+  if ($('#later-dialog').open) $('#later-dialog').close();
+  sendRigId = rigId;
+  sendChecked.clear();
+  for (const id of ids) sendChecked.add(id);
+  clearSendStatus();
+  // Marked as checked, so opening the window doesn't start a second check.
+  bridgeState = { rigId: rig.id, ok: false, status: null };
+  renderSend();
+  const dlg = $('#send-dialog');
+  if (!dlg.open) dlg.showModal();
+  if (isNina(rig)) {
+    if (!inApp) { openAddPage(); return; } // straight away, while the click still counts
+    await checkBridge(rig); // says why, if the rig isn't online yet
+    if (bridgeState.ok) await sendToTs();
+  } else {
+    $('#send-go').click();
+  }
+}
+
+function showWaitingOnOpen() {
+  if (!waitingGroups().length) return;
+  try { if (sessionStorage.getItem('mpb-later-shown')) return; sessionStorage.setItem('mpb-later-shown', '1'); } catch { /* fine */ }
+  $('#later-dialog-list').replaceChildren(...laterRows());
+  $('#later-dialog').showModal();
+}
+
+function setupLater() {
+  $('#send-later').addEventListener('click', keepForLater);
+  $('#later-close').addEventListener('click', () => $('#later-dialog').close());
+  // The Add page says when it has added a link's targets (only links opened here).
+  window.addEventListener('message', (e) => {
+    const d = e.data;
+    if (!d || d.app !== 'mosaic-planner-bridge' || d.added !== true || typeof d.id !== 'string') return;
+    const sent = addPageSends.get(d.id);
+    if (!sent || e.origin !== sent.origin) return;
+    addPageSends.delete(d.id);
+    clearLater(sent.ids);
+  });
+  // The Mac app calls this when its Send panel has sent plans to the ASIAIR.
+  window.plannerSent = (names) => {
+    if (!asiairHandoff || !Array.isArray(names)) return;
+    const ids = asiairHandoff.ids.filter((id) => names.includes(state.targets.find((t) => t.id === id)?.name));
+    asiairHandoff = null;
+    clearLater(ids);
+  };
 }
 
 function clearSendStatus() {
@@ -1988,6 +2110,7 @@ function setupCsv() {
   });
   $('#send-go').addEventListener('click', () => {
     const sel = sendTargets();
+    if (inApp && sel.length) asiairHandoff = { ids: sel.map((t) => t.id) };
     if (sel.length) (inApp ? sendToAsiair : sendFile)(sel);
   });
   $('#download-text').addEventListener('click', () => {
@@ -2463,6 +2586,7 @@ function changed() {
   if ($('#view-card')) showFold('view');
   renderRigs();
   renderTargets();
+  renderWaiting();
   renderEditor();
   renderFound();
   draw();
@@ -2490,6 +2614,7 @@ setupSeqs();
 setupCsv();
 setupTargetScheduler();
 setupSend();
+setupLater();
 setupPlanFiles();
 setupNight();
 setupNightChart();
@@ -2497,3 +2622,4 @@ changed();
 progressFromAddress();
 window.addEventListener('hashchange', progressFromAddress);
 initSky();
+showWaitingOnOpen();

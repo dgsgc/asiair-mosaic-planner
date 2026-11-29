@@ -24,7 +24,8 @@ Target Scheduler project (a mosaic project for a mosaic, one target per panel), 
   over the network. The page shows each target, its panels and exposures, lets you pick a project, warns about
   filters the profile doesn't have, and adds them when you press **Add**. A page served over https can't call an
   http address on your network, but it can open one in a tab. Reloading the page or pressing Add twice doesn't add
-  the targets twice; it says so and offers **Add again**.
+  the targets twice; it says so and offers **Add again**. After adding, the page tells the planner tab that opened it (by the
+  link's id only), so the planner can clear the targets from its Waiting to send list.
 - **From the Mac app:** it sends straight from the Send window.
 
 Opening `http://<N.I.N.A. PC>:1891/` on its own shows whether the bridge is running.

@@ -322,6 +322,24 @@ button:disabled { opacity: 0.45; cursor: default; }
 .done-right { display: flex; gap: 8px; }
 .send-all { width: 100%; height: 40px; gap: 8px; font-size: 14px; }
 .send-all .btn-icon { width: 16px; height: 16px; }
+/* Waiting to send: targets kept for when their rig is online. */
+.later { border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 8px; padding: 10px 10px 4px; display: flex; flex-direction: column; gap: 4px; background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.later[hidden], .later-row[hidden] { display: none; }
+.later h3 { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.later .hint { margin: 0; }
+.later-list { display: flex; flex-direction: column; }
+.later-rig { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px 8px; padding: 8px 0; border-top: 1px solid var(--line); }
+.later-list .later-rig:first-child { border-top: 0; }
+.later-rig .who { min-width: 0; font-size: 13.5px; }
+.later-rig .who strong { display: block; }
+.later-rig .who span { color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
+.later-rig .note { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--muted); }
+.later-row { display: flex; align-items: center; gap: 10px; }
+.later-row .hint { margin: 0; flex: 1; }
+.later-dialog { width: min(440px, calc(100vw - 32px)); }
+.later-dialog .later-intro { margin: 12px 18px 4px; }
+.later-dialog .later-list { padding: 0 18px; overflow-y: auto; }
+.later-dialog .confirm-foot { border-top: 1px solid var(--line); }
 .send-ways { display: flex; flex-direction: column; gap: 16px; }
 .send-ways[hidden] { display: none; }
 .way { display: flex; flex-direction: column; gap: 8px; }

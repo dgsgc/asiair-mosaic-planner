@@ -116,6 +116,9 @@ async function start() {
           + (result.newTemplates.length ? ` (new exposure template${result.newTemplates.length > 1 ? 's' : ''} ${result.newTemplates.join(', ')})` : ''));
       }
       try { localStorage.setItem(doneKey(plan.id), String(Date.now())); } catch { /* private window */ }
+      // Tells the planner tab that opened this page, so it can clear Waiting to send.
+      // Only this link's id goes back; the planner checks it came from this address.
+      try { window.opener?.postMessage({ app: 'mosaic-planner-bridge', added: true, id: plan.id }, '*'); } catch { /* closed */ }
       out.replaceChildren(el('p', { class: 'ok' }, 'Added to Target Scheduler. It plans them from its next run; you can close this tab.'),
         el('ul', {}, ...lines.map((l) => el('li', {}, l))));
       btn.textContent = 'Added';
