@@ -50,10 +50,10 @@ body {
 /* Target settings: a card stacked over the sidebar's cards, under the page
    title, tinted with the accent so it stands out. The sky stays clear, so the
    mosaic updates live and the sky can still be dragged to frame the target.
-   --panel-top is the title's height, set by the page. */
+   --panel-top/left/width line it up with the first card, set by the page. */
 .target-panel {
   --panel: color-mix(in srgb, var(--accent) 9%, var(--bg));
-  position: fixed; top: var(--panel-top, 64px); left: 12px; bottom: 12px; width: calc(var(--side-w) - 24px); z-index: 5; overflow-y: auto;
+  position: fixed; top: var(--panel-top, 60px); left: var(--panel-left, 12px); bottom: 12px; width: var(--panel-width, calc(var(--side-w) - 24px)); z-index: 5; overflow-y: auto;
   border: 1px solid var(--accent); border-radius: 12px;
   background: var(--panel); box-shadow: 0 14px 40px rgb(0 0 0 / 0.45);
 }

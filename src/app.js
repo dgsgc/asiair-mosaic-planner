@@ -208,7 +208,7 @@ async function initSky() {
   ignoreMovesUntil = Date.now() + 1500;
   aladin.on('positionChanged', () => { if (found) requestAnimationFrame(placeFound); else if (!selected()) browseMoved(); });
   aladin.on('zoomChanged', () => { if (found) requestAnimationFrame(placeFound); else if (!selected()) browseMoved(); });
-  window.addEventListener('resize', () => { if (found) placeFound(); browseMoved(); });
+  window.addEventListener('resize', () => { if (found) placeFound(); browseMoved(); if (!$('#editor').hidden) placeEditor($('#editor')); });
   aladin.on('positionChanged', (e) => {
     if (!e || !Number.isFinite(e.ra) || Date.now() < ignoreMovesUntil) return;
     viewMoved(e.ra, e.dec);
@@ -854,7 +854,7 @@ function placeUnder(box, panels) {
 }
 
 // While browsing (no target selected, nothing found) the rig's frame is
-// drawn dashed at the view centre, with Add view centre just under it.
+// drawn dashed at the view centre, with Add this target just under it.
 const browsing = () => !!(aladin && !selected() && !found && activeRig() && !isPhone());
 function browseFrame() {
   const rig = activeRig();
@@ -966,7 +966,7 @@ function addTarget(name, ra, dec, { keepZoom = false } = {}) {
 function renderTargets() {
   const list = $('#target-list');
   list.replaceChildren();
-  if (!state.targets.length) list.append(el('li', { class: 'empty' }, 'No targets yet. Find an object above, or move the sky and press Add view centre.'));
+  if (!state.targets.length) list.append(el('li', { class: 'empty' }, 'No targets yet. Find an object above, or move the sky and press Add this target.'));
   $('#browse').hidden = !selected();
   for (const t of state.targets) {
     const rig = rigById(t.rigId);
@@ -1010,8 +1010,12 @@ function flyToPanel(ghost, from) {
 function placeEditor(box) {
   const side = $('.side');
   side.scrollTop = 0;
-  const brand = $('.brand');
-  box.style.setProperty('--panel-top', `${brand.offsetTop + brand.offsetHeight + 4}px`);
+  // Line it up with the sidebar's first card, so the gaps match.
+  if (isPhone()) return;
+  const first = $('#view-card').getBoundingClientRect();
+  box.style.setProperty('--panel-top', `${Math.round(first.top)}px`);
+  box.style.setProperty('--panel-left', `${Math.round(first.left)}px`);
+  box.style.setProperty('--panel-width', `${Math.round(first.width)}px`);
 }
 
 // The settings panel slides in from its edge when it opens.
