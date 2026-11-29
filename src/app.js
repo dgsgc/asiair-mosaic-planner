@@ -193,7 +193,7 @@ async function initSky() {
     box.textContent = `The sky view could not start (${e}). It needs WebGL 2 and an internet connection.`;
     return;
   }
-  const t = selected();
+  const t = startTarget;
   aladin = A.aladin('#aladin', {
     survey: 'https://skies.esac.esa.int/DSSColor', // replaced by showSurvey below
     fov: 4,
@@ -1013,7 +1013,6 @@ function renderTargets() {
   const list = $('#target-list');
   list.replaceChildren();
   if (!state.targets.length) list.append(el('li', { class: 'empty' }, 'No targets yet. Find an object above, or move the sky and press Add this target.'));
-  $('#browse').hidden = !selected();
   for (const t of state.targets) {
     const rig = rigById(t.rigId);
     list.append(el('li', {
@@ -1073,7 +1072,14 @@ function slideIn(box) {
 
 let editorOpen = false;
 function openEditor() { editorOpen = true; renderEditor(); }
-function closeEditor() { editorOpen = false; renderEditor(); }
+// Closing the panel lets go of the target: it stays where it is, and dragging
+// the sky goes back to browsing with a fresh frame. A target is only moved by
+// the sky while its panel is open.
+function closeEditor() {
+  editorOpen = false;
+  state.selectedId = null;
+  changed();
+}
 
 function renderEditor() {
   const t = selected();
@@ -1306,7 +1312,7 @@ function setupTargetForm() {
     });
     if (!yes || selected()?.id !== t.id) return;
     state.targets = state.targets.filter((x) => x.id !== t.id);
-    state.selectedId = state.targets[0]?.id ?? null;
+    state.selectedId = null;
     editorOpen = false;
     changed();
   });
@@ -1316,11 +1322,6 @@ function setupTargetForm() {
   $('#editor-close').addEventListener('click', closeEditor);
   $('#editor-done').addEventListener('click', closeEditor);
   $('#editor').addEventListener('keydown', (e) => { if (e.key === 'Escape') closeEditor(); });
-  $('#browse').addEventListener('click', () => {
-    state.selectedId = null;
-    editorOpen = false;
-    changed();
-  });
 
   $('#search-form').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -2069,6 +2070,11 @@ function changed() {
   draw();
   if (aladin) placeAddHere();
 }
+
+// Opening the page shows the target last worked on, without holding it: its
+// panel is closed, so dragging the sky browses.
+const startTarget = selected();
+state.selectedId = null;
 
 setupAppWording();
 setupRigForm();
