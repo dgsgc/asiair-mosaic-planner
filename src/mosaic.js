@@ -459,3 +459,41 @@ export function targetSchedulerCsv(targets) {
   }
   return `${lines.join('\r\n')}\r\n`;
 }
+
+/**
+ * Columns, rows and camera angle that cover an object with the fewest panels.
+ * The object is an ellipse: major and minor axes in arcminutes and the major
+ * axis's position angle (east of north), or a circle of the major axis when the
+ * angle isn't known. The frame's height lies along its position angle `pa`.
+ * Tries the rig's own angle and, for an ellipse, the frame lined up with the
+ * object either way; fewest panels wins, then the smallest turn of the camera.
+ * Each angle is given as the one nearest the rig's (a frame turned 180° covers
+ * the same sky). `margin` adds sky around the object (0.1 = a 10% bigger area across).
+ */
+export function fitMosaic({ major, minor = major, objectPa = null, fov, overlap = 0.15, rigPa = 0, margin = 0.1, max = 12 }) {
+  const a = major / 120; // semi-axes in degrees
+  const b = (minor || major) / 120;
+  const turn = (p) => { const d = ((p - rigPa) % 180 + 180) % 180; return d > 90 ? d - 180 : d; };
+  const candidates = [rigPa];
+  if (objectPa !== null && Number.isFinite(objectPa) && Math.abs(a - b) > 1e-9) {
+    for (const p of [objectPa, objectPa + 90]) candidates.push(normRa(rigPa + turn(p)));
+  }
+  const need = (size, frame) => Math.max(1, Math.min(max, Math.ceil((size / frame - overlap) / (1 - overlap) - 1e-9)));
+  let best = null;
+  for (const pa of candidates) {
+    let halfW;
+    let halfH;
+    if (objectPa === null || !Number.isFinite(objectPa)) {
+      halfW = halfH = a;
+    } else {
+      const t = (objectPa - pa) * D2R;
+      halfH = Math.sqrt((a * Math.cos(t)) ** 2 + (b * Math.sin(t)) ** 2);
+      halfW = Math.sqrt((a * Math.sin(t)) ** 2 + (b * Math.cos(t)) ** 2);
+    }
+    const cols = need(2 * halfW * (1 + margin), fov.width);
+    const rows = need(2 * halfH * (1 + margin), fov.height);
+    const fit = { cols, rows, pa, turn: Math.abs(turn(pa)), fits: cols < max || 2 * halfW * (1 + margin) <= fov.width * (max - (max - 1) * overlap) };
+    if (!best || cols * rows < best.cols * best.rows || (cols * rows === best.cols * best.rows && fit.turn < best.turn - 0.5)) best = fit;
+  }
+  return best;
+}

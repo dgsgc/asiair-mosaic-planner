@@ -228,3 +228,30 @@ test('Target Scheduler CSV: one row per panel, rotation as position angle', () =
   assert.equal(lines[5], '"M42, Orion",05:35:16.8,-05:23:24,0.0,100,"M42, Orion"');
   assert.equal(tsPanelName('X', 3, 1), 'X');
 });
+
+test('fit a mosaic to an object', async () => {
+  const { fitMosaic } = await import('../src/mosaic.js');
+  // A small galaxy fits one frame at the rig's own angle.
+  assert.deepEqual(
+    (({ cols, rows, pa }) => ({ cols, rows, pa }))(fitMosaic({ major: 20, minor: 10, objectPa: 40, fov: { width: 1, height: 0.7 }, rigPa: 0 })),
+    { cols: 1, rows: 1, pa: 0 },
+  );
+  // M31 (178′ × 70′ at 35°) with a 0.9° square frame: turned to the galaxy's
+  // angle it takes 2 × 5, against 5 × 5 for a circle as big as it.
+  const m31 = fitMosaic({ major: 177.8, minor: 69.7, objectPa: 35, fov: { width: 0.907, height: 0.907 }, overlap: 0.15, rigPa: 0 });
+  assert.deepEqual([m31.cols, m31.rows, m31.pa], [2, 5, 35]);
+  const round = fitMosaic({ major: 177.8, minor: 69.7, objectPa: null, fov: { width: 0.907, height: 0.907 }, overlap: 0.15, rigPa: 0 });
+  assert.equal(round.cols * round.rows, 25);
+  // Equal counts: the rig's own angle wins (no turning the camera).
+  const wide = fitMosaic({ major: 177.8, minor: 69.7, objectPa: 35, fov: { width: 2.69, height: 1.8 }, overlap: 0.15, rigPa: 0 });
+  assert.deepEqual([wide.cols, wide.rows, wide.pa], [1, 2, 0]);
+  // The angle nearest the rig's is used: at a rig angle of 170° the galaxy's
+  // 35° becomes 215°, a 45° turn rather than 135°.
+  const near170 = fitMosaic({ major: 177.8, minor: 69.7, objectPa: 35, fov: { width: 0.907, height: 0.907 }, overlap: 0.15, rigPa: 170 });
+  assert.equal(near170.pa, 215);
+  assert.equal(near170.turn, 45);
+  // A round nebula with no angle keeps the rig's angle.
+  const heart = fitMosaic({ major: 150, objectPa: null, fov: { width: 2.69, height: 1.8 }, overlap: 0.15, rigPa: 30 });
+  assert.equal(heart.pa, 30);
+  assert.deepEqual([heart.cols, heart.rows], [2, 2]);
+});

@@ -2,11 +2,11 @@ import A from 'https://cdn.jsdelivr.net/npm/aladin-lite@3.8.2/dist/aladin.js';
 import {
   rigFov, cameraFov, mosaicPanels, mosaicExtent, asiairPlanText,
   sequenceSeconds, formatDuration, formatRa, formatDec, parseRa, parseDec,
-  asiairToPa, paToAsiair, senderFile, targetSchedulerCsv, orderPanels, PANEL_ORDERS, rigPlanUrl, separation,
+  asiairToPa, paToAsiair, senderFile, targetSchedulerCsv, orderPanels, PANEL_ORDERS, rigPlanUrl, separation, fitMosaic,
 } from './mosaic.js';
 import { LAYERS, skyLayers, upgradeLayers } from './layers.js';
 import { nightSamples, nightSummary, nightNoon, darkness, moonIllumination, moonWaxing, moonPosition, crossings } from './sky.js';
-import { nameIndex, findLocal, sesameQueries } from './search.js';
+import { nameIndex, findLocal, sesameQueries, squash } from './search.js';
 import {
   CAMERAS, TELESCOPES, REDUCERS, GUIDE_SCOPES, GUIDE_CAMERAS,
   allCameras, cameraNamed, telescopeNamed, reducerNamed, guideScopeNamed, guideScale,
@@ -1087,7 +1087,10 @@ function renderEditor() {
   // Don't overwrite the field the person is typing in.
   const active = document.activeElement;
   const set = (n, v) => { if (form.elements[n] !== active) form.elements[n].value = v; };
-  if (editorFor !== t.id) form.reset();
+  if (editorFor !== t.id) {
+    form.reset();
+    if (fitUndo?.id !== t.id) { fitUndo = null; $('#fit-note').textContent = ''; }
+  }
   editorFor = t.id;
   set('name', t.name);
   rigSel.value = t.rigId; // its options were just rebuilt, so always set it
@@ -1639,6 +1642,91 @@ function download(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// ---- fit to object -------------------------------------------------------
+// Columns, rows and angle from the object's catalogue size: OpenNGC's ellipses
+// (data/sizes.json) for NGC, IC and Messier objects, and the Sharpless and LBN
+// diameters (data/nebulae.json), which are often better for big nebulae.
+let sizes = null;
+const loadSizes = () => (sizes ??= fetch(new URL('../data/sizes.json', import.meta.url)).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+const GALAXY_TYPES = new Set(['G', 'GPair', 'GTrpl', 'GGroup', 'GCl']);
+
+/** The object a target is on, with its size: { label, ra, dec, major, minor, pa, nebula } or null. */
+async function objectSize(t) {
+  const [data, { index, own }] = await Promise.all([loadSizes(), loadNames()]);
+  const objects = data?.objects ?? [];
+  const keys = new Set([desigKey(t.name)]);
+  const common = index.get(squash(t.name)) ?? index.get(squash(t.name).replace(/(nebulae|nebula|galaxy|cluster|complex|region)$/, ''));
+  if (common?.desig) keys.add(desigKey(common.desig));
+  let ngc = objects.find((o) => o[0].some((n) => keys.has(desigKey(n))));
+  // Nothing by name (a "Field" target, say): an object the target is centred on.
+  if (!ngc) {
+    ngc = objects
+      .filter((o) => separation(o[1], o[2], t.ra, t.dec) * 60 < Math.max(5, o[3] / 4))
+      .sort((a, b) => b[3] - a[3])[0];
+  }
+  // Sharpless or LBN: by name, or one centred near the target.
+  const ownLists = [['sh2', (n) => `Sh2-${n}`], ['lbn', (n) => `LBN ${n}`]];
+  let neb = null;
+  for (const [cat, label] of ownLists) {
+    for (const [n, ra, dec, size] of own?.[cat] ?? []) {
+      if (!size) continue;
+      const named = keys.has(desigKey(label(n)));
+      const near = separation(ra, dec, t.ra, t.dec) * 60 < Math.max(5, size / 4);
+      if ((named || near) && (!neb || named > neb.named || size > neb.major)) neb = { label: label(n), ra, dec, major: size, minor: size, pa: null, nebula: true, named };
+    }
+  }
+  const fromNgc = ngc && { label: ngc[0][0], ra: ngc[1], dec: ngc[2], major: ngc[3], minor: ngc[4], pa: ngc[5], nebula: !GALAXY_TYPES.has(ngc[6]) };
+  // Galaxies keep OpenNGC's ellipse; nebulae use the larger Sharpless/LBN size when it's much bigger.
+  if (fromNgc && (!neb || !fromNgc.nebula || neb.major < fromNgc.major * 1.3)) return fromNgc;
+  return neb;
+}
+
+let fitUndo = null;
+async function fitToObject() {
+  const t = selected();
+  const rig = t && rigById(t.rigId);
+  if (!t || !rig) return;
+  const note = $('#fit-note');
+  note.textContent = 'Looking up its size…';
+  const o = await objectSize(t);
+  if (selected() !== t) return;
+  if (!o) {
+    note.textContent = `No catalogue size for ${t.name}. Set the columns and rows by eye.`;
+    return;
+  }
+  const rigPa = asiairToPa(rigAngle(rig));
+  const fit = fitMosaic({ major: o.major, minor: o.minor, objectPa: o.pa, fov: rigFov(rig), overlap: t.overlap, rigPa });
+  fitUndo = { id: t.id, cols: t.cols, rows: t.rows, pa: t.pa, useRigAngle: t.useRigAngle, ra: t.ra, dec: t.dec };
+  t.cols = fit.cols;
+  t.rows = fit.rows;
+  if (fit.turn < 0.5) t.useRigAngle = true;
+  else { t.useRigAngle = false; t.pa = paToAsiair(fit.pa); }
+  if (!t.locked) { t.ra = o.ra; t.dec = o.dec; }
+  editorFor = null; // refill every field
+  changed();
+  frameTarget(t);
+  const size = o.pa === null || o.major === o.minor ? `${Math.round(o.major)}′ across` : `${Math.round(o.major)}′ × ${Math.round(o.minor)}′ at ${Math.round(o.pa)}°`;
+  const shown = fmtAngle(shownAngle(rig, paToAsiair(fit.pa)));
+  const who = desigKey(o.label) === desigKey(t.name) ? t.name : `${t.name} (${o.label})`;
+  const parts = [`${who} is ${size}: ${fit.cols === 1 && fit.rows === 1 ? 'one frame' : `${fit.cols} × ${fit.rows}`}`];
+  parts.push(fit.turn < 0.5 ? 'at the rig’s angle.' : `with the camera at ${shown}.`);
+  if (o.nebula) parts.push('Nebula sizes in catalogues are rough: check the frame on the sky.');
+  note.replaceChildren(parts.join(' ').replace(': one frame at', ': fits one frame at'), ' ',
+    el('button', { type: 'button', class: 'link', onclick: undoFit }, 'Undo'));
+}
+
+function undoFit() {
+  const t = fitUndo && state.targets.find((x) => x.id === fitUndo.id);
+  if (!t) return;
+  const { id, ...was } = fitUndo;
+  Object.assign(t, was);
+  fitUndo = null;
+  $('#fit-note').textContent = '';
+  editorFor = null;
+  changed();
+  frameTarget(t);
+}
+
 // ---- when to shoot ---------------------------------------------------------
 // The target's altitude through a night at its rig's site, with darkness, the
 // moon and the meridian, and how many such nights the exposures need.
@@ -1787,6 +1875,7 @@ function renderNight(t, rig) {
 }
 
 function setupNightChart() {
+  $('#fit-object').addEventListener('click', fitToObject);
   const step = (d) => { nightOffset = Math.max(-1, Math.min(366, nightOffset + d)); renderEditor(); };
   $('#night-prev').addEventListener('click', () => step(-1));
   $('#night-next').addEventListener('click', () => step(1));
