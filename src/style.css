@@ -74,10 +74,21 @@ body {
 .plan-files { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
 button.night-toggle[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); border-color: var(--accent); }
 /* Night mode: the page, the sky and every dialog in shades of pure red. */
-html.night { filter: url(#night-red); background: #000; }
-html.night body { --bg: #000; --panel: #0b0b0b; --field: #050505; --accent-text: #000; }
-/* Solid buttons are the brightest things on the page: tone them down at night. */
-html.night button:not(.ghost):not(.fold), html.night .button:not(.ghost) { background: color-mix(in srgb, var(--accent) 55%, #000); border-color: color-mix(in srgb, var(--accent) 55%, #000); }
+/* Night mode: a red colour scheme for the page itself, so every panel, card
+   and dialog follows it in every browser. Only pictures (the sky, the chart,
+   rig colour dots) go through the red filter: a filter on the whole page is
+   skipped by some browsers for panels on their own layer, such as the
+   sliding target panel. */
+html:root.night {
+  --bg: #000; --panel: #0d0202; --field: #070101; --line: #3b0e0a; --sky: #000;
+  --text: #e0402f; --muted: #a32e22; --accent: #c9301f; --accent-text: #000;
+  --danger: #ff5a3c; --warn: #b8341f; color-scheme: dark;
+}
+html.night #aladin, html.night .night-svg, html.night .dot, html.night img,
+html.night input[type="checkbox"], html.night input[type="range"], html.night input[type="color"] { filter: url(#night-red); }
+html.night .chip { --chip: #c9301f !important; }
+html.night #rig-list li { --rig: #c9301f !important; }
+html.night .confirm-foot button.danger:not(.ghost) { color: #000; }
 .filters { position: absolute; width: 0; height: 0; }
 .btn-icon { width: 13px; height: 13px; margin-right: 4px; flex: none; }
 /* Sky view settings: labels in one column, controls in the other. */
