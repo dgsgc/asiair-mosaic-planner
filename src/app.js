@@ -1098,7 +1098,7 @@ function renderTargets() {
   const list = $('#target-list');
   list.replaceChildren();
   $('#open-send').hidden = !state.targets.length;
-  if ($('#send-dialog').open) { if (sendTarget()) renderSend(); else $('#send-dialog').close(); }
+  if ($('#send-dialog').open) { if (state.targets.length) renderSend(); else $('#send-dialog').close(); }
   if (!state.targets.length) list.append(el('li', { class: 'empty' }, 'No targets yet. Find an object above, or move the sky and press Add this target.'));
   for (const t of state.targets) {
     const rig = rigById(t.rigId);
@@ -1503,38 +1503,71 @@ async function resolveName(name) {
 }
 
 // ---- send dialog -----------------------------------------------------------
-// Sending is its own dialog, opened from the Targets card (any target) or a
-// target's panel (that target). The ways to send follow the chosen target's
-// rig; "all for <rig>" sends every target on that rig.
-let sendId = null;
-const sendTarget = () => state.targets.find((t) => t.id === sendId) || null;
+// Sending is its own window, opened from under the target list (all of a
+// rig's targets) or a target's panel (that target). A send goes to one rig:
+// pick the rig, tick its targets (one, several or all), and use the way that
+// rig's controller takes.
+let sendRigId = null;
+const sendChecked = new Set();
+const rigsWithTargets = () => state.rigs.filter((r) => state.targets.some((t) => t.rigId === r.id));
+const sendTargets = () => state.targets.filter((t) => t.rigId === sendRigId && sendChecked.has(t.id));
 
 function renderSend() {
-  const t = sendTarget();
-  const rig = t && rigById(t.rigId);
-  if (!t || !rig) return;
-  const pick = $('#send-pick');
-  pick.replaceChildren(...state.rigs.filter((r) => state.targets.some((x) => x.rigId === r.id)).map((r) => {
-    const g = el('optgroup', { label: r.name });
-    g.append(...state.targets.filter((x) => x.rigId === r.id).map((x) => el('option', { value: x.id }, x.name)));
-    return g;
+  const rigs = rigsWithTargets();
+  if (!rigs.some((r) => r.id === sendRigId)) {
+    sendRigId = rigs[0]?.id ?? null;
+    sendChecked.clear();
+    for (const t of state.targets) if (t.rigId === sendRigId) sendChecked.add(t.id);
+  }
+  const rig = rigById(sendRigId);
+  if (!rig) return;
+  const n = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
+  const pick = $('#send-rig-pick');
+  pick.replaceChildren(...rigs.map((r) => el('option', { value: r.id }, `${r.name} (${n(state.targets.filter((t) => t.rigId === r.id).length, 'target')})`)));
+  pick.value = sendRigId;
+  pick.disabled = rigs.length === 1;
+  const mine = state.targets.filter((t) => t.rigId === sendRigId);
+  for (const id of [...sendChecked]) if (!mine.some((t) => t.id === id)) sendChecked.delete(id);
+  $('#send-targets').replaceChildren(...mine.map((t) => {
+    const box = el('input', { type: 'checkbox', value: t.id });
+    box.checked = sendChecked.has(t.id);
+    box.addEventListener('change', () => { if (box.checked) sendChecked.add(t.id); else sendChecked.delete(t.id); renderSend(); });
+    return el('label', { class: 'send-row' }, box, el('span', {}, t.name),
+      el('span', { class: 'meta' }, `${t.cols * t.rows > 1 ? `${t.cols}×${t.rows}` : 'single'} · ${formatDuration(sequenceSeconds(isSa(rig) ? firstLight(t.seqs) : t.seqs) * t.cols * t.rows)}`));
   }));
-  pick.value = t.id;
-  $('#csv-text').value = textForTargets([t]);
-  $('#copy-rig').textContent = `Copy all for ${rig.name}`;
-  $('#send-rig').textContent = inApp ? `Send to ASIAIR: all for ${rig.name}` : `Send file: all for ${rig.name}`;
-  $('#sa-send-rig').textContent = `Send all for ${rig.name}`;
-  $('#ts-file-rig').textContent = `Save file: all for ${rig.name}`;
+  const sel = sendTargets();
+  const all = $('#send-all');
+  all.checked = sel.length === mine.length;
+  all.indeterminate = sel.length > 0 && sel.length < mine.length;
+  all.closest('label').hidden = mine.length < 2;
+  // Buttons say what they'll send; with nothing ticked they're greyed out.
+  const what = sel.length === 1 ? sel[0].name : `${sel.length} targets`;
+  const say = (base, sep = ': ') => (sel.length ? `${base}${sep}${what}` : base);
+  $('#send-go').textContent = say(inApp ? 'Send to ASIAIR' : 'Save send file');
+  $('#copy-go').textContent = say('Copy', ' ');
+  $('#sa-send').textContent = say('Send', ' ');
+  $('#sa-file').textContent = say('Save send file');
+  $('#ts-file').textContent = say('Save file');
+  for (const id of ['send-go', 'copy-go', 'download-text', 'sa-send', 'sa-file', 'ts-file']) $(`#${id}`).disabled = !sel.length;
+  $('#csv-text').value = sel.length ? textForTargets(sel) : '';
   $('#send-sa').hidden = !isSa(rig);
   $('#send-nina').hidden = !isNina(rig);
   $('#send-asiair').hidden = isSa(rig) || isNina(rig);
 }
 
+function clearSendStatus() {
+  for (const n of document.querySelectorAll('#send-dialog [role="status"]')) n.textContent = '';
+}
+
+/** Opens the Send window: for one target, or (no id) all targets of the rig in use. */
 function openSend(id) {
   if (!state.targets.length) return;
-  sendId = (id && state.targets.some((t) => t.id === id)) ? id
-    : state.targets.some((t) => t.id === sendId) ? sendId : state.targets[0].id;
-  for (const n of document.querySelectorAll('#send-dialog [role="status"]')) n.textContent = '';
+  const t = id && state.targets.find((x) => x.id === id);
+  const rigs = rigsWithTargets();
+  sendRigId = t ? t.rigId : (rigs.find((r) => r.id === activeRig()?.id) ?? rigs[0]).id;
+  sendChecked.clear();
+  for (const x of state.targets) if (t ? x.id === t.id : x.rigId === sendRigId) sendChecked.add(x.id);
+  clearSendStatus();
   renderSend();
   const dlg = $('#send-dialog');
   if (!dlg.open) dlg.showModal();
@@ -1544,9 +1577,16 @@ function setupSend() {
   $('#open-send').addEventListener('click', () => openSend(null));
   $('#editor-send').addEventListener('click', () => openSend(selected()?.id));
   $('#send-close').addEventListener('click', () => $('#send-dialog').close());
-  $('#send-pick').addEventListener('change', (e) => {
-    sendId = e.target.value;
-    for (const n of document.querySelectorAll('#send-dialog [role="status"]')) n.textContent = '';
+  $('#send-rig-pick').addEventListener('change', (e) => {
+    sendRigId = e.target.value;
+    sendChecked.clear();
+    for (const t of state.targets) if (t.rigId === sendRigId) sendChecked.add(t.id);
+    clearSendStatus();
+    renderSend();
+  });
+  $('#send-all').addEventListener('change', (e) => {
+    sendChecked.clear();
+    if (e.target.checked) for (const t of state.targets) if (t.rigId === sendRigId) sendChecked.add(t.id);
     renderSend();
   });
 }
@@ -1574,13 +1614,9 @@ function setupTargetScheduler() {
     download(`${base}_target_scheduler.csv`, text, 'text/csv');
     status.textContent = `Saved ${rows} target${rows > 1 ? 's' : ''}${targets.length > 1 ? ` from ${targets.length} plans` : ''}. Import it with Target Scheduler’s bulk import.`;
   };
-  $('#ts-file-target').addEventListener('click', () => {
-    const t = sendTarget();
-    if (t) save([t]);
-  });
-  $('#ts-file-rig').addEventListener('click', () => {
-    const t = sendTarget();
-    if (t) save(state.targets.filter((x) => x.rigId === t.rigId));
+  $('#ts-file').addEventListener('click', () => {
+    const sel = sendTargets();
+    if (sel.length) save(sel);
   });
 }
 
@@ -1610,13 +1646,9 @@ function setupCsv() {
       ? `Copied ${n} target${n > 1 ? 's' : ''}${what}. Paste with Import in the ASIAIR app’s plan.`
       : 'The browser blocked copying. Select the text below and copy it, or use Download.';
   };
-  $('#copy-target').addEventListener('click', () => {
-    const t = sendTarget();
-    if (t) copy([t]);
-  });
-  $('#copy-rig').addEventListener('click', () => {
-    const t = sendTarget();
-    if (t) copy(state.targets.filter((x) => x.rigId === t.rigId));
+  $('#copy-go').addEventListener('click', () => {
+    const sel = sendTargets();
+    if (sel.length) copy(sel);
   });
   // Send files for the ASIAIR Plan Sender: one ASIAIR plan per target.
   const buildSendFile = (targets) => {
@@ -1702,29 +1734,23 @@ function setupCsv() {
       clearTimeout(timer);
     }
   };
-  $('#sa-send-target').addEventListener('click', () => {
-    const t = sendTarget();
-    if (t) sendToRig([t]);
+  $('#sa-send').addEventListener('click', () => {
+    const sel = sendTargets();
+    if (sel.length) sendToRig(sel);
   });
-  $('#sa-send-rig').addEventListener('click', () => {
-    const t = sendTarget();
-    if (t) sendToRig(state.targets.filter((x) => x.rigId === t.rigId));
+  $('#sa-file').addEventListener('click', () => {
+    const sel = sendTargets();
+    if (sel.length) sendFile(sel, saStatus);
   });
-  $('#sa-file-target').addEventListener('click', () => {
-    const t = sendTarget();
-    if (t) sendFile([t], saStatus);
-  });
-  $('#send-target').addEventListener('click', () => {
-    const t = sendTarget();
-    if (t) (inApp ? sendToAsiair : sendFile)([t]);
-  });
-  $('#send-rig').addEventListener('click', () => {
-    const t = sendTarget();
-    if (t) (inApp ? sendToAsiair : sendFile)(state.targets.filter((x) => x.rigId === t.rigId));
+  $('#send-go').addEventListener('click', () => {
+    const sel = sendTargets();
+    if (sel.length) (inApp ? sendToAsiair : sendFile)(sel);
   });
   $('#download-text').addEventListener('click', () => {
-    const t = sendTarget();
-    if (t) download(`${safeName(t.name)}.txt`, textForTargets([t]), 'text/plain');
+    const sel = sendTargets();
+    if (!sel.length) return;
+    const base = sel.length > 1 ? `${safeName(rigById(sel[0].rigId)?.name || 'rig')}_targets` : safeName(sel[0].name);
+    download(`${base}.txt`, textForTargets(sel), 'text/plain');
   });
 }
 

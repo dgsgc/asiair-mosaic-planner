@@ -197,22 +197,26 @@
       <button type="button" id="send-close" class="ghost small" aria-label="Close" title="Close">✕</button>
     </div>
     <div class="send-body">
-      <label class="send-pick">Target <select id="send-pick" aria-label="Target to send"></select></label>
+      <label class="send-pick">Rig <select id="send-rig-pick" aria-label="Rig to send to"></select></label>
+      <fieldset class="send-list">
+        <legend>Targets</legend>
+        <label class="send-row all"><input type="checkbox" id="send-all"> <span>All</span></label>
+        <div id="send-targets"></div>
+      </fieldset>
       <div class="send" id="send">
         <div id="send-sa" class="send-ways" hidden>
           <div class="way">
             <h3>Straight to the Star Adventurer controller</h3>
             <p class="hint">Sends the panels and the first Light line over your WiFi. It only stores the plan: nothing moves or shoots until you start it on the controller’s page. <span class="web-only">Works when the planner is opened from your computer (http://localhost) on the controller’s network.</span></p>
             <div class="row">
-              <button id="sa-send-target">Send this target</button>
-              <button id="sa-send-rig" class="ghost">Send all for rig</button>
+              <button id="sa-send">Send</button>
             </div>
           </div>
           <div class="way">
             <h3>With a send file</h3>
             <p class="hint">Save a file and load it on the controller’s page.</p>
             <div class="row">
-              <button id="sa-file-target" class="ghost">Save send file</button>
+              <button id="sa-file" class="ghost">Save send file</button>
             </div>
           </div>
           <p id="sa-status" class="hint" role="status"></p>
@@ -222,8 +226,7 @@
             <h3>To N.I.N.A.’s Target Scheduler</h3>
             <p class="hint">Save a file for Target Scheduler’s bulk import. Each panel becomes a target, named like “NGC 7000 Panel 1”, with its position and angle. Copy it to the N.I.N.A. PC if that’s another computer.</p>
             <div class="row">
-              <button id="ts-file-target">Save file: this target</button>
-              <button id="ts-file-rig" class="ghost">Save file: all for rig</button>
+              <button id="ts-file">Save file</button>
             </div>
             <p id="ts-status" class="hint" role="status"></p>
           </div>
@@ -232,7 +235,7 @@
             <summary>How to import it into Target Scheduler</summary>
             <ol>
               <li>In N.I.N.A., open Target Scheduler’s navigator (Plugins → Target Scheduler) and select the profile for this rig.</li>
-              <li>Choose bulk import, pick the file, and if it holds several targets choose one in Type to import just that one.</li>
+              <li>Choose bulk import and pick the file. If it holds several targets, Type can pick out one of them.</li>
               <li>Choose a project (or make a new one), and a template target whose exposure plans are copied to every panel. Then import.</li>
               <li>For a mosaic, turn on the project’s Mosaic setting, so Target Scheduler finishes panels in turn.</li>
             </ol>
@@ -245,23 +248,21 @@
             <h3 data-app="Straight to the ASIAIR app">With the ASIAIR Plan Sender app</h3>
             <p class="hint" data-app="Opens the Send panel with the plans. Check them, then press Send to ASIAIR there with the ASIAIR app open and connected. Each target becomes its own ASIAIR plan, exposures included.">Save a send file, then open it in the <a href="https://github.com/dgsgc/asiair-mosaic-planner/releases/tag/sender-v0.1.1" target="_blank" rel="noopener">Plan Sender</a> with the ASIAIR app open. Each target becomes its own ASIAIR plan, exposures included. Or <a href="https://github.com/dgsgc/asiair-mosaic-planner/releases/latest" target="_blank" rel="noopener">get the Mac app</a>, which sends straight from the planner (free, Mac with Apple silicon).</p>
             <div class="row">
-              <button id="send-target" data-app="Send to ASIAIR: this target">Send file: this target</button>
-              <button id="send-rig" class="ghost">Send file: all for rig</button>
+              <button id="send-go">Save send file</button>
             </div>
           </div>
           <div class="way">
             <h3>By hand in the ASIAIR app</h3>
             <p class="hint">Copy the panels, then paste them with Import in the ASIAIR app’s plan.</p>
             <div class="row">
-              <button id="copy-target" class="ghost small">Copy this target</button>
-              <button id="copy-rig" class="ghost small">Copy all for rig</button>
+              <button id="copy-go" class="ghost small">Copy</button>
               <button id="download-text" class="ghost small" title="Download as a text file">Download</button>
             </div>
             <p id="copy-status" class="hint" role="status"></p>
           </div>
           <div class="mores">
           <details id="csv-box" class="more">
-            <summary>Show the text</summary>
+            <summary>Show the plan details</summary>
             <textarea id="csv-text" readonly rows="6" spellcheck="false" aria-label="Plan text for the ASIAIR app"></textarea>
           </details>
           <details class="more howto">
