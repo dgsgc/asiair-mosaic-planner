@@ -1602,6 +1602,18 @@ function renderSend() {
   $('#send-nina').hidden = !isNina(rig);
   $('#send-asiair').hidden = isSa(rig) || isNina(rig);
   $('#ts-send').textContent = sel.length > 1 ? `Send ${sel.length} targets to Target Scheduler` : 'Send to Target Scheduler';
+  if (!inApp) {
+    // A web page can't call the N.I.N.A. PC itself (https to http), so it opens the plugin's Add page.
+    $('#ts-check').hidden = true;
+    $('#ts-into-row').hidden = true;
+    $('#ts-send').textContent = sel.length > 1 ? `Send ${sel.length} targets to N.I.N.A.` : 'Send to N.I.N.A.';
+    $('#ts-send').disabled = !sel.length;
+    const base = bridgeUrl(rig.address);
+    const conn = $('#ts-conn');
+    conn.classList.toggle('warn', isNina(rig) && !base);
+    conn.textContent = !isNina(rig) ? '' : base ? `Opens ${base}/add.` : bridgeErrorText(new Error('no-address'), rig);
+    return;
+  }
   $('#ts-send').disabled = !sel.length || !bridgeState.ok || bridgeState.rigId !== rig.id;
   if (isNina(rig) && bridgeState.rigId !== rig.id) checkBridge(rig);
   else if (bridgeState.ok) warnFilters();
@@ -1609,7 +1621,9 @@ function renderSend() {
 
 // ---- Mosaic Planner Bridge (N.I.N.A. Target Scheduler) -------------------------
 // The bridge is a small N.I.N.A. plugin on the rig's PC (port 1891). The Mac
-// app reaches it through its own post; a page needs to be opened over http.
+// app calls it through its own post. A web page can't (https to a plain http
+// address, and the plugin refuses other pages), so it opens the plugin's own
+// Add page in a new tab with the plan in the link, and you press Add there.
 let bridgeState = { rigId: null, ok: false, status: null };
 
 async function bridgeCall(rig, path, body = {}) {
@@ -1701,11 +1715,59 @@ function warnFilters() {
   }
 }
 
+/** One bridge request per target (each a new project unless `into` is given). */
+function bridgeItems(rig, sel, into = null) {
+  return sel.map((t) => {
+    const exposures = bridgeExposures(t, rig);
+    if (!exposures.length) throw new Error(`${t.name} has no Light lines to send.`);
+    const plan = { name: t.name, centre: t, pa: targetPa(t), cols: t.cols, rows: t.rows, overlap: t.overlap, order: t.order, fov: rigFov(rig) };
+    return {
+      label: t.name,
+      request: bridgeRequest(plan, {
+        exposures, projectId: into, minimumAltitude: Number.isFinite(rig.minAlt) ? rig.minAlt : null,
+        description: `From the ASIAIR Mosaic Planner, ${new Date().toLocaleDateString()}`,
+      }),
+    };
+  });
+}
+
+function base64url(text) {
+  const bytes = new TextEncoder().encode(text);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/** From a web page: opens the plugin's Add page with the plan after # (never sent over the network). */
+function openAddPage() {
+  const rig = rigById(sendRigId);
+  const sel = sendTargets();
+  const out = $('#ts-send-status');
+  if (!rig || !sel.length) return;
+  out.dataset.kind = 'send';
+  out.classList.remove('warn');
+  const base = bridgeUrl(rig.address);
+  try {
+    if (!base) throw new Error(bridgeErrorText(new Error('no-address'), rig));
+    const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    const link = `${base}/add#p=${base64url(JSON.stringify({ v: 1, id, rig: rig.name, items: bridgeItems(rig, sel) }))}`;
+    const tab = window.open(link, '_blank');
+    out.textContent = tab
+      ? 'Opened the Add page on the N.I.N.A. PC. Check the targets there and press Add. If it doesn’t load, is N.I.N.A. running with the Mosaic Planner Bridge plugin, and is this device on the same network or Tailscale?'
+      : 'The browser blocked the new tab. Allow pop-ups for this page, then press Send again.';
+    if (!tab) out.classList.add('warn');
+  } catch (e) {
+    out.classList.add('warn');
+    out.textContent = e.message;
+  }
+}
+
 async function sendToTs() {
   const rig = rigById(sendRigId);
   const sel = sendTargets();
   const out = $('#ts-send-status');
   if (!rig || !sel.length) return;
+  if (!inApp) { openAddPage(); return; }
   out.classList.remove('warn');
   out.dataset.kind = 'send';
   const into = $('#ts-into').value ? Number($('#ts-into').value) : null;
@@ -1713,15 +1775,9 @@ async function sendToTs() {
   const btn = $('#ts-send');
   btn.disabled = true;
   try {
-    for (const t of sel) {
-      const exposures = bridgeExposures(t, rig);
-      if (!exposures.length) throw new Error(`${t.name} has no Light lines to send.`);
-      out.textContent = `Sending ${t.name}…`;
-      const plan = { name: t.name, centre: t, pa: targetPa(t), cols: t.cols, rows: t.rows, overlap: t.overlap, order: t.order, fov: rigFov(rig) };
-      const req = bridgeRequest(plan, {
-        exposures, projectId: into, minimumAltitude: Number.isFinite(rig.minAlt) ? rig.minAlt : null,
-        description: `From the ASIAIR Mosaic Planner, ${new Date().toLocaleDateString()}`,
-      });
+    for (const [i, { label, request: req }] of bridgeItems(rig, sel, into).entries()) {
+      const t = sel[i];
+      out.textContent = `Sending ${label}…`;
       req.profileId = bridgeState.status?.profileId;
       const { result } = await bridgeCall(rig, '/mpb/v1/add', req);
       done.push(`${result.targetNames.length > 1 ? `${result.targetNames.length} panels of ${t.name}` : t.name} → ${result.newProject ? 'new project' : 'project'} “${result.projectName}”`

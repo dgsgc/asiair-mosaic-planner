@@ -50,6 +50,8 @@ namespace MosaicPlannerBridge {
 
     public class AddRequest {
         public string ProfileId { get; set; } = "";
+        /// <summary>Set by the Add page: the same send repeated gets the first result back instead of adding twice.</summary>
+        public string? SendId { get; set; }
         /// <summary>Add to this existing project, or (when null) make a new one named ProjectName.</summary>
         public long? ProjectId { get; set; }
         public string ProjectName { get; set; } = "";

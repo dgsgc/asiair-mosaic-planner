@@ -13,6 +13,21 @@ Target Scheduler project (a mosaic project for a mosaic, one target per panel), 
   (currently 23, Target Scheduler 5.9).
 - **Your network only.** It listens on port **1891** and answers only computers on the local network,
   Tailscale or the PC itself. There's no password, so don't forward the port to the internet.
+- **Only you add.** Targets go in when you press **Add** on the plugin's own Add page, or Send in the planner's
+  Mac app. Other web pages can't use it: it refuses calls from them (and has no CORS headers), refuses names
+  that aren't local (so a web site can't pose as the PC), and its page can't be shown inside another site.
+
+## How a send works
+
+- **From a browser** (the online planner on a Mac, iPad or phone): **Send to N.I.N.A.** opens
+  `http://<N.I.N.A. PC>:1891/add` in a new tab with the plan after `#` in the link, which the browser never sends
+  over the network. The page shows each target, its panels and exposures, lets you pick a project, warns about
+  filters the profile doesn't have, and adds them when you press **Add**. A page served over https can't call an
+  http address on your network, but it can open one in a tab. Reloading the page or pressing Add twice doesn't add
+  the targets twice; it says so and offers **Add again**.
+- **From the Mac app:** it sends straight from the Send window.
+
+Opening `http://<N.I.N.A. PC>:1891/` on its own shows whether the bridge is running.
 
 Target Scheduler sees new projects the next time it plans (its docs say changes made while N.I.N.A. runs are
 picked up then). An exposure line whose filter has no exposure template on the profile gets a new template named
@@ -21,9 +36,7 @@ after the filter, with Target Scheduler's defaults.
 ## Needs
 
 - N.I.N.A. 3.2 or later on Windows, with the Target Scheduler plugin (5.9 tested).
-- The planner's **Mac app**, or the planner opened from your own computer over http (for example with
-  `Open Planner.command`). A web page served over https (such as the online planner) can't reach a PC on your
-  network; it can still save a Target Scheduler file for bulk import.
+- The planner, online or the Mac app, on a device on the same network as the N.I.N.A. PC (or on Tailscale).
 
 ## Install (by hand, for now)
 
@@ -43,7 +56,12 @@ To remove it, close N.I.N.A. and delete that folder.
   `dotnet build -c Release src` gives `src/bin/Release/net8.0-windows/MosaicPlannerBridge.dll`.
 - `coretest/` runs the database code against a **copy** of a Target Scheduler database, on any OS:
   `dotnet run --project coretest -- <copy of schedulerdb.sqlite> <profile id>`.
-- API (JSON): `GET|POST /mpb/v1/status` (profiles, the active profile's filters, Target Scheduler projects and
+- `src/web/` is the Add page (built into the DLL).
+- API (JSON), for the Add page (same origin), the Mac app or a script; requests with another site's `Origin` or a
+  cross-site `Sec-Fetch-Site` are refused: `GET|POST /mpb/v1/status` (profiles, the active profile's filters, Target Scheduler projects and
   exposure templates; POST `{"profileId": "…"}` for another profile) and `POST /mpb/v1/add`
   (`{profileId?, projectId? | projectName, mosaic, minimumAltitude?, description, targets: [{name, ra, dec,
-  rotation}], exposures: [{filter, exposure, count}]}`, RA and Dec J2000 in degrees, rotation the position angle).
+  rotation}], exposures: [{filter, exposure, count}], sendId?}`, RA and Dec J2000 in degrees, rotation the position angle;
+  a repeated `sendId` gets the first answer back instead of adding again).
+- Add page link: `/add#p=<base64url JSON {v: 1, id, rig, items: [{label, request}]}>`, each `request` an add body
+  without `profileId`.
