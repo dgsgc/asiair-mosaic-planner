@@ -70,6 +70,16 @@ const rigAngle = (rig) => (rig && Number.isFinite(rig.angle) ? rig.angle : 0);
 // position angle.
 const targetAngle = (t) => (t.useRigAngle ? rigAngle(rigById(t.rigId)) : t.pa);
 const targetPa = (t) => asiairToPa(targetAngle(t));
+/** A latitude and longitude pair from a map: "51.4795, -0.3225", "51.4795° N, 0.3225° W", or null. */
+function parseLatLon(text) {
+  const m = String(text).trim().match(/^(-?\d+(?:\.\d+)?)\s*°?\s*([NS])?\s*[,;\s]\s*(-?\d+(?:\.\d+)?)\s*°?\s*([EW])?$/i);
+  if (!m) return null;
+  let lat = parseFloat(m[1]);
+  let lon = parseFloat(m[3]);
+  if (/s/i.test(m[2] || '')) lat = -Math.abs(lat);
+  if (/w/i.test(m[4] || '')) lon = -Math.abs(lon);
+  return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null;
+}
 const hasSite = (rig) => Number.isFinite(rig?.lat) && Number.isFinite(rig?.lon);
 const fmtAngle = (a) => `${Math.round(a * 10) / 10}°`;
 // N.I.N.A. shows the position angle after a plate solve, so a N.I.N.A. rig's
@@ -761,19 +771,42 @@ function setupRigForm() {
   $('#add-rig').addEventListener('click', () => openRigForm(null));
   const locate = $('#rig-locate');
   locate.hidden = !navigator.geolocation;
+  const SITE_HINT = $('#site-hint').textContent;
   locate.addEventListener('click', () => {
     const hint = $('#site-hint');
+    hint.textContent = 'Asking this computer where it is…';
+    hint.classList.remove('warn');
     locate.disabled = true;
     navigator.geolocation.getCurrentPosition((p) => {
       // Rounded to about 1 km: plenty for the sky, and less precise to keep.
       form.elements.lat.value = p.coords.latitude.toFixed(2);
       form.elements.lon.value = p.coords.longitude.toFixed(2);
+      hint.textContent = SITE_HINT;
       locate.disabled = false;
-    }, () => {
-      hint.textContent = 'This browser couldn’t give a location. Type the latitude and longitude instead (a map site shows them).';
+    }, (err) => {
+      const why = err?.code === 1
+        ? 'Location is blocked for this page. Allow it in the browser’s settings for this site, and for the browser itself in System Settings → Privacy & Security → Location Services (Mac), then try again.'
+        : err?.code === 3
+          ? 'The computer took too long to find its location.'
+          : 'The computer couldn’t work out where it is (Location Services may be off).';
+      hint.textContent = `${why} Or paste the coordinates from a map into Latitude: in Google Maps, right-click your site and click the numbers at the top to copy them.`;
+      hint.classList.add('warn');
       locate.disabled = false;
-    }, { timeout: 10000, maximumAge: 600000 });
+    }, { timeout: 15000, maximumAge: 600000 });
   });
+  // Coordinates copied from a map come as a pair ("51.4795, 0.3225" or
+  // "51.4795° N, 0.3225° E"): pasting one into either box fills both.
+  for (const name of ['lat', 'lon']) {
+    form.elements[name].addEventListener('paste', (e) => {
+      const pair = parseLatLon(e.clipboardData?.getData('text') ?? '');
+      if (!pair) return;
+      e.preventDefault();
+      form.elements.lat.value = pair.lat.toFixed(4);
+      form.elements.lon.value = pair.lon.toFixed(4);
+      $('#site-hint').textContent = SITE_HINT;
+      $('#site-hint').classList.remove('warn');
+    });
+  }
 
   $('#rig-cancel').addEventListener('click', closeRigForm);
   $('#rig-close').addEventListener('click', closeRigForm);
