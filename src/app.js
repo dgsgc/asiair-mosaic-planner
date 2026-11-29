@@ -2105,6 +2105,15 @@ function changed() {
   if (aladin) placeAddHere();
 }
 
+// The sidebar's scroll-bar space, for even margins either side (see .side in style.css).
+function measureGutter() {
+  const side = $('.side');
+  const g = Math.max(0, side.offsetWidth - side.clientWidth - (parseFloat(getComputedStyle(side).borderRightWidth) || 0));
+  document.documentElement.style.setProperty('--gutter', `${g}px`);
+}
+measureGutter();
+window.addEventListener('resize', measureGutter);
+
 // Opening the page shows the target last worked on, without holding it: its
 // panel is closed, so dragging the sky browses.
 const startTarget = selected();

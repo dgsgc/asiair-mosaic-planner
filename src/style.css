@@ -43,7 +43,10 @@ body {
 }
 
 .layout { --side-w: clamp(360px, 30vw, 440px); display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); height: 100vh; }
-.side { overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; padding: 0 12px 24px; display: flex; flex-direction: column; gap: 12px; border-right: 1px solid var(--line); min-width: 0; }
+/* The scroll bar's space (--gutter, measured by the page: 0 with overlay scroll
+   bars, ~15px when they always show) is kept on the right, so the left side is
+   widened to match and the cards sit evenly between the edges. */
+.side { overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; padding: 0 max(3px, calc(12px - var(--gutter, 0px))) 24px max(12px, calc(var(--gutter, 0px) + 3px)); display: flex; flex-direction: column; gap: 12px; border-right: 1px solid var(--line); min-width: 0; }
 .sky { position: relative; background: var(--sky); min-height: 300px; }
 #aladin { position: absolute; inset: 0; }
 .sky-error { position: absolute; inset: auto 16px 16px 16px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--danger); border-radius: 8px; }
