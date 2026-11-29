@@ -228,7 +228,13 @@ async function initSky() {
 // The view's centre moved (by dragging): the selected target follows it.
 function viewMoved(ra, dec) {
   const t = selected();
-  if (!t || t.locked) return;
+  // Browsing: the frame at the view centre (or a found object's card) keeps up.
+  if (!t) {
+    if (found) requestAnimationFrame(placeFound);
+    else browseMoved();
+    return;
+  }
+  if (t.locked) return;
   t.ra = ((ra % 360) + 360) % 360;
   t.dec = dec;
   if (!moveFrame) {
@@ -1000,6 +1006,14 @@ function flyToPanel(ghost, from) {
   ], { duration: 320, easing: 'cubic-bezier(.3,.7,.2,1)' }).finished.finally(() => ghost.remove());
 }
 
+// The settings panel sits under the page title: show the title and measure it.
+function placeEditor(box) {
+  const side = $('.side');
+  side.scrollTop = 0;
+  const brand = $('.brand');
+  box.style.setProperty('--panel-top', `${brand.offsetTop + brand.offsetHeight + 4}px`);
+}
+
 // The settings panel slides in from its edge when it opens.
 function slideIn(box) {
   if (calm() || !box.animate) return;
@@ -1016,7 +1030,8 @@ function renderEditor() {
   const box = $('#editor');
   const wasHidden = box.hidden;
   box.hidden = !t || !editorOpen;
-  if (wasHidden && !box.hidden) slideIn(box);
+  if (wasHidden && !box.hidden) { placeEditor(box); slideIn(box); }
+  $('.side').classList.toggle('covered', !box.hidden);
   $('#send').hidden = !t;
   if (!t) return;
   const form = $('#target-form');
