@@ -73,7 +73,6 @@
           <h2>Targets</h2>
           <div class="tools">
             <button id="add-here" class="small ghost" title="Add the frame in the middle of the sky view as a new target">Add this target</button>
-            <button id="open-send" class="small" type="button" title="Send targets to a rig: one, or all for a rig" hidden>Send…</button>
           </div>
         </div>
         <form id="search-form" class="search" autocomplete="off">
@@ -107,6 +106,7 @@
           <p class="hint" id="found-hint">The frame on the sky shows what it covers with <span id="found-rig"></span>. Columns, rows and overlap can be changed after adding.</p>
         </div>
         <ul id="target-list" class="list"></ul>
+        <button id="open-send" class="send-all" type="button" title="Pick a target, then send it or all targets for its rig" hidden><svg class="btn-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8h9M8 4.5 11.5 8 8 11.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.5 3v10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Send these targets to your rig</button>
       </section>
 
       <p class="hint foot"><span data-app="Your rigs and targets stay in this app.">Your rigs and targets stay in this browser.</span> Sky images come from CDS HiPS surveys via Aladin Lite<span class="nsns-credit" hidden>; narrowband sky from the Northern Sky Narrowband Survey by Stefan Ziegenbalg (CC BY-NC-SA 4.0)</span>. Unofficial; not made by ZWO.</p>
