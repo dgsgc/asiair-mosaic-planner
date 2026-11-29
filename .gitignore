@@ -2,3 +2,5 @@
 node_modules/
 helper/build/
 plan-sender-debug-*.txt
+nina-plugin/**/bin/
+nina-plugin/**/obj/

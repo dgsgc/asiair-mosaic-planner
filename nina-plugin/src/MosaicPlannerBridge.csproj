@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Mosaic Planner Bridge: a N.I.N.A. plugin that lets the ASIAIR Mosaic Planner add
+       targets to the Target Scheduler plugin over the local network. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <OutputType>Library</OutputType>
+    <RootNamespace>MosaicPlannerBridge</RootNamespace>
+    <AssemblyName>MosaicPlannerBridge</AssemblyName>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+    <ImportWindowsDesktopTargets>true</ImportWindowsDesktopTargets>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- N.I.N.A. 3.2 provides these at run time; nothing is copied next to the plugin. -->
+    <PackageReference Include="NINA.Plugin" Version="3.2.0.9001" ExcludeAssets="runtime" />
+    <PackageReference Include="System.Data.SQLite.Core" Version="1.0.119" ExcludeAssets="runtime;native;build;buildTransitive" />
+  </ItemGroup>
+</Project>
