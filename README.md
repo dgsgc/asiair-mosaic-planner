@@ -39,7 +39,6 @@ exposures need.
 
 **5. Send it.** Press **Send these targets to your rig** (under the target list) or **Send…** in a target's panel.
 Tick the targets and send them the way your rig takes them: see [Sending to your rig](#sending-to-your-rig).
-In the Mac app, **Send to ASIAIR** opens this panel and enters the plans into the ASIAIR app for you.
 
 <img src="docs/screenshots/send-panel.png" alt="The Send to ASIAIR panel with one plan of four targets" width="460">
 
