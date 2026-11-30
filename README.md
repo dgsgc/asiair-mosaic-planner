@@ -44,7 +44,7 @@ Your rigs and targets stay in your browser (or in the app). The planner never co
 
 **3. Set up the target.** The target card has its position, camera angle (as the ASIAIR shows it after a plate solve), mosaic size and overlap, panel order, and the exposure lines for every panel, with the time per panel and for the whole mosaic.
 
-![The target card: position, camera angle, mosaic and exposures](docs/screenshots/target-settings.jpg)
+![A target's settings: exposure lines with filters, and when it's up tonight](docs/screenshots/target-settings.jpg)
 
 **4. Send it to the ASIAIR.** In the Mac app, **Send to ASIAIR** opens this panel over the planner. With the ASIAIR app for Mac open and connected, press **Send to ASIAIR**: each target becomes its own ASIAIR plan, every panel with its exposure lines. (Here the ASIAIR app isn't open yet, so the panel says so.) Online, save a send file for the Plan Sender, or copy the panels and paste them into the ASIAIR app.
 

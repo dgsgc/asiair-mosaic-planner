@@ -322,10 +322,11 @@ enum SelfCheck {
                        let png = rep.representation(using: .png, properties: [:]) {
                         try? png.write(to: URL(fileURLWithPath: picture))
                     }
-                    // --send-picture out.png: press the page's Send to ASIAIR
-                    // (this target) and picture the Send panel. Nothing is sent.
+                    // --send-picture out.png: open the Send window, press its
+                    // Send to ASIAIR (the first rig's ticked targets) and
+                    // picture the Send panel. Nothing is sent.
                     guard let sendPicture = option("--send-picture") else { exit(0) }
-                    web.evaluateJavaScript("document.getElementById('send-target').click()")
+                    web.evaluateJavaScript("document.getElementById('open-send').click(); setTimeout(() => document.getElementById('send-go').click(), 400)")
                     DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
                         // The app's own window, as the screen shows it.
                         if let sheet = web.window?.attachedSheet,
