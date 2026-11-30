@@ -1,5 +1,5 @@
 // ASIAIR Plan Sender: a small window that takes a send file from the
-// ASIAIR Mosaic Planner and enters its plans into the ASIAIR app for Mac.
+// Astro Mosaic Planner and enters its plans into the ASIAIR app for Mac.
 
 import AppKit
 import ApplicationServices

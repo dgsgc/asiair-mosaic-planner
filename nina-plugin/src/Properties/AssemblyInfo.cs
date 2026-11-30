@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 
 [assembly: Guid("4f0f3c1e-6a0b-4b1c-9b8e-2d7c5e1a9f31")]
 [assembly: AssemblyTitle("Mosaic Planner Bridge")]
-[assembly: AssemblyDescription("Lets the ASIAIR Mosaic Planner add targets and mosaics to Target Scheduler over your network.")]
+[assembly: AssemblyDescription("Lets the Astro Mosaic Planner add targets and mosaics to Target Scheduler over your network.")]
 [assembly: AssemblyCompany("dgsgc")]
 [assembly: AssemblyProduct("Mosaic Planner Bridge")]
 [assembly: AssemblyCopyright("MIT licence")]
@@ -13,8 +13,8 @@ using System.Runtime.InteropServices;
 
 [assembly: AssemblyMetadata("MinimumApplicationVersion", "3.2.0.9001")]
 [assembly: AssemblyMetadata("License", "MIT")]
-[assembly: AssemblyMetadata("LicenseURL", "https://github.com/dgsgc/asiair-mosaic-planner/blob/main/LICENSE")]
-[assembly: AssemblyMetadata("Repository", "https://github.com/dgsgc/asiair-mosaic-planner")]
-[assembly: AssemblyMetadata("Homepage", "https://dgsgc.github.io/asiair-mosaic-planner/")]
+[assembly: AssemblyMetadata("LicenseURL", "https://github.com/dgsgc/astro-mosaic-planner/blob/main/LICENSE")]
+[assembly: AssemblyMetadata("Repository", "https://github.com/dgsgc/astro-mosaic-planner")]
+[assembly: AssemblyMetadata("Homepage", "https://dgsgc.github.io/astro-mosaic-planner/")]
 [assembly: AssemblyMetadata("Tags", "Target Scheduler,Mosaic,Planner")]
-[assembly: AssemblyMetadata("LongDescription", "Adds what you plan in the ASIAIR Mosaic Planner (single targets and mosaics, with their exposures by filter) to the Target Scheduler plugin, as extra projects and targets. It only ever adds: nothing already in Target Scheduler is changed, and the database is backed up before every send. It listens on port 1891 and answers only computers on your local network or Tailscale. Needs the Target Scheduler plugin.")]
+[assembly: AssemblyMetadata("LongDescription", "Adds what you plan in the Astro Mosaic Planner (single targets and mosaics, with their exposures by filter) to the Target Scheduler plugin, as extra projects and targets. It only ever adds: nothing already in Target Scheduler is changed, and the database is backed up before every send. It listens on port 1891 and answers only computers on your local network or Tailscale. Needs the Target Scheduler plugin.")]

@@ -52,15 +52,15 @@ if (( ${#appsrc} )); then
   echo "built build/ASIAIR Plan Sender.app and build/ASIAIR-Plan-Sender.zip"
 fi
 
-# The ASIAIR Mosaic Planner app: the planner page (index.html, src, data from
+# The Astro Mosaic Planner app: the planner page (index.html, src, data from
 # the folder above) bundled with the Plan Sender built in.
 plannersrc=(Sources/Planner/*.swift(N))
 if (( ${#plannersrc} )); then
-  work="${TMPDIR:-/tmp}/asiair-mosaic-planner-build"
+  work="${TMPDIR:-/tmp}/astro-mosaic-planner-build"
   rm -rf "$work"; mkdir -p "$work"
-  app="$work/ASIAIR Mosaic Planner.app"
+  app="$work/Astro Mosaic Planner.app"
   mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/planner"
-  swiftc $flags -parse-as-library $core $ui $plannersrc -o "$app/Contents/MacOS/ASIAIR Mosaic Planner"
+  swiftc $flags -parse-as-library $core $ui $plannersrc -o "$app/Contents/MacOS/Astro Mosaic Planner"
   cp Resources/Planner-Info.plist "$app/Contents/Info.plist"
   # Icons: drawn by tools/make_icon.swift (PlannerIcon without, AppIcon with the send badge).
   [[ -f Resources/PlannerIcon.icns ]] && cp Resources/PlannerIcon.icns "$app/Contents/Resources/AppIcon.icns"
@@ -69,9 +69,9 @@ if (( ${#plannersrc} )); then
   xattr -cr "$app"
   codesign --force --deep --sign "$sign_id" "$app"
   codesign --verify --deep "$app"
-  ditto -c -k --keepParent "$app" "$work/ASIAIR-Mosaic-Planner.zip"
-  rm -rf "build/ASIAIR Mosaic Planner.app"
-  ditto "$app" "build/ASIAIR Mosaic Planner.app"
-  cp "$work/ASIAIR-Mosaic-Planner.zip" build/
-  echo "built build/ASIAIR Mosaic Planner.app and build/ASIAIR-Mosaic-Planner.zip"
+  ditto -c -k --keepParent "$app" "$work/Astro-Mosaic-Planner.zip"
+  rm -rf "build/Astro Mosaic Planner.app"
+  ditto "$app" "build/Astro Mosaic Planner.app"
+  cp "$work/Astro-Mosaic-Planner.zip" build/
+  echo "built build/Astro Mosaic Planner.app and build/Astro-Mosaic-Planner.zip"
 fi

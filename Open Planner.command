@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Double-click to open the ASIAIR Mosaic Planner in your browser (macOS).
+# Double-click to open the Astro Mosaic Planner in your browser (macOS).
 #
 # Serves this folder at http://localhost:8077 and opens it. The address stays
 # the same every time, because the browser keeps your rigs and targets per
@@ -14,7 +14,7 @@ cd "$(dirname "$0")"
 PORT=8077
 URL="http://localhost:$PORT/"
 
-if curl -fsS --max-time 2 "$URL" 2>/dev/null | grep -q "ASIAIR Mosaic Planner"; then
+if curl -fsS --max-time 2 "$URL" 2>/dev/null | grep -q "Astro Mosaic Planner"; then
   [[ -z "${NO_OPEN:-}" ]] && open "$URL"
   exit 0
 fi

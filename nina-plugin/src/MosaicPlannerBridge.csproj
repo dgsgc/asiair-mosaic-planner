@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Mosaic Planner Bridge: a N.I.N.A. plugin that lets the ASIAIR Mosaic Planner add
+  <!-- Mosaic Planner Bridge: a N.I.N.A. plugin that lets the Astro Mosaic Planner add
        targets to the Target Scheduler plugin over the local network. -->
   <PropertyGroup>
     <TargetFramework>net8.0-windows</TargetFramework>

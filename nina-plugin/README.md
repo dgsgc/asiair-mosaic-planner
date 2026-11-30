@@ -1,9 +1,9 @@
 # Mosaic Planner Bridge (N.I.N.A. plugin)
 
-**Download:** [Mosaic Planner Bridge 0.2.1](https://github.com/dgsgc/asiair-mosaic-planner/releases/tag/nina-v0.2.1)
+**Download:** [Mosaic Planner Bridge 0.2.1](https://github.com/dgsgc/astro-mosaic-planner/releases/tag/nina-v0.2.1)
 (see [Install](#install)).
 
-Lets the [ASIAIR Mosaic Planner](https://dgsgc.github.io/asiair-mosaic-planner/) add what you plan to the
+Lets the [Astro Mosaic Planner](https://dgsgc.github.io/astro-mosaic-planner/) add what you plan to the
 **Target Scheduler** plugin in N.I.N.A., straight from its Send window: each planned target becomes a
 Target Scheduler project (a mosaic project for a mosaic, one target per panel), with its exposure plans by filter.
 
@@ -47,7 +47,7 @@ after the filter, with Target Scheduler's defaults.
 It isn't in N.I.N.A.'s plugin list yet, so it's installed by hand:
 
 1. Download `MosaicPlannerBridge-0.2.1.zip` from
-   [its release page](https://github.com/dgsgc/asiair-mosaic-planner/releases/tag/nina-v0.2.1) (under Assets).
+   [its release page](https://github.com/dgsgc/astro-mosaic-planner/releases/tag/nina-v0.2.1) (under Assets).
 2. Right-click the zip → **Properties**, tick **Unblock** if it's there, and press OK. (Windows marks downloads,
    and a marked plugin may not load.)
 3. Close N.I.N.A.

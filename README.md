@@ -1,12 +1,12 @@
-# ASIAIR Mosaic Planner
+# Astro Mosaic Planner
 
-Plan single targets and mosaics for ZWO ASIAIR rigs on real sky images, during the day, then send them to the ASIAIR app (exposures included) or paste the panels into its plan.
+Plan single targets and mosaics on real sky images, during the day, then send them to your rig with the exposures: into the ZWO ASIAIR app, into N.I.N.A.'s Target Scheduler, or to a Star Adventurer controller. Or paste the panels into the ASIAIR app's plan.
 
 It comes two ways, from the same code:
-- **Online:** a single web page with no server of its own, at <https://dgsgc.github.io/asiair-mosaic-planner/app/> (any modern browser, iPad included).
-- **Mac app:** the same planner with the sending built in. **[Download it](https://github.com/dgsgc/asiair-mosaic-planner/releases/latest)**.
+- **Online:** a single web page with no server of its own, at <https://dgsgc.github.io/astro-mosaic-planner/app/> (any modern browser, iPad included).
+- **Mac app:** the same planner with the sending built in. **[Download it](https://github.com/dgsgc/astro-mosaic-planner/releases/latest)**.
 
-**Project page:** [dgsgc.github.io/asiair-mosaic-planner](https://dgsgc.github.io/asiair-mosaic-planner/), with screenshots and a quick start.
+**Project page:** [dgsgc.github.io/astro-mosaic-planner](https://dgsgc.github.io/astro-mosaic-planner/), with screenshots and a quick start.
 
 Your rigs and targets stay in your browser (or in the app). The planner never connects to an ASIAIR itself; plans reach it through ZWO's own app.
 
@@ -54,12 +54,12 @@ The screenshots use example rigs and targets.
 
 ### Getting it
 
-**Mac app (Apple silicon):** **[download ASIAIR Mosaic Planner](https://github.com/dgsgc/asiair-mosaic-planner/releases/latest)**, unzip it and move it to Applications. It's the same planner, with the Plan Sender built in: **Send to ASIAIR** opens a panel that enters the plans into the ASIAIR app for Mac. Saving, opening and copying use normal Mac dialogs and the clipboard, and your rigs and targets are kept by the app.
+**Mac app (Apple silicon):** **[download Astro Mosaic Planner](https://github.com/dgsgc/astro-mosaic-planner/releases/latest)**, unzip it and move it to Applications. It's the same planner, with the Plan Sender built in: **Send to ASIAIR** opens a panel that enters the plans into the ASIAIR app for Mac. Saving, opening and copying use normal Mac dialogs and the clipboard, and your rigs and targets are kept by the app.
 - **First opening:** the app isn't signed with a paid Apple developer certificate, so right-click it, choose **Open**, then **Open** again (or System Settings → Privacy & Security → **Open Anyway**).
 - **Accessibility:** to send to the ASIAIR it needs System Settings → Privacy & Security → **Accessibility** (the Send panel has a button that opens it). Updates keep this permission. If it ever asks again although the app is switched on there, remove it with **−** and add it again with **+**.
 - **Bringing your plans:** press **Save rigs & targets** in the browser planner, then **Open saved file** with that file in the app.
 
-**Online:** <https://dgsgc.github.io/asiair-mosaic-planner/app/> works in any modern browser, iPad included. For the ASIAIR it saves a send file for the Plan Sender, or copies the panels.
+**Online:** <https://dgsgc.github.io/astro-mosaic-planner/app/> works in any modern browser, iPad included. For the ASIAIR it saves a send file for the Plan Sender, or copies the panels.
 
 **On a Mac, in your browser (without the app):** double-click **Open Planner.command**. It serves the planner on this Mac at <http://localhost:8077> and opens it in your browser. The first time, macOS may ask whether to open it: right-click it, choose **Open**, then **Open** again.
 - **Same address every time:** your rigs and targets are kept by your browser for that address, so always open the planner the same way.
@@ -79,7 +79,7 @@ then go to <http://localhost:8077>. It can also be hosted as-is on any static we
 The planner can't write to an ASIAIR itself (the ASIAIR only takes plans from ZWO's app). Three ways to get a plan in:
 
 - **Mac app (easiest):** press **Send to ASIAIR: this target** or **…all for <rig>**. A Send panel slides down with the plans; with the ASIAIR app for Mac open and connected, press **Send to ASIAIR** there and leave the mouse alone while it works. Each target becomes its own ASIAIR plan, every panel with its exposure lines; nothing is started. Details and limits: [helper/README.md](helper/README.md).
-- **ASIAIR Plan Sender** (from the online planner; Mac, Apple silicon): tick the targets in the Send window and press **Save send file**, then open it in the [Plan Sender](helper/README.md) with the ASIAIR app open. Each target becomes its own ASIAIR plan, exposures included. [Download the Plan Sender](https://github.com/dgsgc/asiair-mosaic-planner/releases/tag/sender-v0.1.2).
+- **ASIAIR Plan Sender** (from the online planner; Mac, Apple silicon): tick the targets in the Send window and press **Save send file**, then open it in the [Plan Sender](helper/README.md) with the ASIAIR app open. Each target becomes its own ASIAIR plan, exposures included. [Download the Plan Sender](https://github.com/dgsgc/astro-mosaic-planner/releases/tag/sender-v0.1.2).
 - **By hand:** copy the panels, paste them with Import in the ASIAIR app's plan, and add the exposure lines in the app.
 
 ## Sending to N.I.N.A.'s Target Scheduler

@@ -1,4 +1,4 @@
-# Publishes https://dgsgc.github.io/asiair-mosaic-planner/: the project page (site/) at the top,
+# Publishes https://dgsgc.github.io/astro-mosaic-planner/: the project page (site/) at the top,
 # and the planner itself under app/ (index.html, src/ and data/ as they are in the repository).
 name: pages
 

@@ -1733,7 +1733,7 @@ function bridgeItems(rig, sel, into = null) {
       label: t.name,
       request: bridgeRequest(plan, {
         exposures, projectId: into, minimumAltitude: Number.isFinite(rig.minAlt) ? rig.minAlt : null,
-        description: `From the ASIAIR Mosaic Planner, ${new Date().toLocaleDateString()}`,
+        description: `From the Astro Mosaic Planner, ${new Date().toLocaleDateString()}`,
       }),
     };
   });
@@ -2126,7 +2126,7 @@ function setupCsv() {
   });
 }
 
-// Inside the ASIAIR Mosaic Planner Mac app the page asks the app to save
+// Inside the Astro Mosaic Planner Mac app the page asks the app to save
 // files, copy text, send plans to the ASIAIR app and post to a controller.
 const host = window.webkit?.messageHandlers?.host;
 const inApp = !!host?.postMessage;

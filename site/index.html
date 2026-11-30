@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ASIAIR Mosaic Planner: plan mosaics on the real sky</title>
-<meta name="description" content="Free mosaic planner for ASIAIR rigs: frame single targets and mosaics on real sky images, every rig side by side, then send them to the ASIAIR app with exposures. In your browser or as a Mac app.">
-<meta property="og:title" content="ASIAIR Mosaic Planner">
-<meta property="og:description" content="Plan ASIAIR mosaics on real sky images, every rig side by side, and send them to the ASIAIR app with exposures.">
-<meta property="og:image" content="https://dgsgc.github.io/asiair-mosaic-planner/img/plan-a-mosaic.jpg">
+<title>Astro Mosaic Planner: plan mosaics on the real sky</title>
+<meta name="description" content="Free mosaic planner for ASIAIR and N.I.N.A. rigs: frame single targets and mosaics on real sky images, every rig side by side, then send them to the ASIAIR app or N.I.N.A.'s Target Scheduler with exposures. In your browser or as a Mac app.">
+<meta property="og:title" content="Astro Mosaic Planner">
+<meta property="og:description" content="Plan mosaics on real sky images, every rig side by side, and send them to the ASIAIR app or N.I.N.A.'s Target Scheduler with exposures.">
+<meta property="og:image" content="https://dgsgc.github.io/astro-mosaic-planner/img/plan-a-mosaic.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M6 24L14 9L26 20' fill='none' stroke='%23c9d1ff' stroke-width='1.6' stroke-opacity='.55'/%3E%3Ccircle cx='14' cy='9' r='6.2' fill='none' stroke='%234fb06d' stroke-width='2'/%3E%3Ccircle cx='6' cy='24' r='3.4' fill='%233bb3a1'/%3E%3Ccircle cx='14' cy='9' r='2.6' fill='%23c9d1ff'/%3E%3Ccircle cx='26' cy='20' r='3.4' fill='%235b8ff0'/%3E%3C/svg%3E">
 <script>
 // The planner itself used to live at this address. Someone who has used it before (their rigs are
@@ -210,19 +210,19 @@ header .wrap { min-height: 72px; }
 
 <header>
   <div class="wrap">
-    <a class="short" href="#" style="--c:#3bb3a1"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="14" height="11" rx="1.5" fill="none" stroke="#3bb3a1" stroke-width="2.6"/><rect x="14" y="15" width="14" height="11" rx="1.5" fill="none" stroke="#3bb3a1" stroke-width="2.6"/></svg><span><b>AMP</b><small>ASIAIR Mosaic Planner</small></span></a>
+    <a class="short" href="#" style="--c:#3bb3a1"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="14" height="11" rx="1.5" fill="none" stroke="#3bb3a1" stroke-width="2.6"/><rect x="14" y="15" width="14" height="11" rx="1.5" fill="none" stroke="#3bb3a1" stroke-width="2.6"/></svg><span><b>AMP</b><small>Astro Mosaic Planner</small></span></a>
     <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-    <nav id="site-nav"><a href="#why">Why</a><a href="#get">Get it</a><a href="#start">Getting started</a><a href="https://dgsgc.github.io/">More tools</a><a href="https://github.com/dgsgc/asiair-mosaic-planner">GitHub</a></nav>
+    <nav id="site-nav"><a href="#why">Why</a><a href="#get">Get it</a><a href="#start">Getting started</a><a href="https://dgsgc.github.io/">More tools</a><a href="https://github.com/dgsgc/astro-mosaic-planner">GitHub</a></nav>
   </div>
 </header>
 
 <main>
 <div class="wrap hero">
-  <h1>Plan your mosaics on the real sky.<br>Send them to the ASIAIR in one go.</h1>
-  <p class="lead">Frame a target or a mosaic on real sky images, for every rig side by side, during the day. Add the exposures, then send the whole plan to the ASIAIR app instead of typing it in panel by panel.</p>
+  <h1>Plan your mosaics on the real sky.<br>Send them to your rig in one go.</h1>
+  <p class="lead">Frame a target or a mosaic on real sky images, for every rig side by side, during the day. Add the exposures, then send the whole plan to the ASIAIR app or N.I.N.A.'s Target Scheduler instead of typing it in panel by panel.</p>
   <div class="dl">
     <a class="btn primary" href="app/">Open the planner</a>
-    <a class="btn" data-asset="mac" href="https://github.com/dgsgc/asiair-mosaic-planner/releases/download/app-v0.1.4/ASIAIR-Mosaic-Planner.zip">Download the Mac app</a>
+    <a class="btn" data-asset="mac" href="https://github.com/dgsgc/astro-mosaic-planner/releases/download/app-v0.1.4/ASIAIR-Mosaic-Planner.zip">Download the Mac app</a>
   </div>
   <p class="small">Free. Works in any modern browser, iPad included. It never connects to an ASIAIR itself: plans go in through ZWO's own app.</p>
   <div class="devices">
@@ -278,7 +278,7 @@ header .wrap { min-height: 72px; }
           <li>First time: right-click it, choose <b>Open</b>, then <b>Open</b> again.</li>
           <li>To send plans, allow it in System Settings → Privacy &amp; Security → <b>Accessibility</b>. The Send panel has a button that takes you there.</li>
         </ol>
-        <div class="btns"><a class="btn primary" data-asset="mac" href="https://github.com/dgsgc/asiair-mosaic-planner/releases/download/app-v0.1.4/ASIAIR-Mosaic-Planner.zip">Download the Mac app</a></div>
+        <div class="btns"><a class="btn primary" data-asset="mac" href="https://github.com/dgsgc/astro-mosaic-planner/releases/download/app-v0.1.4/ASIAIR-Mosaic-Planner.zip">Download the Mac app</a></div>
       </div>
     </div>
     <p class="small" style="margin-top:20px"><span id="ver"></span></p>
@@ -294,7 +294,7 @@ header .wrap { min-height: 72px; }
       <li><h3>Frame it</h3><p>Set columns and rows, then drag the sky underneath the frame. Tick <b>Lock position</b> when you're happy.</p></li>
       <li><h3>Send it</h3><p>Add the exposure lines, then <b>Send to ASIAIR</b> in the Mac app with the ASIAIR app open and connected. Each target becomes its own ASIAIR plan; nothing is started.</p></li>
     </ol>
-    <p class="small" style="margin-top:22px">Unofficial: the ASIAIR only takes plans from ZWO's app, so the planner works through it. More detail, including what the ASIAIR app does with pasted panels, is in the <a href="https://github.com/dgsgc/asiair-mosaic-planner#readme">guide on GitHub</a>.</p>
+    <p class="small" style="margin-top:22px">Unofficial: the ASIAIR only takes plans from ZWO's app, so the planner works through it. More detail, including what the ASIAIR app does with pasted panels, is in the <a href="https://github.com/dgsgc/astro-mosaic-planner#readme">guide on GitHub</a>.</p>
   </div>
 </section>
 </main>
@@ -303,9 +303,9 @@ header .wrap { min-height: 72px; }
 
 <footer>
   <div class="wrap">
-    <a class="foot-brand" href="#" style="--c:#3bb3a1"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="14" height="11" rx="1.5" fill="none" stroke="#3bb3a1" stroke-width="2.6"/><rect x="14" y="15" width="14" height="11" rx="1.5" fill="none" stroke="#3bb3a1" stroke-width="2.6"/></svg>ASIAIR Mosaic Planner</a>
-    <p>ASIAIR Mosaic Planner is free, with its source on GitHub. It isn't made by or connected with ZWO. Sky images come from the CDS (Strasbourg) through Aladin Lite.</p>
-    <div class="fbtns"><a class="fbtn" href="https://github.com/dgsgc/asiair-mosaic-planner">Source on GitHub</a><a class="fbtn" href="https://github.com/dgsgc/asiair-mosaic-planner/releases">All releases</a><a class="fbtn" href="https://github.com/dgsgc/asiair-mosaic-planner/issues">Questions and problems</a></div>
+    <a class="foot-brand" href="#" style="--c:#3bb3a1"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="14" height="11" rx="1.5" fill="none" stroke="#3bb3a1" stroke-width="2.6"/><rect x="14" y="15" width="14" height="11" rx="1.5" fill="none" stroke="#3bb3a1" stroke-width="2.6"/></svg>Astro Mosaic Planner</a>
+    <p>Astro Mosaic Planner is free, with its source on GitHub. It isn't made by or connected with ZWO. Sky images come from the CDS (Strasbourg) through Aladin Lite.</p>
+    <div class="fbtns"><a class="fbtn" href="https://github.com/dgsgc/astro-mosaic-planner">Source on GitHub</a><a class="fbtn" href="https://github.com/dgsgc/astro-mosaic-planner/releases">All releases</a><a class="fbtn" href="https://github.com/dgsgc/astro-mosaic-planner/issues">Questions and problems</a></div>
     <p class="flabel">More tools</p>
     <div class="fbtns"><a class="fbtn" href="https://dgsgc.github.io/astro-rig-monitor/"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="#4fb06d" stroke-width="3"/><path d="M16 2v8M16 22v8M2 16h8M22 16h8" stroke="#4fb06d" stroke-width="3"/></svg>Astro Rig Monitor</a><a class="fbtn" href="https://dgsgc.github.io/star-tracker-controller/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="12" width="20" height="14" rx="3" fill="none" stroke="#5b8ff0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="14" cy="19" r="4" fill="none" stroke="#5b8ff0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 12l2-3h6l2 3" fill="none" stroke="#5b8ff0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M26.5 2.2l1.06 2.74 2.74 1.06-2.74 1.06-1.06 2.74-1.06-2.74-2.74-1.06 2.74-1.06z" fill="#5b8ff0"/></svg>Star Tracker Controller</a><a class="fbtn" href="https://dgsgc.github.io/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 24L14 9L26 20" fill="none" stroke="#c9d1ff" stroke-width="1.6" stroke-opacity=".55"/><circle cx="14" cy="9" r="6.2" fill="none" stroke="#4fb06d" stroke-width="1.6"/><path d="M14 1v3.2M14 13.8V17M6 9h3.2M18.8 9H22" stroke="#4fb06d" stroke-width="1.6"/><circle cx="6" cy="24" r="3.2" fill="#3bb3a1"/><circle cx="14" cy="9" r="2.4" fill="#c9d1ff"/><circle cx="26" cy="20" r="3.2" fill="#5b8ff0"/></svg>All the tools</a></div>
   </div>
@@ -315,10 +315,10 @@ header .wrap { min-height: 72px; }
 // Point the Mac download at the newest app release (the link in the page is a fallback).
 (async () => {
   try {
-    const r = await fetch("https://api.github.com/repos/dgsgc/asiair-mosaic-planner/releases?per_page=30");
+    const r = await fetch("https://api.github.com/repos/dgsgc/astro-mosaic-planner/releases?per_page=30");
     if (!r.ok) return;
     const app = (await r.json()).find(x => !x.draft && !x.prerelease && x.tag_name.startsWith("app-v"));
-    const url = app && (app.assets.find(a => a.name === "ASIAIR-Mosaic-Planner.zip") || {}).browser_download_url;
+    const url = app && (app.assets.find(a => (a.name === "Astro-Mosaic-Planner.zip" || a.name === "ASIAIR-Mosaic-Planner.zip")) || {}).browser_download_url;
     if (url) document.querySelectorAll('[data-asset="mac"]').forEach(a => a.href = url);
     if (app) document.getElementById("ver").textContent = "Newest Mac app: " + app.tag_name.slice(5) + ".";
   } catch (e) { /* keep the link in the page */ }

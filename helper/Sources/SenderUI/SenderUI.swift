@@ -1,4 +1,4 @@
-// The Send window shared by ASIAIR Plan Sender and the ASIAIR Mosaic Planner
+// The Send window shared by ASIAIR Plan Sender and the Astro Mosaic Planner
 // app: the plans to send, permission and ASIAIR-app checks, Send, and a log.
 
 import AppKit
@@ -124,7 +124,7 @@ final class Model: ObservableObject {
     }
 }
 
-/// This app's name, for messages ("ASIAIR Plan Sender" or "ASIAIR Mosaic Planner").
+/// This app's name, for messages ("ASIAIR Plan Sender" or "Astro Mosaic Planner").
 let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "This app"
 
 extension Color {
@@ -159,7 +159,7 @@ struct ContentView: View {
             }
             Text(onClose != nil
                  ? "Enters these plans into the ASIAIR app for Mac, exposures included. Each target becomes its own ASIAIR plan; nothing is started."
-                 : "Enters plans from the ASIAIR Mosaic Planner into the ASIAIR app, exposures included. Each plan becomes its own ASIAIR plan; nothing is started.")
+                 : "Enters plans from the Astro Mosaic Planner into the ASIAIR app, exposures included. Each plan becomes its own ASIAIR plan; nothing is started.")
                 .font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 

@@ -1,1 +1,1 @@
-{"name":"asiair-mosaic-planner","private":true,"type":"module","scripts":{"test":"node --test tests/"}}
+{"name":"astro-mosaic-planner","private":true,"type":"module","scripts":{"test":"node --test tests/"}}

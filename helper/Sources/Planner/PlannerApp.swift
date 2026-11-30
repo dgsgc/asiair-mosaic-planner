@@ -1,4 +1,4 @@
-// ASIAIR Mosaic Planner for Mac: the planner web page, bundled inside the app,
+// Astro Mosaic Planner for Mac: the planner web page, bundled inside the app,
 // with the Plan Sender built in. The page is the same code as the online
 // planner; inside the app it asks the app (window.webkit.messageHandlers.host)
 // to save files, copy text, send plans to the ASIAIR app and post plans to a
@@ -16,7 +16,7 @@ struct PlannerApp: App {
     @StateObject private var model = Model.shared
 
     var body: some Scene {
-        Window("ASIAIR Mosaic Planner", id: "planner") {
+        Window("Astro Mosaic Planner", id: "planner") {
             PlannerView()
                 .frame(minWidth: 900, minHeight: 600)
         }
@@ -263,7 +263,7 @@ struct WebView: NSViewRepresentable {
 
 // MARK: - Self-check (development aid)
 
-/// `ASIAIR Mosaic Planner --check [picture.png]`: loads the planner, waits,
+/// `Astro Mosaic Planner --check [picture.png]`: loads the planner, waits,
 /// prints what works (sky view, storage, data files, app bridge) as JSON,
 /// saves a picture of the page and quits. Changes nothing.
 enum SelfCheck {
