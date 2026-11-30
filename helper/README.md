@@ -16,7 +16,7 @@ Unofficial. Not made or supported by ZWO.
 
 ## Install
 
-1. Download `ASIAIR-Plan-Sender.zip` from [its release](https://github.com/dgsgc/asiair-mosaic-planner/releases/tag/sender-v0.1.1), unzip it, and move **ASIAIR Plan Sender** to Applications.
+1. Download `ASIAIR-Plan-Sender.zip` from [its release](https://github.com/dgsgc/asiair-mosaic-planner/releases/tag/sender-v0.1.2), unzip it, and move **ASIAIR Plan Sender** to Applications.
 2. **First opening:** the app isn't signed with a paid Apple developer certificate, so macOS warns about it. Right-click (or Control-click) the app and choose **Open**, then **Open** again. On recent macOS versions you may instead need System Settings → Privacy & Security → **Open Anyway**. You only do this once.
 3. **Allow it to operate other apps:** the first time, Plan Sender shows a button to open the right settings page. In System Settings → Privacy & Security → **Accessibility**, turn on **ASIAIR Plan Sender**. Updates keep this permission. If Plan Sender ever asks while it is switched on there, the setting belongs to an older copy: remove it with **−**, add the app again with **+** and switch it on.
 
@@ -24,7 +24,7 @@ Prefer to build it yourself? See [Building](#building) below.
 
 ## Using it
 
-1. In the planner, set up your targets and exposure lines, then press **Send file: this target** or **Send file: all for <rig>**.
+1. In the planner, set up your targets and exposure lines, then open **Send**, tick the targets and press **Save send file**.
 2. Open the ASIAIR app and connect it to the ASIAIR the plans are for (check you picked the right rig in the planner).
 3. Open the send file in Plan Sender: double-click it, drop it on the window, or use **Open…**. Untick any plans you don't want.
 4. Press **Send to ASIAIR**. Plan Sender brings the ASIAIR app to the front and works through each plan, about a minute per plan.
