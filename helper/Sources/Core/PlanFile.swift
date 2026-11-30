@@ -8,10 +8,18 @@ public struct Exposure: Codable, Equatable, Sendable {
     public var gain: Int?        // nil = the app's "Default Gain"
     public var count: Int
     public var bin: Int          // 1...4
+    /// The planner's filter for a mono rig (L, R, G, B, Ha, SII, OIII), or nil.
+    /// The Sender doesn't set filters in the ASIAIR app yet: see `Plan.filters`.
+    public var filter: String?
+
+    public var filterName: String? {
+        guard let f = filter?.trimmingCharacters(in: .whitespaces), !f.isEmpty, type != "Dark", type != "Bias" else { return nil }
+        return f
+    }
 
     public var summary: String {
         let g = gain.map { "gain \($0)" } ?? "default gain"
-        return "\(type) \(Self.fmt(exposure)) s × \(count), \(g), bin \(bin)"
+        return "\(type)\(filterName.map { " \($0)" } ?? "") \(Self.fmt(exposure)) s × \(count), \(g), bin \(bin)"
     }
     static func fmt(_ x: Double) -> String {
         x == x.rounded() ? String(Int(x)) : String(x)
@@ -29,6 +37,14 @@ public struct Plan: Codable, Equatable, Sendable {
     public var importText: String
     public var targets: [PlanTarget]
     public var exposures: [Exposure]
+
+    /// Filters the plan's lines ask for, in order. The Sender can't set them
+    /// in the ASIAIR app yet, so they must be set there by hand.
+    public var filters: [String] {
+        var out: [String] = []
+        for e in exposures { if let f = e.filterName, !out.contains(f) { out.append(f) } }
+        return out
+    }
 
     public var seconds: Double { exposures.reduce(0) { $0 + $1.exposure * Double($1.count) } * Double(targets.count) }
 

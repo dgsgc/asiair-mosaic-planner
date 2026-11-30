@@ -139,6 +139,13 @@ struct ContentView: View {
     /// and the plans come from the planner rather than a file.
     var onClose: (() -> Void)? = nil
 
+    /// Filters asked for by the ticked plans.
+    var chosenFilters: [String] {
+        var out: [String] = []
+        for p in model.plans where model.chosen.contains(p.name) { for f in p.filters where !out.contains(f) { out.append(f) } }
+        return out
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             if let onClose {
@@ -168,6 +175,11 @@ struct ContentView: View {
             }
 
             fileArea
+
+            if !chosenFilters.isEmpty {
+                Banner(symbol: "camera.filters", tint: .orange,
+                       text: "These plans have filters (\(chosenFilters.joined(separator: ", "))), but the Sender can't set filters in the ASIAIR app yet. The lines arrive without one, so set the filter on each line in the ASIAIR app before you start the plan.") { EmptyView() }
+            }
 
             if !model.plans.isEmpty {
                 List {

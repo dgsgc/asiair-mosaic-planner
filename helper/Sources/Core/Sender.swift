@@ -560,6 +560,9 @@ public final class Sender {
         }
         for plan in plans {
             try checkStop()
+            if !plan.filters.isEmpty {
+                log("  note: filters (\(plan.filters.joined(separator: ", "))) aren't set by the Sender yet; set them in the ASIAIR app")
+            }
             air.activate()
             try createPlan(plan.name)
             try importTargets(plan.importText, first: plan.targets[0].name, count: plan.targets.count)
