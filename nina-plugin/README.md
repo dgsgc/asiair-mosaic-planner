@@ -39,16 +39,24 @@ after the filter, with Target Scheduler's defaults.
 - N.I.N.A. 3.2 or later on Windows, with the Target Scheduler plugin (5.9 tested).
 - The planner, online or the Mac app, on a device on the same network as the N.I.N.A. PC (or on Tailscale).
 
-## Install (by hand, for now)
+## Install
 
-1. Close N.I.N.A.
-2. Make the folder `%LOCALAPPDATA%\NINA\Plugins\3.0.0\Mosaic Planner Bridge` and put `MosaicPlannerBridge.dll`
-   in it.
-3. Start N.I.N.A. If Windows asks whether N.I.N.A. may use the network, allow private networks.
-4. In the planner, set the rig's controller to **N.I.N.A. Target Scheduler** and its **N.I.N.A. PC** to the PC's
+It isn't in N.I.N.A.'s plugin list yet, so it's installed by hand:
+
+1. Download `MosaicPlannerBridge-<version>.zip` from the
+   [releases](https://github.com/dgsgc/asiair-mosaic-planner/releases?q=nina-v&expanded=true) (tags starting `nina-v`).
+2. Right-click the zip → **Properties**, tick **Unblock** if it's there, and press OK. (Windows marks downloads,
+   and a marked plugin may not load.)
+3. Close N.I.N.A.
+4. Open `%LOCALAPPDATA%\NINA\Plugins\3.0.0\` (paste it into File Explorer's address bar) and extract the zip there.
+   You should end up with `…\Plugins\3.0.0\Mosaic Planner Bridge\MosaicPlannerBridge.dll`.
+5. Start N.I.N.A. If Windows asks whether N.I.N.A. may use the network, allow private networks. It shows under
+   Plugins → Installed as Mosaic Planner Bridge, and `http://localhost:1891/` on that PC says it's running.
+6. In the planner, set the rig's controller to **N.I.N.A. Target Scheduler** and its **N.I.N.A. PC** to the PC's
    address (for example `192.168.1.20`, or its Tailscale address).
 
-To remove it, close N.I.N.A. and delete that folder.
+To update, close N.I.N.A. and extract the new zip over the old one. To remove it, close N.I.N.A. and delete the
+`Mosaic Planner Bridge` folder.
 
 ## For developers
 
