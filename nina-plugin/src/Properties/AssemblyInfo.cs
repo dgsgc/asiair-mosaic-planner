@@ -6,10 +6,10 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyDescription("Lets the Astro Mosaic Planner add targets and mosaics to Target Scheduler over your network.")]
 [assembly: AssemblyCompany("dgsgc")]
 [assembly: AssemblyProduct("Mosaic Planner Bridge")]
-[assembly: AssemblyCopyright("MIT licence")]
+[assembly: AssemblyCopyright("Copyright (c) 2026 The Astro Mosaic Planner contributors. MIT licence.")]
 [assembly: ComVisible(false)]
-[assembly: AssemblyVersion("0.2.1.0")]
-[assembly: AssemblyFileVersion("0.2.1.0")]
+[assembly: AssemblyVersion("0.2.2.0")]
+[assembly: AssemblyFileVersion("0.2.2.0")]
 
 [assembly: AssemblyMetadata("MinimumApplicationVersion", "3.2.0.9001")]
 [assembly: AssemblyMetadata("License", "MIT")]

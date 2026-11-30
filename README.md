@@ -123,3 +123,7 @@ runs the geometry and search tests (Node 20 or later, no packages needed). One t
 ## Not affiliated
 
 This is an unofficial tool. It isn't made or supported by ZWO. ASIAIR is a ZWO trademark.
+
+## Licence
+
+MIT: see [LICENSE](LICENSE). The planner and the N.I.N.A. plugin are both under it. Data and services from others keep their own licences (listed under Development above).
