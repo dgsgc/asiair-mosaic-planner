@@ -268,7 +268,7 @@ test('send file carries each line’s filter, but not on darks and bias', () => 
 
 test('Mosaic Planner Bridge request and address', async () => {
   const { bridgeRequest, bridgeUrl } = await import('../src/mosaic.js');
-  assert.equal(bridgeUrl('192.168.1.131'), 'http://192.168.1.131:1891');
+  assert.equal(bridgeUrl('192.168.1.20'), 'http://192.168.1.20:1891');
   assert.equal(bridgeUrl('http://astro.local:2000/'), 'http://astro.local:2000');
   assert.equal(bridgeUrl(''), '');
   const target = { name: 'M31', centre: { ra: 10.68, dec: 41.27 }, pa: 30, cols: 2, rows: 1, overlap: 0.15, order: 'rows', fov: { width: 1, height: 1 } };

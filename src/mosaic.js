@@ -500,7 +500,7 @@ export function fitMosaic({ major, minor = major, objectPa = null, fov, overlap 
   return best;
 }
 
-/** Bridge address from a rig's N.I.N.A. PC setting: "192.168.1.131" → "http://192.168.1.131:1891". */
+/** Bridge address from a rig's N.I.N.A. PC setting: "192.168.1.20" → "http://192.168.1.20:1891". */
 export function bridgeUrl(address) {
   let a = String(address || '').trim().replace(/\/+$/, '');
   if (!a) return '';
