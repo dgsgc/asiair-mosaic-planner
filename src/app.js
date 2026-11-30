@@ -1592,12 +1592,16 @@ function renderSend() {
   // Buttons say what they'll send; with nothing ticked they're greyed out.
   const what = sel.length === 1 ? sel[0].name : `${sel.length} targets`;
   const say = (base, sep = ': ') => (sel.length ? `${base}${sep}${what}` : base);
-  $('#send-go').textContent = say(inApp ? 'Send to ASIAIR' : 'Save send file');
+  $('#send-go').textContent = say('Send to ASIAIR');
+  // Sending whole plans needs the ASIAIR app for Mac (and, in a browser, the Plan Sender).
+  $('#asiair-mac').hidden = !inApp && !onMac;
+  $('#asiair-mac-note').hidden = inApp || onMac;
+  if (!$('#asiair-hand').dataset.set) { $('#asiair-hand').open = !inApp && !onMac; $('#asiair-hand').dataset.set = '1'; }
   $('#copy-go').textContent = say('Copy', ' ');
   $('#sa-send').textContent = say('Send', ' ');
   $('#sa-file').textContent = say('Save send file');
   $('#ts-file').textContent = say('Save file');
-  for (const id of ['send-go', 'copy-go', 'download-text', 'sa-send', 'sa-file', 'ts-file']) $(`#${id}`).disabled = !sel.length;
+  for (const id of ['send-go', 'sender-file', 'copy-go', 'download-text', 'sa-send', 'sa-file', 'ts-file']) $(`#${id}`).disabled = !sel.length;
   $('#csv-text').value = sel.length ? textForTargets(sel) : '';
   $('#later-row').hidden = !canSendLater(rig);
   $('#later-hint').hidden = !!$('#later-status').textContent;
@@ -1840,9 +1844,11 @@ async function sendToTs() {
 // to send (a sendLater time on each target) until the rig is online. Send now
 // sends the targets as they are then. A list is kept only where there's a real
 // send: N.I.N.A. rigs (the Mac app, or the plugin's Add page from a browser),
-// and ASIAIR rigs in the Mac app. A send that's confirmed clears them.
-const canSendLater = (rig) => !!rig && (isNina(rig) || (inApp && !isSa(rig)));
+// and ASIAIR rigs on a Mac (the app, or the Plan Sender through its link from a
+// browser). A confirmed send clears them; handing plans to the Plan Sender counts.
+const canSendLater = (rig) => !!rig && (isNina(rig) || isSa(rig) || inApp || onMac);
 const addPageSends = new Map(); // Add page link id → {origin, ids}
+const controllerSends = new Map(); // Star Adventurer controller page link id → {origin, ids}
 let asiairHandoff = null; // targets last handed to the Mac app's Send panel
 
 function waitingGroups() {
@@ -1880,7 +1886,8 @@ function laterRows() {
     drop.addEventListener('click', () => clearLater(targets.map((t) => t.id)));
     const how = isNina(rig)
       ? (inApp ? 'Sends straight to Target Scheduler.' : 'Opens a new tab to confirm, then adds them.')
-      : 'Opens the Send panel; press Send to ASIAIR there with the ASIAIR app connected.';
+      : isSa(rig) ? (inApp ? 'Sends straight to the controller.' : 'Opens the controller’s page in a new tab; press Save plan there.')
+      : (inApp ? 'Opens the Send panel; press Send to ASIAIR there with the ASIAIR app connected.' : 'Opens the ASIAIR Plan Sender; press Send to ASIAIR there with the ASIAIR app connected.');
     return el('div', { class: 'later-rig' },
       el('div', { class: 'who' }, el('strong', {}, rig.name), el('span', {}, targets.map((t) => t.name).join(', '))),
       send, drop, el('p', { class: 'note' }, how));
@@ -1917,6 +1924,8 @@ async function sendNow(rigId) {
     if (!inApp) { openAddPage(); return; } // straight away, while the click still counts
     await checkBridge(rig); // says why, if the rig isn't online yet
     if (bridgeState.ok) await sendToTs();
+  } else if (isSa(rig)) {
+    $('#sa-send').click(); // while the click still counts, for the new tab
   } else {
     $('#send-go').click();
   }
@@ -1939,6 +1948,15 @@ function setupLater() {
     const sent = addPageSends.get(d.id);
     if (!sent || e.origin !== sent.origin) return;
     addPageSends.delete(d.id);
+    clearLater(sent.ids);
+  });
+  // The Star Adventurer controller's page says when it has saved a link's plan.
+  window.addEventListener('message', (e) => {
+    const d = e.data;
+    if (!d || d.app !== 'star-tracker-controller' || d.saved !== true || typeof d.id !== 'string') return;
+    const sent = controllerSends.get(d.id);
+    if (!sent || e.origin !== sent.origin) return;
+    controllerSends.delete(d.id);
     clearLater(sent.ids);
   });
   // The Mac app calls this when its Send panel has sent plans to the ASIAIR.
@@ -2069,6 +2087,21 @@ function setupCsv() {
       + (isSa(rig) ? '. Load it on the controller’s page.' : ' for the Plan Sender.')
       + (empty.length ? ` No exposures yet for: ${empty.join(', ')}.` : '');
   };
+  // In a browser on a Mac: open the ASIAIR Plan Sender through its asiairplan:// link,
+  // with the send file after the # (no file is saved; nothing goes over the network).
+  const asiairStatus = $('#asiair-status');
+  const openInSender = (targets) => {
+    const file = buildSendFile(targets);
+    const empty = file.plans.filter((p) => !p.exposures.length).map((p) => p.name);
+    const link = `asiairplan://send#p=${base64url(JSON.stringify(file))}`;
+    window.location.href = link;
+    asiairStatus.replaceChildren(
+      `Opening ${file.plans.length === 1 ? 'the plan' : `${file.plans.length} plans`} in the ASIAIR Plan Sender. Press Send to ASIAIR there, with the ASIAIR app connected.`
+        + (empty.length ? ` No exposures yet for: ${empty.join(', ')}.` : '')
+        + ' Nothing opened? Install the Plan Sender (link above), then ',
+      el('a', { href: link, id: 'sender-again' }, 'open it again'), ', or use Save as a file.');
+    clearLater(targets.map((t) => t.id));
+  };
   // In the Mac app: open its Send panel with the plans, no file.
   const sendToAsiair = async (targets) => {
     const file = buildSendFile(targets);
@@ -2133,9 +2166,25 @@ function setupCsv() {
       clearTimeout(timer);
     }
   };
+  // In a browser: open the controller's own page with the plan after the # (a page
+  // served over https can't send to the controller's plain http address itself).
+  const openControllerPage = (targets) => {
+    const rig = rigById(targets[0].rigId);
+    const planUrl = rigPlanUrl(rig?.address);
+    const file = buildSendFile(targets);
+    const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    let origin = '';
+    try { origin = new URL(planUrl).origin; } catch { /* checked by the browser below */ }
+    controllerSends.set(id, { origin, ids: targets.map((t) => t.id) });
+    const tab = window.open(`${planUrl}/add#p=${base64url(JSON.stringify(file))}&id=${id}`, '_blank');
+    saStatus.textContent = tab
+      ? 'Opened the controller’s page in a new tab. Check the plan there and press Save plan. If it doesn’t load, is the controller on, and is this device on the same WiFi? Check the address in the rig’s settings.'
+      : 'The browser blocked the new tab. Allow pop-ups for this page, then press Send again.';
+  };
   $('#sa-send').addEventListener('click', () => {
     const sel = sendTargets();
-    if (sel.length) sendToRig(sel);
+    if (!sel.length) return;
+    if (inApp) sendToRig(sel); else openControllerPage(sel);
   });
   $('#sa-file').addEventListener('click', () => {
     const sel = sendTargets();
@@ -2143,8 +2192,12 @@ function setupCsv() {
   });
   $('#send-go').addEventListener('click', () => {
     const sel = sendTargets();
-    if (inApp && sel.length) asiairHandoff = { ids: sel.map((t) => t.id) };
-    if (sel.length) (inApp ? sendToAsiair : sendFile)(sel);
+    if (!sel.length) return;
+    if (inApp) { asiairHandoff = { ids: sel.map((t) => t.id) }; sendToAsiair(sel); } else openInSender(sel);
+  });
+  $('#sender-file').addEventListener('click', () => {
+    const sel = sendTargets();
+    if (sel.length) sendFile(sel, asiairStatus);
   });
   $('#download-text').addEventListener('click', () => {
     const sel = sendTargets();
@@ -2159,12 +2212,17 @@ function setupCsv() {
 const host = window.webkit?.messageHandlers?.host;
 const inApp = !!host?.postMessage;
 const ask = (msg) => host.postMessage(msg);
+// A Mac (not an iPad, which can also say "Mac"): the ASIAIR Plan Sender can run here.
+const onMac = (() => {
+  try { return /Mac/.test(navigator.platform || navigator.userAgent) && !(navigator.maxTouchPoints > 1); } catch { return false; }
+})();
 
 /** Swap in the app's own wording, and hide what only applies to the web page. */
 function setupAppWording() {
   if (!inApp) return;
   document.documentElement.classList.add('in-app');
   for (const n of document.querySelectorAll('[data-app]')) n.textContent = n.dataset.app;
+  for (const n of document.querySelectorAll('.app-only')) n.hidden = false;
 }
 
 /**
@@ -2563,11 +2621,54 @@ function setupNight() {
   $('#night-mode').addEventListener('click', () => setNight(!document.documentElement.classList.contains('night')));
 }
 
+// ---- keeping rigs and targets safe ---------------------------------------
+// A browser keeps them for this address only, and Safari deletes a site's data
+// after 7 days without a visit unless the site is allowed to keep it. So: ask the
+// browser to keep it (once there's something worth keeping), and show when it was
+// last saved to a file, with a button to save a copy.
+const BACKUP_KEY = 'asiair-mosaic-planner.backup';
+let persistAsked = false;
+function backupInfo() {
+  try { return JSON.parse(localStorage.getItem(BACKUP_KEY) || '{}') || {}; } catch { return {}; }
+}
+function noteBackup(k) {
+  try { localStorage.setItem(BACKUP_KEY, JSON.stringify({ ...backupInfo(), [k]: Date.now() })); } catch { /* fine */ }
+}
+function keepSafe() {
+  if (inApp) return;
+  if (state.targets.length) noteBackup('changedAt');
+  if (!persistAsked && state.targets.length && navigator.storage?.persist) {
+    persistAsked = true;
+    navigator.storage.persisted().then((p) => p || navigator.storage.persist()).catch(() => {});
+  }
+  renderBackup();
+}
+function ago(ms) {
+  const d = Math.floor(ms / 86400000);
+  return d < 1 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`;
+}
+function renderBackup() {
+  const line = $('#backup-line');
+  if (!line || inApp) return;
+  const { savedAt, changedAt } = backupInfo();
+  line.hidden = !state.targets.length;
+  const stale = !savedAt || (changedAt && changedAt > savedAt);
+  $('#backup-text').textContent = savedAt
+    ? `Last saved to a file ${ago(Date.now() - savedAt)}${stale ? '; changed since.' : '.'}`
+    : 'Not saved to a file yet. Keep a copy, in case the browser clears its data.';
+  $('#backup-save').hidden = !stale;
+}
+
 // ---- plan files ----------------------------------------------------------
+function exportPlan() {
+  download(`mosaic-plan-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ ...state, app: 'asiair-mosaic-planner' }, null, 2), 'application/json');
+  noteBackup('savedAt');
+  renderBackup();
+}
 function setupPlanFiles() {
-  $('#export-plan').addEventListener('click', () => {
-    download(`mosaic-plan-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ ...state, app: 'asiair-mosaic-planner' }, null, 2), 'application/json');
-  });
+  $('#export-plan').addEventListener('click', exportPlan);
+  $('#backup-save')?.addEventListener('click', exportPlan);
+  renderBackup();
   $('#import-plan').addEventListener('change', async (e) => {
     const file = e.target.files[0];
     e.target.value = '';
@@ -2616,6 +2717,7 @@ function setupPlanFiles() {
 // ---- wiring --------------------------------------------------------------
 function changed() {
   save();
+  keepSafe();
   if ($('#view-card')) showFold('view');
   renderRigs();
   renderTargets();

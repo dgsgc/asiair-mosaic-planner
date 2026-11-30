@@ -14,7 +14,7 @@ plans, by filter. No retyping coordinates, no Framing Assistant, no bulk-import 
 
 - **N.I.N.A. 3.2 or later** on Windows, with the **Target Scheduler** plugin (tested with Target Scheduler 5.9;
   5.10 and 5.11 use the same database).
-- **The planner** in any browser (online, nothing to install) or the Mac app, on a computer, tablet or phone on the
+- **The planner** in any browser (online, nothing to install), on a computer, tablet or phone on the
   **same network** as the N.I.N.A. PC (or on Tailscale). It can be the N.I.N.A. PC itself.
 
 ## Install
@@ -42,13 +42,10 @@ It isn't in N.I.N.A.'s plugin list yet, so it's installed by hand. It takes a co
 3. **Plan a target** for that rig and add its exposure lines. On a mono camera, pick a filter for each line
    (L, R, G, B, Ha, SII or OIII). Your N.I.N.A. filters don't need the same names: the plugin matches them up
    (Ha to H, H-Alpha or Halpha, OIII to O or O3, L to Lum, and so on) and asks you to choose any it can't match.
-4. **Send it:** press **Send these targets to your rig** (under the target list), tick the targets and:
-   - **in a browser,** press **Send to N.I.N.A.** A new tab opens in your browser (on the device you're planning
-     on) with the plugin's Add page, showing what will be added.
-     Check the **Filters** (which of your N.I.N.A. filters each planner filter becomes), pick a project (or leave
-     "New project"), then press **Add**.
-   - **in the Mac app,** check the filters in the Send window, then press **Send to Target Scheduler**. It goes
-     straight in.
+4. **Send it:** press **Send these targets to your rig** (under the target list), tick the targets and press
+   **Send to N.I.N.A.** A new tab opens in your browser (on the device you're planning on) with the plugin's Add
+   page, showing what will be added. Check the **Filters** (which of your N.I.N.A. filters each planner filter
+   becomes), pick a project (or leave "New project"), then press **Add**.
 
    Your filter choices are remembered, so you only set them once.
 5. **Look in Target Scheduler:** the new project is there, with a target per panel and an exposure plan per
@@ -66,9 +63,8 @@ during the day; when you open the planner at dusk it reminds you, and **Send now
 - **All or nothing.** Each send is saved in one go, so a failed send leaves nothing half-added.
 - **It knows its limits.** If Target Scheduler's database is a version it hasn't been checked against, it refuses
   to write and says so.
-- **Only you can add.** Targets go in only when you press **Add** on the plugin's own page, or Send in the
-  planner's Mac app. Other web sites can't use it, and it only answers computers on your own network, Tailscale or
-  the PC itself (port 1891).
+- **Only you can add.** Targets go in only when you press **Add** on the plugin's own page. Other web sites can't
+  use it, and it only answers computers on your own network, Tailscale or the PC itself (port 1891).
 - **Keep it at home:** there's no password, so don't forward port 1891 to the internet.
 
 ## If something doesn't work
@@ -99,13 +95,12 @@ during the day; when you open the planner at dusk it reminds you, and **Send now
 
 ## How it works
 
-- **From a browser,** the online planner can't talk to a PC on your network directly (browsers block an https page
+- The online planner can't talk to a PC on your network directly (browsers block an https page
   from calling a local http address). So **Send to N.I.N.A.** opens the plugin's own page,
   `http://<N.I.N.A. PC>:1891/add`, in a new tab, with the plan in the link after `#` (that part never leaves your
   device). The page shows each target, its panels and exposures, and adds them when you press **Add**. Reloading
   it or pressing Add twice doesn't add the targets twice. Afterwards it tells the planner tab that opened it, so
   the planner can tick them off its Waiting to send list.
-- **From the Mac app,** the planner sends straight to the plugin.
 - **Filters:** each planner filter is matched to one of the profile's filters by name (Ha ↔ H, H-Alpha, Halpha;
   OIII ↔ O, O3; SII ↔ S, S2; L ↔ Lum, Luminance; R, G, B ↔ Red, Green, Blue), and you confirm or change it. The
   exposure plans then use your filter's existing Target Scheduler exposure template, or a new one named after your
@@ -119,7 +114,7 @@ during the day; when you open the planner at dusk it reminds you, and **Send now
 - `coretest/` runs the database code against a **copy** of a Target Scheduler database, on any OS:
   `dotnet run --project coretest -- <copy of schedulerdb.sqlite> <profile id>`.
 - `src/web/` is the Add page (built into the DLL).
-- **API** (JSON), for the Add page (same origin), the Mac app or a script. Requests with another site's `Origin`
+- **API** (JSON), for the Add page (same origin) or a script. Requests with another site's `Origin`
   or a cross-site `Sec-Fetch-Site` are refused, and so are host names that aren't local.
   - `GET|POST /mpb/v1/status`: profiles, the active profile's filters, Target Scheduler projects and exposure
     templates; POST `{"profileId": "…"}` for another profile.

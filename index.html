@@ -4,8 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Astro Mosaic Planner</title>
-  <meta name="description" content="Plan single targets and mosaics for ZWO ASIAIR rigs on real sky images, then paste the panels into the ASIAIR app.">
+  <meta name="description" content="Plan targets and mosaics on real sky images, then send them to your rig: the ASIAIR app, N.I.N.A.'s Target Scheduler or a Star Adventurer controller.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M6 24L14 9L26 20' fill='none' stroke='%23c9d1ff' stroke-width='1.6' stroke-opacity='.55'/%3E%3Ccircle cx='14' cy='9' r='6.2' fill='none' stroke='%234fb06d' stroke-width='2'/%3E%3Ccircle cx='6' cy='24' r='3.4' fill='%233bb3a1'/%3E%3Ccircle cx='14' cy='9' r='2.6' fill='%23c9d1ff'/%3E%3Ccircle cx='26' cy='20' r='3.4' fill='%235b8ff0'/%3E%3C/svg%3E">
+  <link rel="manifest" href="src/app.webmanifest">
+  <link rel="apple-touch-icon" href="src/icon-180.png">
+  <meta name="theme-color" content="#0f1216">
   <link rel="stylesheet" href="src/style.css">
 </head>
 <body>
@@ -17,6 +20,7 @@
           <button id="night-mode" class="ghost small night-toggle" type="button" aria-pressed="false" title="Turn the whole page red, to keep your eyes dark-adapted at the scope"><svg class="btn-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 9.6A5.5 5.5 0 0 1 6.4 3 5.5 5.5 0 1 0 13 9.6Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Night</button>
         </div>
         <p class="intro">Frame targets and mosaics on real sky images, then send them to your rig.</p>
+        <p class="retire-note app-only" role="note" hidden>This Mac app won’t be updated any more: the planner now runs in your browser at <a href="https://dgsgc.github.io/astro-mosaic-planner/app/" target="_blank" rel="noopener">dgsgc.github.io/astro-mosaic-planner/app</a>, and sends to the ASIAIR through the free ASIAIR Plan Sender. To move your rigs and targets, press <b>Save rigs &amp; targets</b> here, then <b>Open saved file</b> in the browser planner.</p>
         <div class="plan-files">
           <button id="export-plan" class="ghost small" title="Save all your rigs and every target (mosaics, angles and exposures) to one file, to keep a copy or move them to another computer"><svg class="btn-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Save rigs &amp; targets</button>
           <label class="button ghost small" title="Open a file saved with Save rigs &amp; targets. It replaces the rigs and targets here (you're asked first)"><svg class="btn-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 11V3M4.5 6.5 8 3l3.5 3.5M3 13h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Open saved file<input id="import-plan" type="file" accept=".json,application/json" hidden></label>
@@ -114,6 +118,7 @@
         </section>
       </section>
 
+      <p class="hint foot backup web-only" id="backup-line" hidden><span id="backup-text"></span> <button type="button" id="backup-save" class="ghost small" hidden>Save a copy</button></p>
       <p class="hint foot"><span data-app="Your rigs and targets stay in this app.">Your rigs and targets stay in this browser.</span> Sky images come from CDS HiPS surveys via Aladin Lite<span class="nsns-credit" hidden>; narrowband sky from the Northern Sky Narrowband Survey by Stefan Ziegenbalg (CC BY-NC-SA 4.0)</span>. Unofficial; not made by ZWO.</p>
     </aside>
 
@@ -216,24 +221,22 @@
         <div id="send-sa" class="send-ways" hidden>
           <div class="way">
             <h3>Straight to the Star Adventurer controller</h3>
-            <p class="hint">Sends the panels and the first Light line over your WiFi. It only stores the plan: nothing moves or shoots until you start it on the controller’s page. <span class="web-only">Works when the planner is opened from your computer (http://localhost) on the controller’s network.</span></p>
+            <p class="hint">Sends the panels and the first Light line to the controller. It only stores the plan: nothing moves or shoots until you start it on the controller’s page. <span class="web-only">Send opens the controller’s page in a new tab; press Save plan there.</span></p>
             <div class="row">
               <button id="sa-send">Send</button>
             </div>
           </div>
-          <div class="way">
-            <h3>With a send file</h3>
+          <details class="more">
+            <summary>Or save it as a file</summary>
             <p class="hint">Save a file and load it on the controller’s page.</p>
-            <div class="row">
-              <button id="sa-file" class="ghost">Save send file</button>
-            </div>
-          </div>
+            <div class="row"><button id="sa-file" class="ghost small">Save send file</button></div>
+          </details>
           <p id="sa-status" class="hint" role="status"></p>
         </div>
         <div id="send-nina" class="send-ways" hidden>
           <div class="way">
             <h3>Straight into Target Scheduler</h3>
-            <p class="hint">Adds the ticked targets to Target Scheduler on the N.I.N.A. PC, through the free <a href="https://github.com/dgsgc/astro-mosaic-planner/tree/main/nina-plugin" target="_blank" rel="noopener">Mosaic Planner Bridge</a> plugin. Each target becomes a project (a mosaic project for a mosaic), with its exposures by filter. It only adds: nothing already in Target Scheduler changes, and its database is backed up first. <span class="web-only">N.I.N.A. needs to be running. Send opens a new tab here in your browser, with a page from the plugin listing what will be added; check it and press Add.</span></p>
+            <p class="hint">Adds the ticked targets to Target Scheduler, with their exposures by filter, through the free <a href="https://github.com/dgsgc/astro-mosaic-planner/tree/main/nina-plugin" target="_blank" rel="noopener">Mosaic Planner Bridge</a> plugin on the N.I.N.A. PC. N.I.N.A. needs to be running. <span class="web-only">Send opens a new tab here in your browser, with a page from the plugin listing what will be added; check it and press Add.</span></p>
             <p id="ts-conn" class="hint" role="status"></p>
             <label class="send-pick" id="ts-into-row" hidden>Into <select id="ts-into" aria-label="Target Scheduler project"></select></label>
             <div id="ts-filters" class="ts-filters" hidden></div>
@@ -243,51 +246,43 @@
             </div>
             <p id="ts-send-status" class="hint" role="status"></p>
           </div>
-          <div class="way">
-            <h3>Or with a file</h3>
-            <p class="hint">Save a file for Target Scheduler’s bulk import. Each panel becomes a target, named like “NGC 7000 Panel 1”, with its position and angle. Copy it to the N.I.N.A. PC if that’s another computer.</p>
-            <div class="row">
-              <button id="ts-file">Save file</button>
-            </div>
-            <p id="ts-status" class="hint" role="status"></p>
-          </div>
-          <div class="mores">
           <details class="more howto">
-            <summary>How to import it into Target Scheduler</summary>
+            <summary>No plugin? Save a file for Target Scheduler’s bulk import</summary>
+            <p class="hint">Each panel becomes a target, named like “NGC 7000 Panel 1”, with its position and angle.</p>
+            <div class="row"><button id="ts-file" class="ghost small">Save file</button></div>
+            <p id="ts-status" class="hint" role="status"></p>
             <ol>
-              <li>In N.I.N.A., open Target Scheduler’s navigator (Plugins → Target Scheduler) and select the profile for this rig.</li>
+              <li>In N.I.N.A., open Target Scheduler (Plugins → Target Scheduler) and select the profile for this rig.</li>
               <li>Choose bulk import and pick the file. If it holds several targets, Type can pick out one of them.</li>
-              <li>Choose a project (or make a new one), and a template target whose exposure plans are copied to every panel. Then import.</li>
-              <li>For a mosaic, turn on the project’s Mosaic setting, so Target Scheduler finishes panels in turn.</li>
+              <li>Choose a project (or a new one), and a template target whose exposure plans are copied to every panel. Then import.</li>
+              <li>For a mosaic, turn on the project’s Mosaic setting.</li>
             </ol>
-            <p>The file can’t carry exposures: Target Scheduler takes them from its own exposure templates, by filter. The exposure lines here are a reminder of what to set up. Angles are position angles, as N.I.N.A. shows them after a plate solve. Coordinates are J2000.</p>
           </details>
-          </div>
         </div>
         <div id="send-asiair" class="send-ways">
           <p id="asiair-filters" class="hint warn" role="status" hidden></p>
-          <div class="way">
-            <h3 data-app="Straight to the ASIAIR app">With the ASIAIR Plan Sender app</h3>
-            <p class="hint" data-app="Opens the Send panel with the plans. Check them, then press Send to ASIAIR there with the ASIAIR app open and connected. Each target becomes its own ASIAIR plan, exposures included.">Save a send file, then open it in the <a href="https://github.com/dgsgc/astro-mosaic-planner/releases/tag/sender-v0.1.2" target="_blank" rel="noopener">Plan Sender</a> with the ASIAIR app open. Each target becomes its own ASIAIR plan, exposures included. Or <a href="https://github.com/dgsgc/astro-mosaic-planner/releases/latest" target="_blank" rel="noopener">get the Mac app</a>, which sends straight from the planner (free, Mac with Apple silicon).</p>
+          <div class="way" id="asiair-mac">
+            <h3>Straight to the ASIAIR app</h3>
+            <p class="hint" data-app="Opens the Send panel with the plans. Check them, then press Send to ASIAIR there with the ASIAIR app open and connected. Each target becomes its own ASIAIR plan, exposures included.">Opens the free <a href="https://github.com/dgsgc/astro-mosaic-planner/releases/tag/sender-v0.1.3" target="_blank" rel="noopener">ASIAIR Plan Sender</a> app on this Mac with the plans. Press <b>Send to ASIAIR</b> there, with the ASIAIR app for Mac open and connected: each target becomes its own ASIAIR plan, exposures included.</p>
             <div class="row">
-              <button id="send-go">Save send file</button>
+              <button id="send-go">Send to ASIAIR</button>
+              <button id="sender-file" class="ghost small web-only" type="button" title="Save a send file to open in the Plan Sender yourself">Save as a file</button>
             </div>
+            <p id="asiair-status" class="hint" role="status"></p>
           </div>
-          <div class="way">
-            <h3>By hand in the ASIAIR app</h3>
-            <p class="hint">Copy the panels, then paste them with Import in the ASIAIR app’s plan.</p>
+          <details class="more" id="asiair-hand">
+            <summary>Paste into the ASIAIR app by hand</summary>
+            <p class="hint">Copy the panels, then paste them with Import in the ASIAIR app’s plan and add the exposures there. <span id="asiair-mac-note" hidden>Sending whole plans, exposures included, needs a Mac with the ASIAIR app.</span></p>
             <div class="row">
               <button id="copy-go" class="ghost small">Copy</button>
               <button id="download-text" class="ghost small" title="Download as a text file">Download</button>
             </div>
             <p id="copy-status" class="hint" role="status"></p>
-          </div>
-          <div class="mores">
-          <details id="csv-box" class="more">
+            <details id="csv-box" class="more">
             <summary>Show the plan details</summary>
             <textarea id="csv-text" readonly rows="6" spellcheck="false" aria-label="Plan text for the ASIAIR app"></textarea>
           </details>
-          <details class="more howto">
+            <details class="more howto">
             <summary>How to load it into the ASIAIR app</summary>
             <ol>
               <li>In the ASIAIR app, open Plan and make or open the plan you want. Pasting adds targets to the open plan.</li>
@@ -297,7 +292,7 @@
             </ol>
             <p>The text is in the ASIAIR app’s own format (the one its Share button writes), J2000.</p>
           </details>
-          </div>
+          </details>
         </div>
       </div>
     </div>

@@ -4,13 +4,9 @@
 included.** It works with the ZWO ASIAIR, N.I.N.A.'s Target Scheduler and a Star Adventurer controller, and you
 can plan every rig side by side.
 
-- **[Open the planner](https://dgsgc.github.io/astro-mosaic-planner/app/)** in any modern browser (Mac, Windows,
-  Linux, iPad). Nothing to install.
-- **[Download the Mac app](https://github.com/dgsgc/astro-mosaic-planner/releases/latest)** (Apple silicon): the
-  same planner, and it can type plans straight into the ASIAIR app for Mac.
-- **[Project page](https://dgsgc.github.io/astro-mosaic-planner/)**, with a quick start.
-
-Free and open source (MIT). No account or cloud needed: your rigs and targets stay on your own device.
+**[Open the planner](https://dgsgc.github.io/astro-mosaic-planner/app/)** in any modern browser (Mac, Windows,
+Linux, iPad). Free and open source (MIT). No account or cloud needed: your rigs and targets stay on your own device.
+([Project page](https://dgsgc.github.io/astro-mosaic-planner/))
 
 ![A 2×2 mosaic of the North America and Pelican nebulae planned on DSS colour images, with NGC, IC and Sharpless labels](docs/screenshots/plan-a-mosaic.jpg)
 
@@ -37,67 +33,63 @@ exposures need.
 
 ![A target's settings: exposure lines with filters, and when it's up tonight](docs/screenshots/target-settings.jpg)
 
-**5. Send it.** Press **Send these targets to your rig** (under the target list) or **Send…** in a target's panel.
-Tick the targets and send them the way your rig takes them: see [Sending to your rig](#sending-to-your-rig).
+**5. Send it.** Press **Send these targets to your rig** (under the target list) or **Send…** in a target's panel,
+tick the targets and send them: see [Sending to your rig](#sending-to-your-rig). For an ASIAIR, the free Plan Sender
+opens with the plans; press **Send to ASIAIR** there.
 
-<img src="docs/screenshots/send-panel.png" alt="The Send to ASIAIR panel with one plan of four targets" width="460">
+<img src="docs/screenshots/send-panel.png" alt="The ASIAIR Plan Sender with one plan of four targets" width="460">
 
 The screenshots use example rigs and targets.
 
 ## Sending to your rig
 
-| Your rig | In the Mac app | In a browser |
+| Your rig | What you need | Press |
 |---|---|---|
-| **ASIAIR** | **Send to ASIAIR**: plans go into the ASIAIR app for Mac, exposures included | **Save send file** for the [Plan Sender](helper/README.md) (Mac), or **Copy** the panels and paste them into the ASIAIR app |
-| **N.I.N.A. Target Scheduler** | **Send to Target Scheduler**: straight in | **Send to N.I.N.A.**: goes straight in; a new tab opens in your browser to confirm, press **Add** there |
-| **Star Adventurer controller** | **Send**: straight to the controller over Wi-Fi | **Save send file** and load it on the controller's page |
+| **ASIAIR** | A Mac with the ASIAIR app, and the free [ASIAIR Plan Sender](https://github.com/dgsgc/astro-mosaic-planner/releases/tag/sender-v0.1.3) | **Send to ASIAIR**: the Plan Sender opens with your plans; press **Send to ASIAIR** there |
+| **N.I.N.A. Target Scheduler** | The free [Mosaic Planner Bridge](nina-plugin/) plugin on the N.I.N.A. PC | **Send to N.I.N.A.**: a new tab opens in your browser to confirm; press **Add** |
+| **Star Adventurer controller** | Nothing extra | **Send**: a new tab opens on the controller's page to confirm; press **Save plan** |
+
+Your device needs to be on the same network as the rig (or on Tailscale), and the rig switched on. Planning ahead?
+**Send later** keeps the targets under **Waiting to send**, the planner reminds you when you next open it, and
+**Send now** sends them once the rig is on.
 
 ### ASIAIR
 
-The ASIAIR only takes plans from ZWO's own app, so the planner works through it; it never connects to an ASIAIR
-itself.
+The ASIAIR only takes plans from ZWO's own app, so the planner works through it and never connects to an ASIAIR
+itself. With the ASIAIR app for Mac open and connected to your ASIAIR, **Send to ASIAIR** opens the Plan Sender with
+the plans (your browser asks the first time). Press **Send to ASIAIR** there and leave the mouse alone while it works:
+each target becomes its own ASIAIR plan, every panel with its exposure lines. Nothing is started. Filters aren't set
+yet: set each line's filter in the ASIAIR app (the Plan Sender reminds you).
 
-- **Mac app (easiest):** with the ASIAIR app for Mac open and connected to your ASIAIR, press **Send to ASIAIR** in
-  the Send window, then **Send to ASIAIR** in the panel, and leave the mouse alone while it works. Each target
-  becomes its own ASIAIR plan, every panel with its exposure lines. Nothing is started. Filters aren't set yet: set
-  each line's filter in the ASIAIR app (the panel reminds you). Details and limits: [helper/README.md](helper/README.md).
-- **Plan Sender** (from the online planner, on a Mac): press **Save send file**, then open the file in the
-  [ASIAIR Plan Sender](https://github.com/dgsgc/astro-mosaic-planner/releases/tag/sender-v0.1.2) with the ASIAIR app
-  open. Same result as the Mac app.
-- **By hand (any device):** press **Copy**, open a plan in the ASIAIR app, paste the panels with **Import**, then add
-  the exposure lines in the app (see [Pasting into the ASIAIR app](#pasting-into-the-asiair-app)).
+**Installing the Plan Sender:** download it, unzip it and move it to Applications. The first time, right-click it
+and choose **Open** (it isn't signed with a paid Apple certificate). To send, allow it under System Settings →
+Privacy & Security → **Accessibility** (its window has a button for this). More: [helper/README.md](helper/README.md).
+
+**No Mac?** Press **Copy** and paste the panels with **Import** in the ASIAIR app's plan, then add the exposures there
+(see [Pasting into the ASIAIR app](#pasting-into-the-asiair-app)).
 
 ### N.I.N.A. Target Scheduler
 
-Install the free **[Mosaic Planner Bridge](nina-plugin/)** plugin in N.I.N.A. (a couple of minutes; the link has
-step-by-step instructions), then set the rig's **N.I.N.A. PC** to that PC's address. Each target becomes a Target
-Scheduler project (a mosaic project for a mosaic, one target per panel) with its exposure plans by filter, or goes
-into a project you pick. It only adds, and backs up Target Scheduler's database first. N.I.N.A. must be running, and
-your device must be on the same network (or Tailscale). Your N.I.N.A. filter names don't have to match the planner's: Ha finds H or
-H-Alpha, OIII finds O3 and so on, and you choose any it can't match (remembered after that).
+Install the [Mosaic Planner Bridge](nina-plugin/) plugin (a couple of minutes; step-by-step instructions there) and
+set the rig's **N.I.N.A. PC** to that PC's address. Each target becomes a Target Scheduler project (a mosaic project
+for a mosaic, one target per panel) with its exposure plans by filter. Your N.I.N.A. filter names don't have to match
+the planner's: Ha finds H or H-Alpha, OIII finds O3 and so on, and you choose any it can't match. It only adds, and
+backs up Target Scheduler's database first.
 
-**No plugin?** **Save file** writes a CSV for Target Scheduler's own bulk import, one row per panel. In N.I.N.A.,
-open Target Scheduler, pick the profile, choose bulk import and the file, then a project and a template target
-for the exposure plans (the file can't carry exposures). Turn on the project's Mosaic setting for a mosaic.
+**No plugin?** **Save file** writes a CSV for Target Scheduler's own bulk import (one row per panel; the exposure
+plans come from a template target you pick when importing).
 
 ### Star Adventurer controller
 
-For the [Star Tracker Controller](https://github.com/dgsgc/star-tracker-controller): **Send** stores the panels and
-the first Light line on the controller (nothing moves). From the online planner, save a send file and load it on
-the controller's page instead (a web page on the internet can't reach a device on your home network).
-
-### Plan now, send at dusk
-
-N.I.N.A. and the ASIAIR have to be switched on to take a plan. During the day, press **Send later** in the Send
-window: the targets wait under **Waiting to send** (below the target list), and the planner reminds you when you
-next open it. When the rig is on, press **Send now**. Targets leave the list once the send is confirmed, or with
-**Remove**. (ASIAIR rigs: Mac app only.)
+For the [Star Tracker Controller](https://github.com/dgsgc/star-tracker-controller): set the rig's **Address** (for
+example `http://rig.local`). **Send** opens the controller's page in a new tab with the plan; press **Save plan**
+there. It stores the panels and the first Light line; nothing moves until you start it on the controller.
 
 ## More features
 
-- **Equipment lists:** over 300 telescopes and lenses and about 130 cameras, by make then model, covering all of
-  AstroBin's 100 most-used telescopes and cameras. Anything can still be typed by hand, and a plate solve's field
-  of view can be entered for the most exact frame. Add a guide scope and camera to see the guiding scale.
+- **Equipment lists:** over 300 telescopes and lenses and about 130 cameras, by make then model. Anything can still be
+  typed by hand, and a plate solve's field of view can be entered for the most exact frame. Add a guide scope and
+  camera to see the guiding scale.
 - **Sky view:** DSS, Pan-STARRS, SDSS and other surveys, plus a narrowband (OIII, Hα, SII) survey and a whole-sky
   hydrogen-alpha map for faint nebulae. **Show** adds a coordinate grid and constellations; **Objects** labels
   Messier, NGC, IC, Sharpless, LBN, LDN, Barnard and other catalogues.
@@ -113,23 +105,24 @@ next open it. When the rig is on, press **Send now**. Targets leave the list onc
 - **Progress from the [Astro Rig Monitor](https://github.com/dgsgc/astro-rig-monitor):** its **Show in Mosaic
   Planner** link ticks off the panels each ASIAIR plan has shot, with the time still to go.
 - **Night mode** (beside the title) turns the page red for use at the scope.
-- **Save rigs & targets / Open saved file:** everything in one file, to keep a copy or move between computers, or
-  between the browser and the Mac app.
 
 ## Questions
 
-**Where are my rigs and targets kept?** In your browser (for that web address) or in the Mac app, on your own
-device. Nothing is uploaded. Use **Save rigs & targets** to keep a copy or move them.
+**Where are my rigs and targets kept?** In your browser, for that web address, on your own device. Nothing is
+uploaded. Press **Save rigs & targets** now and then to keep a copy (the planner shows when you last did), and
+**Open saved file** to bring them back or move them to another device or browser.
 
-**The Mac app won't open the first time.** It isn't signed with a paid Apple certificate: right-click it, choose
-**Open**, then **Open** again (or System Settings → Privacy & Security → **Open Anyway**).
+**Can it be an app in my Dock or on my Home Screen?** Yes. Safari on a Mac: **File → Add to Dock**. iPad or iPhone:
+**Share → Add to Home Screen**. Chrome or Edge: the install button at the end of the address bar. It then opens in
+its own window. An installed copy keeps its own rigs and targets, so move them across with **Save rigs & targets**
+and **Open saved file**.
 
-**The Mac app asks for Accessibility.** It needs it to type plans into the ASIAIR app for you: System Settings →
-Privacy & Security → **Accessibility** (the Send panel has a button that opens it). Updates keep the permission.
-If it asks again although it's switched on, remove it with **−** and add it again with **+**.
+**Can I use it on an iPad?** Yes. For an ASIAIR, copy the panels into the ASIAIR app; for N.I.N.A. and the Star
+Adventurer controller, sending works as on a computer.
 
-**Can I use it on an iPad?** Yes, in the browser. For an ASIAIR, copy the panels into the ASIAIR app; for N.I.N.A.,
-**Send to N.I.N.A.** opens the plugin's Add page in a new tab, as on a computer.
+**What about the Mac app?** The planner used to come as a Mac app too. It's been retired now that the browser can do
+everything: its last version (0.1.7) still works, and says how to move your rigs and targets to the browser
+(**Save rigs & targets** in the app, **Open saved file** in the browser).
 
 **Is it made by ZWO?** No. It's an unofficial, free tool. ASIAIR is a ZWO trademark.
 
@@ -148,41 +141,29 @@ named the way the app names its own mosaics, for example `NGC 7000_1-2`. Checked
   sky atlas). The frame's top points to 180° − angle, east of north.
 - **Panel names** are `_<row>-<col>`, with row 1 along the frame's top and column 1 on its left.
 
-## Running it yourself
-
-**On a Mac without the app:** double-click **Open Planner.command**. It serves the planner at
-<http://localhost:8077> and opens it in your browser (the first time, right-click it and choose **Open**). It needs
-Python 3, which macOS offers to install if it's missing. Always open the planner the same way: the browser keeps your
-rigs for that address.
-
-**Anywhere else:** serve the folder with any web server (browsers don't load the planner's modules from `file://`):
-
-```bash
-python3 -m http.server 8077 --bind 127.0.0.1
-```
-
-then go to <http://localhost:8077>. It can also be hosted as-is on any static web host.
-
 ## Development
 
 ```bash
 npm test
 ```
 
-runs the geometry and search tests (Node 20 or later, no packages needed). One test checks the output against a real
-Telescopius export.
+runs the geometry, search and filter tests (Node 20 or later, no packages needed). One test checks the output against
+a real Telescopius export.
+
+To run the planner from your own computer, serve this folder with any web server (browsers don't load its modules
+from `file://`), for example `python3 -m http.server 8077 --bind 127.0.0.1`, then go to <http://localhost:8077>. On a
+Mac, **Open Planner.command** does that for you. It can also be hosted as-is on any static web host; the online copy is
+published by `.github/workflows/pages.yml` (the project page from `site/` at the top, the planner under `app/`).
 
 - `src/mosaic.js`: the geometry and file formats, with no browser code.
 - `src/equipment.js`: the equipment lists (add a line to add a camera or telescope).
-- `src/app.js`: the page: rigs, targets, the sky view, copying and sending (in the Mac app it asks the app through
-  `window.webkit.messageHandlers.host`).
+- `src/app.js`: the page: rigs, targets, the sky view, copying and sending.
 - `src/search.js`: finding targets: common names, catalogue numbers, then Sesame.
+- `src/filters.js`: matching the planner's filter names to a rig's own.
 - `src/layers.js`: the sky overlays. `src/sky.js`: sun and moon positions for the altitude chart.
-- `helper/`: the Mac apps (the planner app and the Plan Sender) and the command-line `asiair-send`; see
+- `helper/`: the ASIAIR Plan Sender (Mac) and the command-line `asiair-send`; also the retired planner Mac app. See
   [helper/README.md](helper/README.md).
 - `nina-plugin/`: the Mosaic Planner Bridge plugin for N.I.N.A.
-- The online copy is published by `.github/workflows/pages.yml`: the project page (`site/`) at the top and the
-  planner under `app/`.
 
 ## Credits
 
@@ -203,5 +184,5 @@ Telescopius export.
 
 ## Licence
 
-MIT: see [LICENSE](LICENSE). The planner, the Mac apps and the N.I.N.A. plugin are all under it. Data and services
+MIT: see [LICENSE](LICENSE). The planner, the Plan Sender and the N.I.N.A. plugin are all under it. Data and services
 from others keep their own licences (see Credits).

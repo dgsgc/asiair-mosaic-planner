@@ -6,17 +6,17 @@ It works the ASIAIR app the way you would, through macOS accessibility: it creat
 
 Unofficial. Not made or supported by ZWO.
 
-**The easier way:** the [Astro Mosaic Planner Mac app](https://github.com/dgsgc/astro-mosaic-planner/releases/latest) has Plan Sender built in. Its **Send to ASIAIR** button opens the same Send panel with the plans straight from the planner, no send file. This separate Plan Sender is for send files saved from the online planner.
+You don't need to handle any files: in the planner (in your browser on the Mac), **Send to ASIAIR** opens Plan Sender with the plans already loaded.
 
 ## What you need
 
 - A Mac with Apple silicon (M1 or later), macOS 13 or later. The ASIAIR app only runs on these.
 - The ASIAIR app for Mac, from the App Store, connected to your ASIAIR. Tested with ASIAIR app 3.0.0 and ASIAIR firmware 14.39 (2-panel plans with exposure lines at gain 100 and gain 0, sent to an ASIAIR Mini on 26 Nov 2026, from Plan Sender and from the planner app).
-- A send file (`.asiairplan`) saved from the planner.
+- The [planner](https://dgsgc.github.io/astro-mosaic-planner/app/) open in a browser on the same Mac.
 
 ## Install
 
-1. Download `ASIAIR-Plan-Sender.zip` from [its release](https://github.com/dgsgc/astro-mosaic-planner/releases/tag/sender-v0.1.2), unzip it, and move **ASIAIR Plan Sender** to Applications.
+1. Download `ASIAIR-Plan-Sender.zip` from [its release](https://github.com/dgsgc/astro-mosaic-planner/releases/tag/sender-v0.1.3), unzip it, and move **ASIAIR Plan Sender** to Applications.
 2. **First opening:** the app isn't signed with a paid Apple developer certificate, so macOS warns about it. Right-click (or Control-click) the app and choose **Open**, then **Open** again. On recent macOS versions you may instead need System Settings → Privacy & Security → **Open Anyway**. You only do this once.
 3. **Allow it to operate other apps:** the first time, Plan Sender shows a button to open the right settings page. In System Settings → Privacy & Security → **Accessibility**, turn on **ASIAIR Plan Sender**. Updates keep this permission. If Plan Sender ever asks while it is switched on there, the setting belongs to an older copy: remove it with **−**, add the app again with **+** and switch it on.
 
@@ -24,13 +24,14 @@ Prefer to build it yourself? See [Building](#building) below.
 
 ## Using it
 
-1. In the planner, set up your targets and exposure lines, then open **Send**, tick the targets and press **Save send file**.
-2. Open the ASIAIR app and connect it to the ASIAIR the plans are for (check you picked the right rig in the planner).
-3. Open the send file in Plan Sender: double-click it, drop it on the window, or use **Open…**. Untick any plans you don't want.
-4. Press **Send to ASIAIR**. Plan Sender brings the ASIAIR app to the front and works through each plan, about a minute per plan.
+1. Open the ASIAIR app and connect it to the ASIAIR the plans are for.
+2. In the planner, open **Send**, tick the targets and press **Send to ASIAIR**. Plan Sender opens with the plans (the first time, your browser asks whether to open it). Untick any you don't want.
+3. Press **Send to ASIAIR** in Plan Sender. Plan Sender brings the ASIAIR app to the front and works through each plan, about a minute per plan.
    - **Don't use the mouse or keyboard until it says it's done.** A few of the app's buttons only respond to a real click, so Plan Sender moves the pointer.
    - Keep the Mac unlocked. Plan Sender keeps the screen awake while it works.
-5. Check the plans in the ASIAIR app, then start one when you're ready, as usual.
+4. Check the plans in the ASIAIR app, then start one when you're ready, as usual.
+
+Nothing opens? Check Plan Sender is in Applications and has been opened once, then press **Send to ASIAIR** in the planner again. You can also use the planner's **Save as a file** and open the `.asiairplan` file in Plan Sender (double-click it, drop it on the window, or use **Open…**).
 
 If the ASIAIR app is on its main screen in another mode (Preview, Live…), Plan Sender switches it to Plan mode and opens the plan page first.
 
@@ -48,7 +49,7 @@ It never starts a plan, never presses the shutter or any mount, guiding, focus o
 
 ## Known limits
 
-- **Filter wheels:** the planner doesn't have a filter per exposure line yet. On rigs with a filter wheel the app's exposure dialog has a filter choice, which Plan Sender leaves as it is. Not yet tested with a filter wheel.
+- **Filters:** exposure lines arrive without a filter for now (Plan Sender says so); set each line's filter in the ASIAIR app. Matching the planner's filters to your wheel's names is ready, waiting on a test with a filter wheel.
 - **Plan options** (auto guiding, meridian flip, cooling, start and end times, end-of-plan actions) are left at the app's defaults. Set them in the app afterwards.
 - **Pop-ups:** if the ASIAIR app shows a message while Plan Sender works (for example "Device Changed"), Plan Sender stops. Close the message, delete the half-made plan in the app, and send again.
 - **Updates to the ASIAIR app** can move or rename its controls. If Plan Sender stops working after an update, please report it.
@@ -66,7 +67,7 @@ You need Apple's command line tools (`xcode-select --install`).
 ./build.sh
 ```
 
-This builds `build/ASIAIR Plan Sender.app`, `build/Astro Mosaic Planner.app` (the planner page from the folder above, bundled with the Send panel; `Sources/Planner/`), zips of both for releases, and a command-line version, `build/asiair-send`:
+This builds `build/ASIAIR Plan Sender.app` and its zip for releases, the retired planner app `build/Astro Mosaic Planner.app` (`Sources/Planner/`, the planner page bundled with the Send panel; no longer released), and a command-line version, `build/asiair-send`:
 
 ```bash
 build/asiair-send check my-plans.asiairplan   # show what would be sent
@@ -77,7 +78,9 @@ build/asiair-send dump                        # list the ASIAIR app's controls (
 
 The command-line version needs the same Accessibility permission, given to the Terminal app you run it from.
 
-`"Astro Mosaic Planner.app/Contents/MacOS/Astro Mosaic Planner" --check [picture.png]` loads the planner, prints what works (sky view, storage, data files, name lookups) as JSON, saves a picture of the page and quits. For the guide's screenshots it also takes `--seed plan.json` (a plan file loaded into throwaway storage, so the app's own rigs and targets aren't touched), `--size 1440x900`, `--wait 45` (seconds, for the sky images to load), `--js "…"` (run on the page first, for example to scroll) and `--send-picture panel.png` (opens the Send panel for the selected target and pictures it; nothing is sent). Inside the app the page talks to the app through `window.webkit.messageHandlers.host` (save a file, copy, send to the ASIAIR); the same page in a browser works as before.
+**Links:** Plan Sender opens `asiairplan://send#p=<base64url send file>` links; that's how the planner hands it plans (`Sources/App/App.swift`). The plan stays after the `#`, so nothing goes over the network.
+
+**The retired planner app:** `"Astro Mosaic Planner.app/Contents/MacOS/Astro Mosaic Planner" --check [picture.png]` loads the planner, prints what works (sky view, storage, data files, name lookups) as JSON, saves a picture of the page and quits. For the guide's screenshots it also takes `--seed plan.json` (a plan file loaded into throwaway storage, so the app's own rigs and targets aren't touched), `--size 1440x900`, `--wait 45` (seconds, for the sky images to load), `--js "…"` (run on the page first, for example to scroll) and `--send-picture panel.png` (opens the Send panel for the selected target and pictures it; nothing is sent). Inside the app the page talks to the app through `window.webkit.messageHandlers.host` (save a file, copy, send to the ASIAIR); the same page in a browser works as before.
 
 ## How it finds things
 
