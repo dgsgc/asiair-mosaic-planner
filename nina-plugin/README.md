@@ -43,7 +43,8 @@ It isn't in N.I.N.A.'s plugin list yet, so it's installed by hand. It takes a co
    (L, R, G, B, Ha, SII or OIII). Your N.I.N.A. filters don't need the same names: the plugin matches them up
    (Ha to H, H-Alpha or Halpha, OIII to O or O3, L to Lum, and so on) and asks you to choose any it can't match.
 4. **Send it:** press **Send these targets to your rig** (under the target list), tick the targets and:
-   - **in a browser,** press **Send to N.I.N.A.** A new tab opens on the N.I.N.A. PC showing what will be added.
+   - **in a browser,** press **Send to N.I.N.A.** A new tab opens in your browser (on the device you're planning
+     on) with the plugin's Add page, showing what will be added.
      Check the **Filters** (which of your N.I.N.A. filters each planner filter becomes), pick a project (or leave
      "New project"), then press **Add**.
    - **in the Mac app,** check the filters in the Send window, then press **Send to Target Scheduler**. It goes

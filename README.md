@@ -50,7 +50,7 @@ The screenshots use example rigs and targets.
 | Your rig | In the Mac app | In a browser |
 |---|---|---|
 | **ASIAIR** | **Send to ASIAIR**: plans go into the ASIAIR app for Mac, exposures included | **Save send file** for the [Plan Sender](helper/README.md) (Mac), or **Copy** the panels and paste them into the ASIAIR app |
-| **N.I.N.A. Target Scheduler** | **Send to Target Scheduler**: straight in | **Send to N.I.N.A.**: goes straight in; press **Add** on the page that opens on the N.I.N.A. PC |
+| **N.I.N.A. Target Scheduler** | **Send to Target Scheduler**: straight in | **Send to N.I.N.A.**: goes straight in; a new tab opens in your browser to confirm, press **Add** there |
 | **Star Adventurer controller** | **Send**: straight to the controller over Wi-Fi | **Save send file** and load it on the controller's page |
 
 ### ASIAIR

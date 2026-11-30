@@ -1620,7 +1620,7 @@ function renderSend() {
     const base = bridgeUrl(rig.address);
     const conn = $('#ts-conn');
     conn.classList.toggle('warn', isNina(rig) && !base);
-    conn.textContent = !isNina(rig) ? '' : base ? `Opens ${base}/add.` : bridgeErrorText(new Error('no-address'), rig);
+    conn.textContent = !isNina(rig) ? '' : base ? `Send opens a new tab (the plugin’s page at ${base}) to confirm.` : bridgeErrorText(new Error('no-address'), rig);
     return;
   }
   $('#ts-send').disabled = !sel.length || !bridgeState.ok || bridgeState.rigId !== rig.id;
@@ -1785,7 +1785,7 @@ function openAddPage() {
     const link = `${base}/add#p=${base64url(JSON.stringify({ v: 1, id, rig: rig.name, items: bridgeItems(rig, sel) }))}`;
     const tab = window.open(link, '_blank');
     out.textContent = tab
-      ? 'Opened the Add page on the N.I.N.A. PC. Check the targets there and press Add. If it doesn’t load, is N.I.N.A. running with the Mosaic Planner Bridge plugin, and is this device on the same network or Tailscale?'
+      ? 'Opened a new tab with the plugin’s Add page. Check the targets there and press Add. If it doesn’t load, is N.I.N.A. running with the Mosaic Planner Bridge plugin, and is this device on the same network or Tailscale?'
       : 'The browser blocked the new tab. Allow pop-ups for this page, then press Send again.';
     if (!tab) out.classList.add('warn');
   } catch (e) {
@@ -1879,7 +1879,7 @@ function laterRows() {
     const drop = el('button', { type: 'button', class: 'ghost small', title: `Take these off Waiting to send (the targets stay)`, 'aria-label': `Stop waiting to send to ${rig.name}` }, 'Remove');
     drop.addEventListener('click', () => clearLater(targets.map((t) => t.id)));
     const how = isNina(rig)
-      ? (inApp ? 'Sends straight to Target Scheduler.' : 'Opens the Add page on the N.I.N.A. PC.')
+      ? (inApp ? 'Sends straight to Target Scheduler.' : 'Opens a new tab to confirm, then adds them.')
       : 'Opens the Send panel; press Send to ASIAIR there with the ASIAIR app connected.';
     return el('div', { class: 'later-rig' },
       el('div', { class: 'who' }, el('strong', {}, rig.name), el('span', {}, targets.map((t) => t.name).join(', '))),
