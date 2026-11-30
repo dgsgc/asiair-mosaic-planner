@@ -1,65 +1,108 @@
 # Mosaic Planner Bridge (N.I.N.A. plugin)
 
+**Plan your targets and mosaics in the [Astro Mosaic Planner](https://dgsgc.github.io/astro-mosaic-planner/)
+during the day, then send them straight into N.I.N.A.'s Target Scheduler when the rig is on.**
+
+This small N.I.N.A. plugin receives what you send from the planner. Each target becomes a Target Scheduler
+project: a mosaic becomes a mosaic project with one target per panel, and your exposure lines become its exposure
+plans, by filter. No retyping coordinates, no Framing Assistant, no bulk-import files.
+
 **Download:** [Mosaic Planner Bridge 0.2.2](https://github.com/dgsgc/astro-mosaic-planner/releases/tag/nina-v0.2.2)
-(see [Install](#install)).
+(free and open source, MIT licence)
 
-Lets the [Astro Mosaic Planner](https://dgsgc.github.io/astro-mosaic-planner/) add what you plan to the
-**Target Scheduler** plugin in N.I.N.A., straight from its Send window: each planned target becomes a
-Target Scheduler project (a mosaic project for a mosaic, one target per panel), with its exposure plans by filter.
+## What you need
 
-- **Only adds.** Nothing already in Target Scheduler is changed or deleted. A send can also add targets to a
-  project you pick.
-- **Backed up first.** Before every send the Target Scheduler database is copied to
-  `%LOCALAPPDATA%\NINA\SchedulerPlugin\mosaic-planner-backups\` (the newest 10 are kept).
-- **All or nothing.** Each send is one database transaction.
-- **Knows its limits.** It refuses to write to a Target Scheduler database version it hasn't been checked against
-  (currently 23, Target Scheduler 5.9).
-- **Your network only.** It listens on port **1891** and answers only computers on the local network,
-  Tailscale or the PC itself. There's no password, so don't forward the port to the internet.
-- **Only you add.** Targets go in when you press **Add** on the plugin's own Add page, or Send in the planner's
-  Mac app. Other web pages can't use it: it refuses calls from them (and has no CORS headers), refuses names
-  that aren't local (so a web site can't pose as the PC), and its page can't be shown inside another site.
-
-## How a send works
-
-- **From a browser** (the online planner on a Mac, iPad or phone): **Send to N.I.N.A.** opens
-  `http://<N.I.N.A. PC>:1891/add` in a new tab with the plan after `#` in the link, which the browser never sends
-  over the network. The page shows each target, its panels and exposures, lets you pick a project, warns about
-  filters the profile doesn't have, and adds them when you press **Add**. A page served over https can't call an
-  http address on your network, but it can open one in a tab. Reloading the page or pressing Add twice doesn't add
-  the targets twice; it says so and offers **Add again**. After adding, the page tells the planner tab that opened it (by the
-  link's id only), so the planner can clear the targets from its Waiting to send list.
-- **From the Mac app:** it sends straight from the Send window.
-
-Opening `http://<N.I.N.A. PC>:1891/` on its own shows whether the bridge is running.
-
-Target Scheduler sees new projects the next time it plans (its docs say changes made while N.I.N.A. runs are
-picked up then). An exposure line whose filter has no exposure template on the profile gets a new template named
-after the filter, with Target Scheduler's defaults.
-
-## Needs
-
-- N.I.N.A. 3.2 or later on Windows, with the Target Scheduler plugin (5.9 tested).
-- The planner, online or the Mac app, on a device on the same network as the N.I.N.A. PC (or on Tailscale).
+- **N.I.N.A. 3.2 or later** on Windows, with the **Target Scheduler** plugin (tested with Target Scheduler 5.9;
+  5.10 and 5.11 use the same database).
+- **The planner** in any browser (online, nothing to install) or the Mac app, on a computer, tablet or phone on the
+  **same network** as the N.I.N.A. PC (or on Tailscale). It can be the N.I.N.A. PC itself.
 
 ## Install
 
-It isn't in N.I.N.A.'s plugin list yet, so it's installed by hand:
+It isn't in N.I.N.A.'s plugin list yet, so it's installed by hand. It takes a couple of minutes.
 
-1. Download `MosaicPlannerBridge-0.2.2.zip` from
-   [its release page](https://github.com/dgsgc/astro-mosaic-planner/releases/tag/nina-v0.2.2) (under Assets).
-2. Right-click the zip → **Properties**, tick **Unblock** if it's there, and press OK. (Windows marks downloads,
-   and a marked plugin may not load.)
-3. Close N.I.N.A.
-4. Open `%LOCALAPPDATA%\NINA\Plugins\3.0.0\` (paste it into File Explorer's address bar) and extract the zip there.
-   You should end up with `…\Plugins\3.0.0\Mosaic Planner Bridge\MosaicPlannerBridge.dll`.
-5. Start N.I.N.A. If Windows asks whether N.I.N.A. may use the network, allow private networks. It shows under
-   Plugins → Installed as Mosaic Planner Bridge, and `http://localhost:1891/` on that PC says it's running.
-6. In the planner, set the rig's controller to **N.I.N.A. Target Scheduler** and its **N.I.N.A. PC** to the PC's
-   address (for example `192.168.1.20`, or its Tailscale address).
+1. **Download** `MosaicPlannerBridge-0.2.2.zip` from
+   [the release page](https://github.com/dgsgc/astro-mosaic-planner/releases/tag/nina-v0.2.2) (under **Assets**).
+2. **Unblock it:** right-click the zip → **Properties**. If there's an **Unblock** tick box at the bottom, tick it
+   and press **OK**. (Windows marks downloaded files, and N.I.N.A. may not load a marked plugin.)
+3. **Close N.I.N.A.**
+4. **Extract it into N.I.N.A.'s plugin folder:** paste `%LOCALAPPDATA%\NINA\Plugins\3.0.0\` into File Explorer's
+   address bar, press Enter, and extract the zip there. You should end up with a **Mosaic Planner Bridge** folder
+   holding `MosaicPlannerBridge.dll`.
+5. **Start N.I.N.A.** If Windows asks whether N.I.N.A. may use the network, tick **Private networks** and allow it.
+6. **Check it's running:** on the N.I.N.A. PC, open <http://localhost:1891/> in a browser. It should say the bridge
+   is running and show your profile and filters.
 
-To update, close N.I.N.A. and extract the new zip over the old one. To remove it, close N.I.N.A. and delete the
-`Mosaic Planner Bridge` folder.
+## Send your first target
+
+1. **Find the N.I.N.A. PC's address.** On that PC, open a Command Prompt and type `ipconfig`: use the **IPv4
+   Address**, for example `192.168.1.20`. (A Tailscale address works too.)
+2. **In the planner, set up the rig:** press **Add rig** (or the cog of an existing rig), set **Controller** to
+   **N.I.N.A. Target Scheduler**, and type the address into **N.I.N.A. PC**.
+3. **Plan a target** for that rig and add its exposure lines. On a mono camera, pick a filter for each line
+   (L, R, G, B, Ha, SII or OIII). Your N.I.N.A. filter wheel needs filters with those names (upper or lower case
+   doesn't matter); the plugin warns you about any it can't find.
+4. **Send it:** press **Send these targets to your rig** (under the target list), tick the targets and:
+   - **in a browser,** press **Send to N.I.N.A.** A new tab opens on the N.I.N.A. PC showing what will be added.
+     Pick a project (or leave "New project"), then press **Add**.
+   - **in the Mac app,** press **Send to Target Scheduler**. It goes straight in.
+5. **Look in Target Scheduler:** the new project is there, with a target per panel and an exposure plan per
+   filter. Target Scheduler picks it up the next time it plans.
+
+**Planning ahead?** N.I.N.A. has to be running to receive a send. In the planner's Send window, press **Send later**
+during the day; when you open the planner at dusk it reminds you, and **Send now** sends them.
+
+## Is it safe for my Target Scheduler data?
+
+- **It only adds.** Nothing already in Target Scheduler is changed or deleted, and it never touches your sequences
+  or equipment.
+- **It backs up first.** Before every send, the Target Scheduler database is copied to
+  `%LOCALAPPDATA%\NINA\SchedulerPlugin\mosaic-planner-backups\` (the newest 10 are kept).
+- **All or nothing.** Each send is saved in one go, so a failed send leaves nothing half-added.
+- **It knows its limits.** If Target Scheduler's database is a version it hasn't been checked against, it refuses
+  to write and says so.
+- **Only you can add.** Targets go in only when you press **Add** on the plugin's own page, or Send in the
+  planner's Mac app. Other web sites can't use it, and it only answers computers on your own network, Tailscale or
+  the PC itself (port 1891).
+- **Keep it at home:** there's no password, so don't forward port 1891 to the internet.
+
+## If something doesn't work
+
+- **The Add tab says it can't reach the page:** check N.I.N.A. is running, that <http://localhost:1891/> works on
+  the N.I.N.A. PC, and that the address in the planner is that PC's current address. Your device must be on the
+  same network (or Tailscale).
+- **It works on the N.I.N.A. PC but not from other devices:** Windows Firewall is probably blocking it. Open
+  **Windows Security → Firewall & network protection → Allow an app through firewall**, and make sure
+  **N.I.N.A.** is ticked for **Private**. Your home network also needs to be set as a **Private** network in
+  Windows.
+- **localhost:1891 doesn't open on the N.I.N.A. PC either:** the plugin didn't load. Check the folder is
+  `…\Plugins\3.0.0\Mosaic Planner Bridge\MosaicPlannerBridge.dll` (not a folder inside a folder), that the zip was
+  unblocked before extracting, and restart N.I.N.A.
+- **"Target Scheduler's database is a version this plugin doesn't know":** Target Scheduler has changed. Nothing
+  was written. Check for a newer version of this plugin.
+- **A filter warning:** the N.I.N.A. profile has no filter with that name. The planner uses L, R, G, B, Ha, SII
+  and OIII, so name your filters in N.I.N.A.'s filter wheel settings to match (for example Ha rather than H). If you
+  send anyway, Target Scheduler can't shoot that line until the filter wheel has it.
+- **The address changes:** if the N.I.N.A. PC gets a new address from your router now and then, give it a fixed
+  one (a "DHCP reservation" in the router), or use its Tailscale address.
+
+## Update or remove
+
+- **Update:** close N.I.N.A., download the new zip, unblock it, and extract it over the old one.
+- **Remove:** close N.I.N.A. and delete the `Mosaic Planner Bridge` folder. Projects it added stay in Target
+  Scheduler.
+
+## How it works
+
+- **From a browser,** the online planner can't talk to a PC on your network directly (browsers block an https page
+  from calling a local http address). So **Send to N.I.N.A.** opens the plugin's own page,
+  `http://<N.I.N.A. PC>:1891/add`, in a new tab, with the plan in the link after `#` (that part never leaves your
+  device). The page shows each target, its panels and exposures, and adds them when you press **Add**. Reloading
+  it or pressing Add twice doesn't add the targets twice. Afterwards it tells the planner tab that opened it, so
+  the planner can tick them off its Waiting to send list.
+- **From the Mac app,** the planner sends straight to the plugin.
+- An exposure line whose filter has no Target Scheduler exposure template gets a new template named after the
+  filter, with Target Scheduler's defaults.
 
 ## For developers
 
@@ -69,11 +112,14 @@ To update, close N.I.N.A. and extract the new zip over the old one. To remove it
 - `coretest/` runs the database code against a **copy** of a Target Scheduler database, on any OS:
   `dotnet run --project coretest -- <copy of schedulerdb.sqlite> <profile id>`.
 - `src/web/` is the Add page (built into the DLL).
-- API (JSON), for the Add page (same origin), the Mac app or a script; requests with another site's `Origin` or a
-  cross-site `Sec-Fetch-Site` are refused: `GET|POST /mpb/v1/status` (profiles, the active profile's filters, Target Scheduler projects and
-  exposure templates; POST `{"profileId": "…"}` for another profile) and `POST /mpb/v1/add`
-  (`{profileId?, projectId? | projectName, mosaic, minimumAltitude?, description, targets: [{name, ra, dec,
-  rotation}], exposures: [{filter, exposure, count}], sendId?}`, RA and Dec J2000 in degrees, rotation the position angle;
-  a repeated `sendId` gets the first answer back instead of adding again).
-- Add page link: `/add#p=<base64url JSON {v: 1, id, rig, items: [{label, request}]}>`, each `request` an add body
-  without `profileId`.
+- **API** (JSON), for the Add page (same origin), the Mac app or a script. Requests with another site's `Origin`
+  or a cross-site `Sec-Fetch-Site` are refused, and so are host names that aren't local.
+  - `GET|POST /mpb/v1/status`: profiles, the active profile's filters, Target Scheduler projects and exposure
+    templates; POST `{"profileId": "…"}` for another profile.
+  - `POST /mpb/v1/add`: `{profileId?, projectId? | projectName, mosaic, minimumAltitude?, description,
+    targets: [{name, ra, dec, rotation}], exposures: [{filter, exposure, count}], sendId?}`. RA and Dec are J2000
+    in degrees, rotation is the position angle. A repeated `sendId` gets the first answer back instead of adding
+    again.
+- **Add page link:** `/add#p=<base64url JSON {v: 1, id, rig, items: [{label, request}]}>`, each `request` an add
+  body without `profileId`.
+- Licence: MIT, see [LICENSE](../LICENSE).
