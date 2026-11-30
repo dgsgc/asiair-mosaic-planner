@@ -10,7 +10,7 @@ can plan every rig side by side.
   same planner, and it can type plans straight into the ASIAIR app for Mac.
 - **[Project page](https://dgsgc.github.io/astro-mosaic-planner/)**, with a quick start.
 
-Free and open source (MIT). Your rigs and targets stay on your own device.
+Free and open source (MIT). No account or cloud needed: your rigs and targets stay on your own device.
 
 ![A 2×2 mosaic of the North America and Pelican nebulae planned on DSS colour images, with NGC, IC and Sharpless labels](docs/screenshots/plan-a-mosaic.jpg)
 
