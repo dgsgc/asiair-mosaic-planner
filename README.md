@@ -74,7 +74,8 @@ Install the free **[Mosaic Planner Bridge](nina-plugin/)** plugin in N.I.N.A. (a
 step-by-step instructions), then set the rig's **N.I.N.A. PC** to that PC's address. Each target becomes a Target
 Scheduler project (a mosaic project for a mosaic, one target per panel) with its exposure plans by filter, or goes
 into a project you pick. It only adds, and backs up Target Scheduler's database first. N.I.N.A. must be running, and
-your device must be on the same network (or Tailscale).
+your device must be on the same network (or Tailscale). Your N.I.N.A. filter names don't have to match the planner's: Ha finds H or
+H-Alpha, OIII finds O3 and so on, and you choose any it can't match (remembered after that).
 
 **No plugin?** **Save file** writes a CSV for Target Scheduler's own bulk import, one row per panel. In N.I.N.A.,
 open Target Scheduler, pick the profile, choose bulk import and the file, then a project and a template target

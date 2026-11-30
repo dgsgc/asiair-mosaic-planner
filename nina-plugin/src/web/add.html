@@ -28,6 +28,9 @@
   .meta { color: var(--muted); font-size: 13px; }
   .into { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
   select { flex: 1; min-width: 0; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  .frow { display: grid; grid-template-columns: minmax(4.5em, auto) 1fr; align-items: center; gap: 8px; font-size: 13px; }
+  .frow b { font-weight: 600; }
+  select.need { border-color: var(--warn); }
   .warn { color: var(--warn); }
   .bad { color: var(--danger); }
   .ok { color: var(--accent); }
@@ -49,6 +52,11 @@
     </div>
   </header>
   <p id="intro" class="meta"></p>
+  <section id="filters" class="card" hidden aria-labelledby="filters-title">
+    <p class="label" id="filters-title">Filters</p>
+    <p class="meta" id="filters-hint"></p>
+    <div id="filter-rows" style="display:contents"></div>
+  </section>
   <div id="items" style="display:contents"></div>
   <p id="again" class="warn" hidden></p>
   <button id="add" disabled>Add to Target Scheduler</button>

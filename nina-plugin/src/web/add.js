@@ -41,6 +41,39 @@ function doneAt(id) {
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const exposureText = (e) => `${e.filter ? `${e.filter} ` : ''}${e.count} × ${e.exposure} s`;
 
+// Matching the planner's filters (L, R, G, B, Ha, SII, OIII) to this profile's
+// filter names, which people choose themselves (H, H-Alpha, O3, Lum…). The same
+// rules as the planner's src/filters.js (a test there checks ALIASES match).
+const ALIASES = {
+  L: ['l', 'lum', 'luminance', 'lumi'],
+  R: ['r', 'red'],
+  G: ['g', 'green'],
+  B: ['b', 'blue'],
+  Ha: ['ha', 'h', 'halpha', 'hα', 'hydrogenalpha', 'h_alpha'],
+  OIII: ['oiii', 'o', 'o3', 'oxygen', 'oxygeniii'],
+  SII: ['sii', 's', 's2', 'sulfur', 'sulphur', 'sulfurii', 'sulphurii'],
+};
+const filterKey = (name) => String(name ?? '').toLowerCase()
+  .replace(/^\s*(slot\s*)?#?\d+\s*[:.)\-–]?\s*/, '')
+  .replace(/\s*\(\s*\d+\s*\)\s*$/, '')
+  .replace(/filter/g, '')
+  .replace(/[\s.-]/g, '');
+function matchFilter(wanted, options) {
+  const w = filterKey(wanted);
+  if (!w) return null;
+  const same = options.filter((o) => filterKey(o) === w);
+  if (same.length) return same.length === 1 ? same[0] : null;
+  const group = Object.entries(ALIASES).find(([k, v]) => k.toLowerCase() === w || v.includes(w))?.[1];
+  if (!group) return null;
+  const hits = options.filter((o) => group.includes(filterKey(o)));
+  return hits.length === 1 ? hits[0] : null;
+}
+// The choices made on this page, per profile, so they're set once.
+const mapKey = (profileId) => `mpb-filters-${profileId}`;
+function rememberedMap(profileId) {
+  try { return JSON.parse(localStorage.getItem(mapKey(profileId)) || '{}') || {}; } catch { return {}; }
+}
+
 async function start() {
   const plan = fromLink();
   let status;
@@ -65,6 +98,31 @@ async function start() {
   }
 
   $('intro').textContent = `${plan.rig ? `From the planner, for ${plan.rig}. ` : 'From the planner. '}Check the targets, then press Add.`;
+  // Filters: each of the planner's filters → one of this profile's.
+  const wanted = [...new Set(plan.items.flatMap((item) => (item.request?.exposures || []).map((e) => String(e.filter || '').trim())).filter(Boolean))];
+  const wheel = Array.isArray(status.filters) ? status.filters : [];
+  const filterSel = {};
+  if (wanted.length) {
+    $('filters').hidden = false;
+    if (!wheel.length) {
+      $('filters-hint').textContent = `This N.I.N.A. profile has no filters set up, so Target Scheduler can't shoot the ${wanted.join(', ')} lines until the filter wheel has them.`;
+      $('filters-hint').className = 'warn meta';
+    } else {
+      const remembered = rememberedMap(status.profileId);
+      $('filters-hint').textContent = 'Which of this profile’s filters to use for each of the planner’s. Change any that are wrong; they’re remembered for next time.';
+      for (const f of wanted) {
+        const pick = wheel.includes(remembered[f]) ? remembered[f] : matchFilter(f, wheel);
+        const sel = el('select', { ariaLabel: `N.I.N.A. filter for ${f}` },
+          el('option', { value: '' }, 'Choose…'), ...wheel.map((w) => el('option', { value: w }, w)));
+        sel.value = pick || '';
+        filterSel[f] = sel;
+        $('filter-rows').append(el('label', { class: 'frow' }, el('b', {}, f), sel));
+      }
+    }
+  }
+  const unchosen = () => Object.entries(filterSel).filter(([, sel]) => !sel.value).map(([f]) => f);
+  const filterFor = (f) => filterSel[f]?.value || f;
+
   const selects = [];
   for (const item of plan.items) {
     const req = item.request || {};
@@ -74,15 +132,11 @@ async function start() {
       el('option', { value: '' }, `New project “${req.projectName || item.label}”`),
       ...status.projects.map((p) => el('option', { value: String(p.id) }, `${p.name} (${plural(p.targets, 'target')}${p.isMosaic ? ', mosaic' : ''})`)));
     selects.push(into);
-    const missing = status.filters
-      ? [...new Set(exps.map((e) => e.filter).filter((f) => f && !status.filters.some((g) => g.toLowerCase() === String(f).toLowerCase())))]
-      : [];
     $('items').append(el('section', { class: 'card' },
       el('p', { class: 'name' }, String(item.label || req.projectName || 'Target')),
       el('p', { class: 'meta' }, `${targets.length > 1 ? `Mosaic, ${plural(targets.length, 'panel')}` : 'Single target'} · ${exps.map(exposureText).join(', ') || 'no exposures'}${targets.length > 1 ? ' on each panel' : ''}`
         + (Number.isFinite(req.minimumAltitude) ? ` · minimum altitude ${req.minimumAltitude}°` : '')),
-      el('label', { class: 'into' }, 'Into', into),
-      ...(missing.length ? [el('p', { class: 'warn meta' }, `This profile has no ${missing.join(', ')} filter, so Target Scheduler can't shoot those lines until the filter wheel has it.`)] : [])));
+      el('label', { class: 'into' }, 'Into', into)));
   }
 
   const btn = $('add');
@@ -95,9 +149,18 @@ async function start() {
     $('again').textContent = `You added these from this link on ${new Date(Number(earlier)).toLocaleString()}. Pressing Add again adds them a second time.`;
     btn.textContent = 'Add again';
   }
-  btn.disabled = false;
+  const label = btn.textContent;
+  const refresh = () => {
+    const left = unchosen();
+    for (const [f, sel] of Object.entries(filterSel)) sel.classList.toggle('need', !sel.value);
+    btn.disabled = left.length > 0;
+    btn.textContent = left.length ? `Choose a filter for ${left.join(', ')}` : label;
+  };
+  for (const sel of Object.values(filterSel)) sel.addEventListener('change', refresh);
+  refresh();
 
   btn.addEventListener('click', async () => {
+    if (unchosen().length) return;
     btn.disabled = true;
     const out = $('result');
     out.hidden = false;
@@ -109,6 +172,7 @@ async function start() {
     try {
       for (const [i, item] of plan.items.entries()) {
         const req = { ...item.request, profileId: status.profileId, sendId: `${sendBase}-${i}` };
+        req.exposures = (req.exposures || []).map((e) => ({ ...e, filter: e.filter ? filterFor(String(e.filter).trim()) : e.filter }));
         const projectId = selects[i].value ? Number(selects[i].value) : null;
         if (projectId) { req.projectId = projectId; delete req.projectName; } else delete req.projectId;
         const { result } = await api('/mpb/v1/add', req);
@@ -116,6 +180,11 @@ async function start() {
           + (result.newTemplates.length ? ` (new exposure template${result.newTemplates.length > 1 ? 's' : ''} ${result.newTemplates.join(', ')})` : ''));
       }
       try { localStorage.setItem(doneKey(plan.id), String(Date.now())); } catch { /* private window */ }
+      try {
+        const chosen = { ...rememberedMap(status.profileId) };
+        for (const [f, sel] of Object.entries(filterSel)) if (sel.value) chosen[f] = sel.value;
+        localStorage.setItem(mapKey(status.profileId), JSON.stringify(chosen));
+      } catch { /* private window */ }
       // Tells the planner tab that opened this page, so it can clear Waiting to send.
       // Only this link's id goes back; the planner checks it came from this address.
       try { window.opener?.postMessage({ app: 'mosaic-planner-bridge', added: true, id: plan.id }, '*'); } catch { /* closed */ }

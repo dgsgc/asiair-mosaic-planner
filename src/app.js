@@ -7,6 +7,7 @@ import {
 import { LAYERS, skyLayers, upgradeLayers } from './layers.js';
 import { nightSamples, nightSummary, nightNoon, darkness, moonIllumination, moonWaxing, moonPosition, crossings } from './sky.js';
 import { nameIndex, findLocal, sesameQueries, squash } from './search.js';
+import { mapFilters } from './filters.js';
 import {
   CAMERAS, TELESCOPES, REDUCERS, GUIDE_SCOPES, GUIDE_CAMERAS,
   allCameras, cameraNamed, telescopeNamed, reducerNamed, guideScopeNamed, guideScale, currentCameraName,
@@ -1624,7 +1625,7 @@ function renderSend() {
   }
   $('#ts-send').disabled = !sel.length || !bridgeState.ok || bridgeState.rigId !== rig.id;
   if (isNina(rig) && bridgeState.rigId !== rig.id) checkBridge(rig);
-  else if (bridgeState.ok) warnFilters();
+  else if (bridgeState.ok) renderTsFilters();
 }
 
 // ---- Mosaic Planner Bridge (N.I.N.A. Target Scheduler) -------------------------
@@ -1688,13 +1689,14 @@ async function checkBridge(rig) {
     into.replaceChildren(el('option', { value: '' }, 'A new project for each target'),
       ...st.projects.map((p) => el('option', { value: String(p.id) }, `${p.name} (${p.targets} target${p.targets === 1 ? '' : 's'}${p.isMosaic ? ', mosaic' : ''})`)));
     $('#ts-into-row').hidden = false;
-    warnFilters();
+    renderTsFilters();
   } catch (e) {
     if (bridgeState.rigId !== rig.id) return;
     conn.textContent = bridgeErrorText(e, rig);
     conn.classList.add('warn');
   }
   $('#ts-send').disabled = !sendTargets().length || !bridgeState.ok;
+  if (bridgeState.ok) renderTsFilters(); // a filter still to choose keeps Send off
 }
 
 // Lights to send for a target: by filter on a mono rig.
@@ -1703,24 +1705,45 @@ function bridgeExposures(t, rig) {
     .map((q) => ({ filter: rigMono(rig) ? (q.filter || '') : '', exposure: Number(q.exp), count: Math.round(Number(q.repeat)) }));
 }
 
-// Filters in the planner that the N.I.N.A. profile doesn't have.
-function warnFilters() {
+// Filters: each of the planner's filters → one of the N.I.N.A. profile's, which
+// people name themselves (H, H-Alpha, O3, Lum…). Matched automatically, shown
+// so they can be changed, and remembered on the rig (ninaFilters).
+function tsFilterNeeds(rig) {
   const st = bridgeState.status;
+  const wanted = [...new Set(sendTargets().flatMap((t) => bridgeExposures(t, rig).map((e) => e.filter)).filter(Boolean))];
+  const wheel = Array.isArray(st?.filters) ? st.filters : [];
+  return { wanted, wheel, ...mapFilters(wanted, wheel, rig.ninaFilters || {}) };
+}
+
+function renderTsFilters() {
   const rig = rigById(sendRigId);
-  const out = $('#ts-send-status');
-  if (!st?.filters || !rig) return;
-  const missing = new Set();
-  for (const t of sendTargets()) for (const e of bridgeExposures(t, rig)) if (e.filter && !st.filters.some((f) => f.toLowerCase() === e.filter.toLowerCase())) missing.add(filterLabel(e.filter));
-  // Only replaces its own text (not a send's result).
-  if (missing.size) {
-    out.dataset.kind = 'filters';
-    out.classList.add('warn');
-    out.textContent = `The N.I.N.A. profile has no ${[...missing].join(', ')} filter. Target Scheduler can’t shoot those lines until the filter wheel has them.`;
-  } else if (out.dataset.kind === 'filters') {
-    out.dataset.kind = '';
-    out.classList.remove('warn');
-    out.textContent = '';
+  const box = $('#ts-filters');
+  if (!rig || !isNina(rig) || !bridgeState.ok || bridgeState.rigId !== rig.id) { box.hidden = true; return; }
+  const { wanted, wheel, map, unresolved } = tsFilterNeeds(rig);
+  box.hidden = !wanted.length;
+  if (!wanted.length) { $('#ts-send').disabled = !sendTargets().length; return; }
+  if (!wheel.length) {
+    box.replaceChildren(el('p', { class: 'hint warn' }, `The N.I.N.A. profile has no filters set up, so Target Scheduler can’t shoot the ${wanted.map(filterLabel).join(', ')} lines until the filter wheel has them.`));
+    $('#ts-send').disabled = !sendTargets().length;
+    return;
   }
+  box.replaceChildren(el('p', { class: 'hint' }, 'Filters on the N.I.N.A. profile to use (remembered for this rig):'),
+    ...wanted.map((f) => {
+      const sel = el('select', { 'aria-label': `N.I.N.A. filter for ${filterLabel(f)}` },
+        el('option', { value: '' }, 'Choose…'), ...wheel.map((w) => el('option', { value: w }, w)));
+      sel.value = map[f] || '';
+      sel.classList.toggle('need', !sel.value);
+      sel.addEventListener('change', () => {
+        rig.ninaFilters = { ...(rig.ninaFilters || {}), [f]: sel.value };
+        if (!sel.value) delete rig.ninaFilters[f];
+        save();
+        renderSend();
+      });
+      return el('label', { class: 'ts-filter' }, el('span', {}, filterLabel(f)), sel);
+    }));
+  const btn = $('#ts-send');
+  btn.disabled = !sendTargets().length || unresolved.length > 0;
+  if (unresolved.length) btn.textContent = `Choose a filter for ${unresolved.map(filterLabel).join(', ')}`;
 }
 
 /** One bridge request per target (each a new project unless `into` is given). */
@@ -1784,10 +1807,15 @@ async function sendToTs() {
   const btn = $('#ts-send');
   btn.disabled = true;
   try {
+    const { map, unresolved } = tsFilterNeeds(rig);
+    if (unresolved.length) throw new Error(`Choose a N.I.N.A. filter for ${unresolved.map(filterLabel).join(', ')}.`);
+    rig.ninaFilters = { ...(rig.ninaFilters || {}), ...map };
+    save();
     for (const [i, { label, request: req }] of bridgeItems(rig, sel, into).entries()) {
       const t = sel[i];
       out.textContent = `Sending ${label}…`;
       req.profileId = bridgeState.status?.profileId;
+      req.exposures = req.exposures.map((e) => ({ ...e, filter: e.filter ? (map[e.filter] || e.filter) : e.filter }));
       const { result } = await bridgeCall(rig, '/mpb/v1/add', req);
       done.push(`${result.targetNames.length > 1 ? `${result.targetNames.length} panels of ${t.name}` : t.name} → ${result.newProject ? 'new project' : 'project'} “${result.projectName}”`
         + (result.newTemplates.length ? ` (new exposure template${result.newTemplates.length > 1 ? 's' : ''} ${result.newTemplates.join(', ')})` : ''));

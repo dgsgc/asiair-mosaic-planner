@@ -7,7 +7,7 @@ This small N.I.N.A. plugin receives what you send from the planner. Each target 
 project: a mosaic becomes a mosaic project with one target per panel, and your exposure lines become its exposure
 plans, by filter. No retyping coordinates, no Framing Assistant, no bulk-import files.
 
-**Download:** [Mosaic Planner Bridge 0.2.2](https://github.com/dgsgc/astro-mosaic-planner/releases/tag/nina-v0.2.2)
+**Download:** [Mosaic Planner Bridge 0.2.3](https://github.com/dgsgc/astro-mosaic-planner/releases/tag/nina-v0.2.3)
 (free and open source, MIT licence)
 
 ## What you need
@@ -21,8 +21,8 @@ plans, by filter. No retyping coordinates, no Framing Assistant, no bulk-import 
 
 It isn't in N.I.N.A.'s plugin list yet, so it's installed by hand. It takes a couple of minutes.
 
-1. **Download** `MosaicPlannerBridge-0.2.2.zip` from
-   [the release page](https://github.com/dgsgc/astro-mosaic-planner/releases/tag/nina-v0.2.2) (under **Assets**).
+1. **Download** `MosaicPlannerBridge-0.2.3.zip` from
+   [the release page](https://github.com/dgsgc/astro-mosaic-planner/releases/tag/nina-v0.2.3) (under **Assets**).
 2. **Unblock it:** right-click the zip → **Properties**. If there's an **Unblock** tick box at the bottom, tick it
    and press **OK**. (Windows marks downloaded files, and N.I.N.A. may not load a marked plugin.)
 3. **Close N.I.N.A.**
@@ -40,12 +40,16 @@ It isn't in N.I.N.A.'s plugin list yet, so it's installed by hand. It takes a co
 2. **In the planner, set up the rig:** press **Add rig** (or the cog of an existing rig), set **Controller** to
    **N.I.N.A. Target Scheduler**, and type the address into **N.I.N.A. PC**.
 3. **Plan a target** for that rig and add its exposure lines. On a mono camera, pick a filter for each line
-   (L, R, G, B, Ha, SII or OIII). Your N.I.N.A. filter wheel needs filters with those names (upper or lower case
-   doesn't matter); the plugin warns you about any it can't find.
+   (L, R, G, B, Ha, SII or OIII). Your N.I.N.A. filters don't need the same names: the plugin matches them up
+   (Ha to H, H-Alpha or Halpha, OIII to O or O3, L to Lum, and so on) and asks you to choose any it can't match.
 4. **Send it:** press **Send these targets to your rig** (under the target list), tick the targets and:
    - **in a browser,** press **Send to N.I.N.A.** A new tab opens on the N.I.N.A. PC showing what will be added.
-     Pick a project (or leave "New project"), then press **Add**.
-   - **in the Mac app,** press **Send to Target Scheduler**. It goes straight in.
+     Check the **Filters** (which of your N.I.N.A. filters each planner filter becomes), pick a project (or leave
+     "New project"), then press **Add**.
+   - **in the Mac app,** check the filters in the Send window, then press **Send to Target Scheduler**. It goes
+     straight in.
+
+   Your filter choices are remembered, so you only set them once.
 5. **Look in Target Scheduler:** the new project is there, with a target per panel and an exposure plan per
    filter. Target Scheduler picks it up the next time it plans.
 
@@ -80,9 +84,9 @@ during the day; when you open the planner at dusk it reminds you, and **Send now
   unblocked before extracting, and restart N.I.N.A.
 - **"Target Scheduler's database is a version this plugin doesn't know":** Target Scheduler has changed. Nothing
   was written. Check for a newer version of this plugin.
-- **A filter warning:** the N.I.N.A. profile has no filter with that name. The planner uses L, R, G, B, Ha, SII
-  and OIII, so name your filters in N.I.N.A.'s filter wheel settings to match (for example Ha rather than H). If you
-  send anyway, Target Scheduler can't shoot that line until the filter wheel has it.
+- **"Choose a filter for …":** the plugin couldn't tell which of your N.I.N.A. filters to use (none matched, or
+  two did, such as "Ha 3nm" and "Ha 7nm"). Pick it in the Filters list; it's remembered next time. If the list is
+  empty, the N.I.N.A. profile has no filters set up yet (Options → Equipment → Filter Wheel).
 - **The address changes:** if the N.I.N.A. PC gets a new address from your router now and then, give it a fixed
   one (a "DHCP reservation" in the router), or use its Tailscale address.
 
@@ -101,8 +105,10 @@ during the day; when you open the planner at dusk it reminds you, and **Send now
   it or pressing Add twice doesn't add the targets twice. Afterwards it tells the planner tab that opened it, so
   the planner can tick them off its Waiting to send list.
 - **From the Mac app,** the planner sends straight to the plugin.
-- An exposure line whose filter has no Target Scheduler exposure template gets a new template named after the
-  filter, with Target Scheduler's defaults.
+- **Filters:** each planner filter is matched to one of the profile's filters by name (Ha ↔ H, H-Alpha, Halpha;
+  OIII ↔ O, O3; SII ↔ S, S2; L ↔ Lum, Luminance; R, G, B ↔ Red, Green, Blue), and you confirm or change it. The
+  exposure plans then use your filter's existing Target Scheduler exposure template, or a new one named after your
+  filter (with Target Scheduler's defaults) if there's none yet.
 
 ## For developers
 
