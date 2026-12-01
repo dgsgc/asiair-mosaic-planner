@@ -45,7 +45,7 @@ The screenshots use example rigs and targets.
 
 | Your rig | What you need | Press |
 |---|---|---|
-| **ASIAIR** | A Mac with the ASIAIR app, and the free [ASIAIR Plan Sender](https://github.com/dgsgc/astro-mosaic-planner/releases/tag/sender-v0.1.4) | **Send to ASIAIR**: the Plan Sender opens with your plans; press **Send to ASIAIR** there |
+| **ASIAIR** | A Mac with the ASIAIR app, and the free [ASIAIR Plan Sender](https://github.com/dgsgc/astro-mosaic-planner/releases/tag/sender-v0.1.5) | **Send to ASIAIR**: the Plan Sender opens with your plans; press **Send to ASIAIR** there |
 | **N.I.N.A. Target Scheduler** | The free [Mosaic Planner Bridge](nina-plugin/) plugin on the N.I.N.A. PC | **Send to N.I.N.A.**: a new tab opens in your browser to confirm; press **Add** |
 | **Star Tracker Controller** | Nothing extra | **Send**: a new tab opens on the controller's page to confirm; press **Save plan** |
 

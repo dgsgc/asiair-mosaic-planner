@@ -45,13 +45,13 @@ const exposureText = (e) => `${e.filter ? `${e.filter} ` : ''}${e.count} × ${e.
 // filter names, which people choose themselves (H, H-Alpha, O3, Lum…). The same
 // rules as the planner's src/filters.js (a test there checks ALIASES match).
 const ALIASES = {
-  L: ['l', 'lum', 'luminance', 'lumi'],
+  L: ['l', 'lum', 'luminance', 'lumi', 'lu'],
   R: ['r', 'red'],
-  G: ['g', 'green'],
-  B: ['b', 'blue'],
-  Ha: ['ha', 'h', 'halpha', 'hα', 'hydrogenalpha', 'h_alpha'],
-  OIII: ['oiii', 'o', 'o3', 'oxygen', 'oxygeniii'],
-  SII: ['sii', 's', 's2', 'sulfur', 'sulphur', 'sulfurii', 'sulphurii'],
+  G: ['g', 'green', 'grn', 'gr', 'gree'],
+  B: ['b', 'blue', 'blu', 'bl'],
+  Ha: ['ha', 'h', 'halpha', 'hα', 'hydrogenalpha', 'h_alpha', 'hal', 'halp'],
+  OIII: ['oiii', 'o', 'o3', 'oxygen', 'oxygeniii', 'oxy'],
+  SII: ['sii', 's', 's2', 'sulfur', 'sulphur', 'sulfurii', 'sulphurii', 'sul', 'sulf'],
 };
 const filterKey = (name) => String(name ?? '').toLowerCase()
   .replace(/^\s*(slot\s*)?#?\d+\s*[:.)\-–]?\s*/, '')

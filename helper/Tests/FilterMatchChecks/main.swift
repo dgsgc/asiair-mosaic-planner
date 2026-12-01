@@ -16,6 +16,9 @@ t("L", long, "Lum"); t("R", long, "Red"); t("Ha", long, "H-alpha"); t("OIII", lo
 let numbered = ["1: L", "2: R", "3: G", "4: B", "5: Ha", "6: OIII", "7: SII"]
 t("Ha", numbered, "5: Ha"); t("L", numbered, "1: L"); t("SII", numbered, "7: SII")
 t("Ha", ["L (1)", "Ha (2)"], "Ha (2)")
+let four = ["Lum", "Red", "Grn", "Blu", "SII", "Ha", "OIII", "SA2"]   // the ASIAIR's four-character slot names
+t("L", four, "Lum"); t("R", four, "Red"); t("G", four, "Grn"); t("B", four, "Blu")
+t("SII", four, "SII"); t("Ha", four, "Ha"); t("OIII", four, "OIII")
 t("ha", ["HA", "OIII"], "HA")                 // case
 t("Ha", ["L", "R", "G", "B"], nil)            // missing
 t("Ha", ["H", "Ha"], "Ha")                    // exact name wins over alias

@@ -16,7 +16,7 @@ You don't need to handle any files: in the planner (in your browser on the Mac),
 
 ## Install
 
-1. Download `ASIAIR-Plan-Sender.zip` from [its release](https://github.com/dgsgc/astro-mosaic-planner/releases/tag/sender-v0.1.4), unzip it, and move **ASIAIR Plan Sender** to Applications.
+1. Download `ASIAIR-Plan-Sender.zip` from [its release](https://github.com/dgsgc/astro-mosaic-planner/releases/tag/sender-v0.1.5), unzip it, and move **ASIAIR Plan Sender** to Applications.
 2. **First opening:** the app isn't signed with a paid Apple developer certificate, so macOS warns about it. Right-click (or Control-click) the app and choose **Open**, then **Open** again. On recent macOS versions you may instead need System Settings → Privacy & Security → **Open Anyway**. You only do this once.
 3. **Allow it to operate other apps:** the first time, Plan Sender shows a button to open the right settings page. In System Settings → Privacy & Security → **Accessibility**, turn on **ASIAIR Plan Sender**. Updates keep this permission. If Plan Sender ever asks while it is switched on there, the setting belongs to an older copy: remove it with **−**, add the app again with **+** and switch it on.
 
@@ -49,7 +49,7 @@ It never starts a plan, never presses the shutter or any mount, guiding, focus o
 
 ## Known limits
 
-- **Filters:** each line's filter is picked from the wheel's slot names (L, R, G, B, Ha, OIII and SII also match Lum, Red, H, O, S and the like). A filter that matches no slot, or more than one, is left as the app had it and listed at the end; set it in the ASIAIR app. The wheel must be connected in the ASIAIR app, so its slots show.
+- **Filters:** each line's filter is picked from the wheel's slot names (L, R, G, B, Ha, OIII and SII also match Lum, Red, Grn, Blu, H, O, S, Sul and the like, in any case). A filter that matches no slot, or more than one, is left as the app had it and listed at the end; set it in the ASIAIR app. The wheel must be connected in the ASIAIR app, so its slots show.
 - **Plan options** (auto guiding, meridian flip, cooling, start and end times, end-of-plan actions) are left at the app's defaults. Set them in the app afterwards.
 - **Pop-ups:** if the ASIAIR app shows a message while Plan Sender works (for example "Device Changed"), Plan Sender stops. Close the message, delete the half-made plan in the app, and send again.
 - **Updates to the ASIAIR app** can move or rename its controls. If Plan Sender stops working after an update, please report it.

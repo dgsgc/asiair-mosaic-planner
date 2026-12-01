@@ -8,13 +8,13 @@
 
 /** Each planner filter and the wheel names that mean the same (lower case, no spaces, dashes or dots). */
 export const ALIASES = {
-  L: ['l', 'lum', 'luminance', 'lumi'],
+  L: ['l', 'lum', 'luminance', 'lumi', 'lu'],
   R: ['r', 'red'],
-  G: ['g', 'green'],
-  B: ['b', 'blue'],
-  Ha: ['ha', 'h', 'halpha', 'hα', 'hydrogenalpha', 'h_alpha'],
-  OIII: ['oiii', 'o', 'o3', 'oxygen', 'oxygeniii'],
-  SII: ['sii', 's', 's2', 'sulfur', 'sulphur', 'sulfurii', 'sulphurii'],
+  G: ['g', 'green', 'grn', 'gr', 'gree'],
+  B: ['b', 'blue', 'blu', 'bl'],
+  Ha: ['ha', 'h', 'halpha', 'hα', 'hydrogenalpha', 'h_alpha', 'hal', 'halp'],
+  OIII: ['oiii', 'o', 'o3', 'oxygen', 'oxygeniii', 'oxy'],
+  SII: ['sii', 's', 's2', 'sulfur', 'sulphur', 'sulfurii', 'sulphurii', 'sul', 'sulf'],
 };
 
 /** A wheel name without a slot number ("1: L", "#2 Red", "L (1)"), lower case, without spaces, dashes, dots or "filter". */

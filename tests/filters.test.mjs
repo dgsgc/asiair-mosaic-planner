@@ -17,6 +17,11 @@ test('matches the planner filters to common wheel names', () => {
   assert.equal(matchFilter('Ha', ['Halpha', 'OIII']), 'Halpha');
   assert.equal(matchFilter('Ha', ['1: L', '5: Ha']), '5: Ha');
   assert.equal(matchFilter('ha', ['HA']), 'HA');
+  // The ASIAIR allows four characters per slot name.
+  const four = ['Lum', 'Red', 'Grn', 'Blu', 'SII', 'Ha', 'OIII', 'SA2'];
+  for (const [f, w] of [['L', 'Lum'], ['R', 'Red'], ['G', 'Grn'], ['B', 'Blu'], ['SII', 'SII'], ['Ha', 'Ha'], ['OIII', 'OIII']]) assert.equal(matchFilter(f, four), w);
+  assert.equal(matchFilter('SII', ['Sulf', 'Oxy']), 'Sulf');
+  assert.equal(matchFilter('OIII', ['Sulf', 'Oxy']), 'Oxy');
 });
 
 test('leaves unclear or missing filters for the user', () => {

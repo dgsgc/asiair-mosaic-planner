@@ -12,13 +12,13 @@ public enum FilterMatch {
     /// Each planner filter and the wheel names that mean the same (lower case,
     /// without spaces, dashes or dots).
     static let aliases: [String: [String]] = [
-        "l": ["l", "lum", "luminance", "lumi"],
+        "l": ["l", "lum", "luminance", "lumi", "lu"],
         "r": ["r", "red"],
-        "g": ["g", "green"],
-        "b": ["b", "blue"],
-        "ha": ["ha", "h", "halpha", "hα", "hydrogenalpha", "h_alpha"],
-        "oiii": ["oiii", "o", "o3", "oxygen", "oxygeniii"],
-        "sii": ["sii", "s", "s2", "sulfur", "sulphur", "sulfurii", "sulphurii"],
+        "g": ["g", "green", "grn", "gr", "gree"],
+        "b": ["b", "blue", "blu", "bl"],
+        "ha": ["ha", "h", "halpha", "hα", "hydrogenalpha", "h_alpha", "hal", "halp"],
+        "oiii": ["oiii", "o", "o3", "oxygen", "oxygeniii", "oxy"],
+        "sii": ["sii", "s", "s2", "sulfur", "sulphur", "sulfurii", "sulphurii", "sul", "sulf"],
     ]
 
     /// A wheel name without a slot number in front ("1: L", "#2 Red", "3 - Ha")
