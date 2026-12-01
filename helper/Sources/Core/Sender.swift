@@ -438,7 +438,9 @@ public final class Sender {
         return pick
     }
 
-    func addExposure(_ e: Exposure) throws {
+    /// Adds one exposure line to the open target and returns the texts its card shows.
+    @discardableResult
+    func addExposure(_ e: Exposure) throws -> Set<String> {
         log("  adding \(e.summary)")
         let want = cardTexts(e)
         func matching() -> Int { cards().filter { want.isSubset(of: $0) }.count }
@@ -505,6 +507,46 @@ public final class Sender {
             let shown = cards().last.map { $0.sorted().joined(separator: " ") } ?? "nothing"
             throw failure("The new exposure line doesn't match \(e.summary) (the app shows: \(shown)).")
         }
+        return wantAll
+    }
+
+    /// On a target's page: the app's copy button → "Copy Schedule to All" → OK,
+    /// which gives every target of the plan this target's lines with their gain,
+    /// filter and binning (tested 1 Dec 2026; the "apply to all importing
+    /// targets" question drops the gain). The confirmation's buttons aren't
+    /// visible to accessibility, so OK is tapped at its measured spot; the
+    /// caller checks other panels afterwards.
+    func copyScheduleToAll() throws {
+        guard let copy = node("plan copy", role: "AXButton") else { throw failure("Couldn't find the copy button.") }
+        func items() -> [AXNode] {
+            els.filter { $0.role == "AXButton" && $0.label.isEmpty && $0.frame.width > 150 && $0.frame.height > 25
+                && local($0).minY < 160 && local($0).minX > win.width * 0.6 }
+                .sorted { $0.frame.minY < $1.frame.minY }
+        }
+        var menu: [AXNode] = []
+        for attempt in 1...3 {
+            copy.press()
+            debug("pressed the copy button (try \(attempt))")
+            if (try? wait("the copy menu", timeout: 2) { items().count >= 2 ? air.window : nil }) != nil { menu = items(); break }
+        }
+        guard menu.count >= 2 else { throw failure("The copy menu didn't open.") }
+        // The menu's first entry is "Copy Schedule to All" (the second is "… to Subsequent").
+        let label = els.first { $0.role == "AXStaticText" && $0.label == "Copy Schedule to All" }
+        let item = label.flatMap { l in menu.first { $0.frame.contains(CGPoint(x: l.frame.midX, y: l.frame.midY)) } } ?? menu[0]
+        item.press()
+        pause(1.0)
+        let ok = CGPoint(x: win.minX + win.width * (584.0 / 1051), y: win.minY + win.height * (480.0 / 816))
+        debug("tapping Copy Schedule to All's OK at \(ok)")
+        Mouse.click(at: ok)
+        // "Copy schedule succeeded" shows for a moment; the app ignores taps until it's gone.
+        pause(3.5)
+    }
+
+    /// Whether the open target shows exactly these lines (nil: it has none).
+    func panelMatches(_ wants: [Set<String>]) -> Bool? {
+        let shown = cards()
+        if shown.isEmpty { return nil }
+        return shown.count == wants.count && wants.allSatisfy { w in shown.contains { w.isSubset(of: $0) } }
     }
 
     /// Open one imported target from the plan page by its name, scrolling the
@@ -691,9 +733,10 @@ public final class Sender {
             air.activate()
             try createPlan(plan.name)
             try importTargets(plan.importText, first: plan.targets[0].name, count: plan.targets.count)
+            var wants: [Set<String>] = []
             for e in plan.exposures {
                 try checkStop()
-                try addExposure(e)
+                wants.append(try addExposure(e))
             }
             if ProcessInfo.processInfo.environment["ASIAIR_SEND_STOP_AFTER_FIRST"] != nil {
                 // Development aid: leave the first panel open with its lines, to try the app's own copy.
@@ -706,8 +749,38 @@ public final class Sender {
             // decline it and add the lines to each panel in turn instead.
             let many = plan.targets.count > 1 && !plan.exposures.isEmpty
             let byHand = many && plan.exposures.contains { $0.gain != nil }
+            // With a gain: Copy Schedule to All keeps it, so try that first and
+            // check two other panels; if nothing was copied, add the lines to
+            // each panel instead.
+            var copied = false
+            if byHand {
+                log("  copying the lines to every panel (Copy Schedule to All)")
+                do { try copyScheduleToAll() } catch { debug("Copy Schedule to All: \(error)") }
+            }
             try finishTarget(applyToAll: many && !byHand)
             if byHand {
+                var checks = [plan.targets[1].name]
+                if plan.targets.count > 2, let last = plan.targets.last { checks.append(last.name) }
+                var results: [Bool?] = []
+                for name in checks {
+                    try checkStop()
+                    try openTarget(name)
+                    pause(0.6)
+                    results.append(panelMatches(wants))
+                    try finishTarget(applyToAll: false)
+                }
+                if results.allSatisfy({ $0 == true }) {
+                    copied = true
+                    log("  every panel has the lines (checked \(checks.joined(separator: " and ")))")
+                } else if results.contains(where: { $0 == false }) {
+                    throw failure("Copy Schedule to All left different lines on \(checks.joined(separator: " or ")). Check the plan in the ASIAIR app.")
+                } else {
+                    log("  the lines weren't copied; adding them to each panel instead")
+                }
+            }
+            if byHand && copied {
+                try tickAll(plan.targets.map(\.name))
+            } else if byHand {
                 for target in plan.targets.dropFirst() {
                     try checkStop()
                     try openTarget(target.name)
