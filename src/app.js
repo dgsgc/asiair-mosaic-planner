@@ -31,9 +31,9 @@ function defaultState() {
 
 // The ASIAIR app recommends at least 15% overlap for imported mosaics.
 const DEFAULT_OVERLAP = 0.15;
-// Star Adventurer controller mosaics are shot with 20% overlap.
+// Star Tracker Controller mosaics are shot with 20% overlap.
 const SA_OVERLAP = 0.2;
-// Star Adventurer controllers shoot a column at a time (DEC moves within a
+// Star Tracker Controllers shoot a column at a time (DEC moves within a
 // column), so their panels go column by column, back and forth.
 const defaultOrder = (rig) => (isSa(rig) ? 'serpentine' : 'rows');
 const SEQ_TYPES = ['Light', 'Dark', 'Flat', 'Bias'];
@@ -46,7 +46,7 @@ const filterLabel = (f) => FILTERS.find(([v]) => v === f)?.[2] ?? f;
 const rigMono = (rig) => cameraNamed(rig?.camera)?.mono ?? !!rig?.mono;
 
 // What a rig's plans go to: the ASIAIR (by paste or the Plan Sender), a
-// Star Adventurer controller (sent over the network to its /plan address)
+// Star Tracker Controller (sent over the network to its /plan address)
 // or N.I.N.A.'s Target Scheduler plugin (a file for its bulk import).
 const CONTROLLERS = ['asiair', 'star-adventurer', 'nina-ts'];
 const isSa = (rig) => rig?.controller === 'star-adventurer';
@@ -651,7 +651,7 @@ function openRigForm(id) {
 function showControllerFields() {
   const form = $('#rig-form');
   const ctl = form.elements.controller.value;
-  // The address: a Star Adventurer controller's, or the N.I.N.A. PC's (for the Mosaic Planner Bridge).
+  // The address: a Star Tracker Controller's, or the N.I.N.A. PC's (for the Mosaic Planner Bridge).
   const addr = form.querySelector('.addr-row');
   addr.hidden = ctl !== 'star-adventurer' && ctl !== 'nina-ts';
   addr.querySelector('.addr-label').textContent = ctl === 'nina-ts' ? 'N.I.N.A. PC' : 'Address';
@@ -1126,7 +1126,9 @@ function renderTargets() {
   list.replaceChildren();
   $('#open-send').hidden = !state.targets.length;
   if ($('#send-dialog').open) { if (state.targets.length) renderSend(); else $('#send-dialog').close(); }
-  if (!state.targets.length) list.append(el('li', { class: 'empty' }, 'No targets yet. Find an object above, or move the sky and press Add this target.'));
+  if (!state.targets.length) list.append(el('li', { class: 'empty' }, isPhone()
+    ? 'No targets yet. Find an object above to see your rig\u2019s frame on it.'
+    : 'No targets yet. Find an object above, or move the sky and press Add this target.'));
   for (const t of state.targets) {
     const rig = rigById(t.rigId);
     list.append(el('li', {
@@ -1273,7 +1275,7 @@ function renderEditor() {
 function renderSeqs(t) {
   const list = $('#seq-list');
   // Leave the list alone while someone is typing in it.
-  // Star Adventurer controllers set the camera's ISO themselves and don't
+  // Star Tracker Controllers set the camera's ISO themselves and don't
   // bin, so gain and binning are shown greyed out for them.
   const sa = isSa(rigById(t.rigId));
   // Mono rigs (not the Star Adventurer, a DSLR) choose a filter per line.
@@ -1298,7 +1300,7 @@ function renderSeqs(t) {
     binSel.value = String(s.bin);
     if (sa) {
       binSel.disabled = true;
-      binSel.title = 'The Star Adventurer controller doesn’t bin';
+      binSel.title = 'The Star Tracker Controller doesn’t bin';
     }
     const num = (k, label, attrs = {}) => {
       const inp = el('input', { type: 'number', 'data-i': i, 'data-k': k, min: '0', 'aria-label': label, ...attrs });
@@ -1315,7 +1317,7 @@ function renderSeqs(t) {
       ...(mono ? [filterSel] : []),
       num('exp', 'Exposure in seconds', { step: 'any' }),
       sa
-        ? el('input', { type: 'text', disabled: '', 'aria-label': 'Gain (set by the controller)', placeholder: 'ISO', title: 'The Star Adventurer controller sets the camera’s ISO itself' })
+        ? el('input', { type: 'text', disabled: '', 'aria-label': 'Gain (set by the controller)', placeholder: 'ISO', title: 'The Star Tracker Controller sets the camera’s ISO itself' })
         : num('gain', 'Gain (blank for default)', { step: '1', placeholder: 'auto' }),
       num('repeat', 'Frame count', { step: '1' }),
       binSel,
@@ -1324,7 +1326,7 @@ function renderSeqs(t) {
   updateSeqSummary(t);
 }
 
-// A Star Adventurer controller shoots only the first Light line.
+// A Star Tracker Controller shoots only the first Light line.
 const firstLight = (seqs) => seqs.filter((s) => s.type === 'Light' && Number(s.exp) > 0 && Number(s.repeat) > 0).slice(0, 1);
 
 function updateSeqSummary(t) {
@@ -1343,10 +1345,10 @@ function updateSeqSummary(t) {
     const extra = t.seqs.length - used.length;
     note.classList.toggle('warn', extra > 0 || !used.length);
     note.textContent = !used.length
-      ? 'The Star Adventurer controller needs a Light line: it shoots only the first one.'
+      ? 'The Star Tracker Controller needs a Light line: it shoots only the first one.'
       : extra > 0
-        ? `The Star Adventurer controller shoots only the first Light line; the other ${extra === 1 ? 'line is' : `${extra} lines are`} ignored. The controller sets the ISO itself; gain and binning don’t apply.`
-        : 'The Star Adventurer controller shoots this Light line on every panel and sets the ISO itself, so gain and binning don’t apply.';
+        ? `The Star Tracker Controller shoots only the first Light line; the other ${extra === 1 ? 'line is' : `${extra} lines are`} ignored. The controller sets the ISO itself; gain and binning don’t apply.`
+        : 'The Star Tracker Controller shoots this Light line on every panel and sets the ISO itself, so gain and binning don’t apply.';
   }
   let text = per
     ? (n > 1
@@ -1852,7 +1854,7 @@ async function sendToTs() {
 // browser). A confirmed send clears them; handing plans to the Plan Sender counts.
 const canSendLater = (rig) => !!rig && (isNina(rig) || isSa(rig) || inApp || onMac);
 const addPageSends = new Map(); // Add page link id → {origin, ids}
-const controllerSends = new Map(); // Star Adventurer controller page link id → {origin, ids}
+const controllerSends = new Map(); // Star Tracker Controller page link id → {origin, ids}
 let asiairHandoff = null; // targets last handed to the Mac app's Send panel
 
 function waitingGroups() {
@@ -1954,7 +1956,7 @@ function setupLater() {
     addPageSends.delete(d.id);
     clearLater(sent.ids);
   });
-  // The Star Adventurer controller's page says when it has saved a link's plan.
+  // The Star Tracker Controller's page says when it has saved a link's plan.
   window.addEventListener('message', (e) => {
     const d = e.data;
     if (!d || d.app !== 'star-tracker-controller' || d.saved !== true || typeof d.id !== 'string') return;
@@ -2121,7 +2123,7 @@ function setupCsv() {
       status.textContent = `Couldn't open the Send panel: ${e.message || e}`;
     }
   };
-  // Straight to a Star Adventurer controller: POST the same send file to its /plan.
+  // Straight to a Star Tracker Controller: POST the same send file to its /plan.
   const saStatus = $('#sa-status');
   const sendToRig = async (targets) => {
     const rig = rigById(targets[0].rigId);

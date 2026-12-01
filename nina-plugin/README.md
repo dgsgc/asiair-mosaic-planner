@@ -37,7 +37,7 @@ It isn't in N.I.N.A.'s plugin list yet, so it's installed by hand. It takes a co
 
 1. **Find the N.I.N.A. PC's address.** On that PC, open a Command Prompt and type `ipconfig`: use the **IPv4
    Address**, for example `192.168.1.20`. (A Tailscale address works too.)
-2. **In the planner, set up the rig:** press **Add rig** (or the cog of an existing rig), set **Controller** to
+2. **In the planner, set up the rig:** press **Add rig** (or the cog of an existing rig), set **Sends to** to
    **N.I.N.A. Target Scheduler**, and type the address into **N.I.N.A. PC**.
 3. **Plan a target** for that rig and add its exposure lines. On a mono camera, pick a filter for each line
    (L, R, G, B, Ha, SII or OIII). Your N.I.N.A. filters don't need the same names: the plugin matches them up

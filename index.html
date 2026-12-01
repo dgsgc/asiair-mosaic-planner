@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Astro Mosaic Planner</title>
-  <meta name="description" content="Plan targets and mosaics on real sky images, then send them to your rig: the ASIAIR app, N.I.N.A.'s Target Scheduler or a Star Adventurer controller.">
+  <meta name="description" content="Plan targets and mosaics on real sky images, then send them to your rig: the ASIAIR app, N.I.N.A.'s Target Scheduler or a Star Tracker Controller.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M6 24L14 9L26 20' fill='none' stroke='%23c9d1ff' stroke-width='1.6' stroke-opacity='.55'/%3E%3Ccircle cx='14' cy='9' r='6.2' fill='none' stroke='%234fb06d' stroke-width='2'/%3E%3Ccircle cx='6' cy='24' r='3.4' fill='%233bb3a1'/%3E%3Ccircle cx='14' cy='9' r='2.6' fill='%23c9d1ff'/%3E%3Ccircle cx='26' cy='20' r='3.4' fill='%235b8ff0'/%3E%3C/svg%3E">
   <link rel="manifest" href="src/app.webmanifest">
   <link rel="apple-touch-icon" href="src/icon-180.png">
@@ -221,7 +221,7 @@
       <div class="send" id="send">
         <div id="send-sa" class="send-ways" hidden>
           <div class="way">
-            <h3>Straight to the Star Adventurer controller</h3>
+            <h3>Straight to the Star Tracker Controller</h3>
             <p class="hint">Sends the panels and the first Light line to the controller. It only stores the plan: nothing moves or shoots until you start it on the controller’s page. <span class="web-only">Send opens the controller’s page in a new tab; press Save plan there.</span></p>
             <div class="row">
               <button id="sa-send">Send</button>
@@ -313,9 +313,9 @@
       <div class="rig-sec sec-basics">
         <label class="s4">Name <input name="name" required maxlength="40" autofocus></label>
         <label class="s2">Colour <input name="color" type="color"></label>
-        <label class="s3">Controller <select name="controller">
-          <option value="asiair">ASIAIR</option>
-          <option value="star-adventurer">Star Adventurer controller</option>
+        <label class="s3">Sends to <select name="controller">
+          <option value="asiair">ASIAIR app</option>
+          <option value="star-adventurer">Star Tracker Controller</option>
           <option value="nina-ts">N.I.N.A. Target Scheduler</option>
         </select></label>
         <label class="s3 addr-row"><span class="addr-label">Address</span> <input name="address" placeholder="http://rig.local" maxlength="120"></label>

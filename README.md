@@ -1,7 +1,7 @@
 # Astro Mosaic Planner
 
 **Plan your targets and mosaics on real sky images during the day, then send them to your rig, exposures
-included.** It works with the ZWO ASIAIR, N.I.N.A.'s Target Scheduler and a Star Adventurer controller, and you
+included.** It works with the ZWO ASIAIR, N.I.N.A.'s Target Scheduler and a Star Tracker Controller, and you
 can plan every rig side by side.
 
 **[Open the planner](https://dgsgc.github.io/astro-mosaic-planner/app/)** in any modern browser (Mac, Windows,
@@ -13,8 +13,8 @@ Linux, iPad). Free and open source (MIT). No account or cloud needed: your rigs 
 ## Quick tour
 
 **1. Add your rig.** Press **Add rig** and pick your telescope (or lens), reducer and camera from the lists; the
-focal length and sensor size fill in by themselves. Set **Controller** to how the rig is run: ASIAIR, N.I.N.A.
-Target Scheduler or Star Adventurer controller. Each rig gets its own colour.
+focal length and sensor size fill in by themselves. Set **Sends to** to how the rig is run: ASIAIR app, N.I.N.A.
+Target Scheduler or Star Tracker Controller. Each rig gets its own colour.
 
 **2. Find a target.** Type a name or catalogue number (Soul Nebula, M31, Sh2-155, NGC 7000) and press **Find**,
 or click a labelled object on the sky. Your rig's frame is drawn on it. Pick the size and press **Add as target**
@@ -47,7 +47,7 @@ The screenshots use example rigs and targets.
 |---|---|---|
 | **ASIAIR** | A Mac with the ASIAIR app, and the free [ASIAIR Plan Sender](https://github.com/dgsgc/astro-mosaic-planner/releases/tag/sender-v0.1.3) | **Send to ASIAIR**: the Plan Sender opens with your plans; press **Send to ASIAIR** there |
 | **N.I.N.A. Target Scheduler** | The free [Mosaic Planner Bridge](nina-plugin/) plugin on the N.I.N.A. PC | **Send to N.I.N.A.**: a new tab opens in your browser to confirm; press **Add** |
-| **Star Adventurer controller** | Nothing extra | **Send**: a new tab opens on the controller's page to confirm; press **Save plan** |
+| **Star Tracker Controller** | Nothing extra | **Send**: a new tab opens on the controller's page to confirm; press **Save plan** |
 
 Your device needs to be on the same network as the rig (or on Tailscale), and the rig switched on. Planning ahead?
 **Send later** keeps the targets under **Waiting to send**, the planner reminds you when you next open it, and
@@ -79,7 +79,7 @@ backs up Target Scheduler's database first.
 **No plugin?** **Save file** writes a CSV for Target Scheduler's own bulk import (one row per panel; the exposure
 plans come from a template target you pick when importing).
 
-### Star Adventurer controller
+### Star Tracker Controller
 
 For the [Star Tracker Controller](https://github.com/dgsgc/star-tracker-controller): set the rig's **Address** (for
 example `http://rig.local`). **Send** opens the controller's page in a new tab with the plan; press **Save plan**
@@ -118,7 +118,7 @@ its own window. An installed copy keeps its own rigs and targets, so move them a
 and **Open saved file**.
 
 **Can I use it on an iPad?** Yes. For an ASIAIR, copy the panels into the ASIAIR app; for N.I.N.A. and the Star
-Adventurer controller, sending works as on a computer.
+Tracker Controller, sending works as on a computer.
 
 **What about the Mac app?** The planner used to come as a Mac app too. It's been retired now that the browser can do
 everything: its last version (0.1.7) still works, and says how to move your rigs and targets to the browser

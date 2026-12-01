@@ -282,7 +282,7 @@ export function panelName(name, panel, count) {
  *                direction closer to east–west, and within each group swept
  *                along the direction closer to north–south, reversing each
  *                group. Consecutive panels then differ in DEC, apart from one
- *                RA step per group (a Star Adventurer controller moves DEC
+ *                RA step per group (a Star Tracker Controller moves DEC
  *                itself). `pa` is the frame top's position angle: near 0°/180°
  *                that sweeps down the columns, near 90°/270° along the rows.
  */
@@ -355,7 +355,7 @@ export function senderFile(plans, { rig = null, created = new Date().toISOString
 }
 
 /**
- * Where a Star Adventurer controller takes plans: its address plus /plan.
+ * Where a Star Tracker Controller takes plans: its address plus /plan.
  * Accepts "rig.local", "http://rig.local", "http://192.168.1.50:8080/" and so on.
  * The controller receives the same send file as the ASIAIR Plan Sender, by HTTP POST.
  */
