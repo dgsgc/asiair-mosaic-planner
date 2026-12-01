@@ -13,7 +13,7 @@ const DATA = 'https://cdn.jsdelivr.net/npm/d3-celestial@0.7.35/data/';
 export const NGC_MAX_FOV = 20;
 
 // group: 'sky' (drawn lines and names) or 'objects' (catalogues).
-// d3: the catalogue prefix in d3-celestial's list ("RCW 58").
+// d3: the catalogue prefix (or prefixes) in d3-celestial's list ("RCW 58").
 // own: the key in data/nebulae.json, with how to write its names.
 export const LAYERS = [
   { id: 'grid', short: 'Grid', label: 'Coordinate grid', group: 'sky', colour: '#8fb3ff' },
@@ -31,6 +31,9 @@ export const LAYERS = [
   { id: 'rcw', short: 'RCW', label: 'RCW HII regions (southern sky)', group: 'objects', colour: '#ff8f6b', d3: 'RCW', zoomed: true },
   { id: 'vdb', short: 'vdB', label: 'van den Bergh reflection nebulae', group: 'objects', colour: '#7fb8ff', d3: 'VdB', zoomed: true },
   { id: 'snr', short: 'SNR', label: 'Supernova remnants', group: 'objects', colour: '#6fe0c8', d3: 'SNR', zoomed: true },
+  { id: 'pn', short: 'PN', label: 'Planetary nebulae without an NGC or IC number (528)', group: 'objects', colour: '#b6f36b', d3: ['PK', 'PN'], zoomed: true },
+  { id: 'cr', short: 'Cr', label: 'Collinder open clusters (119)', group: 'objects', colour: '#ffe07a', d3: 'Cr', zoomed: true },
+  { id: 'vdbh', short: 'vdBH', label: 'van den Bergh–Hagen open clusters, southern sky (112)', group: 'objects', colour: '#e6c3ff', d3: 'VdBH', zoomed: true },
 ];
 const byId = new Map(LAYERS.map((l) => [l.id, l]));
 const COLOURS = Object.fromEntries(LAYERS.map((l) => [l.id, l.colour]));
@@ -166,7 +169,7 @@ export function skyLayers(A, aladin) {
         // d3-celestial's deep-sky list down to magnitude 14.
         const data = await load('dsos.14.json');
         cat.addSources(data.features
-          .filter((f) => String(f.properties.desig).split(' ')[0] === layer.d3)
+          .filter((f) => [].concat(layer.d3).includes(String(f.properties.desig).split(' ')[0]))
           .map((f) => {
             const [ra, dec] = f.geometry.coordinates;
             const p = f.properties;
