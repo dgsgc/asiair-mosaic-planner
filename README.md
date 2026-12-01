@@ -93,8 +93,8 @@ there. It stores the panels and the first Light line; nothing moves until you st
 - **Sky view:** DSS, Pan-STARRS, SDSS and other surveys, plus a narrowband (OIII, Hα, SII) survey and a whole-sky
   hydrogen-alpha map for faint nebulae. **Show** adds a coordinate grid and constellations; **Objects** labels
   Messier, NGC, IC, Sharpless, LBN, LDN, Barnard and other catalogues.
-- **Search:** about 8,700 objects (NGC and IC to magnitude 14, and the Sharpless, LBN, LDN and Barnard
-  catalogues), 113 common names such as Pacman, Elephant's Trunk and Horsehead, catalogue numbers written any way
+- **Search:** about 9,400 objects in 11 catalogues (Messier; NGC and IC to magnitude 14; Sharpless, LBN, LDN,
+  Barnard, Cederblad, RCW, van den Bergh and supernova remnants), 113 common names such as Pacman, Elephant's Trunk and Horsehead, catalogue numbers written any way
   (Sh2-155, sh2 155, ngc7000), anything else through SIMBAD, NED and VizieR, or coordinates such as
   "05 35 17, -05 23 28".
 - **Browse:** with no target open, drag around the sky with your rig's frame in the middle and press **Add this
