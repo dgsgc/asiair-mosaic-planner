@@ -8,6 +8,7 @@ import { LAYERS, skyLayers, upgradeLayers } from './layers.js';
 import { nightSamples, nightSummary, nightNoon, darkness, moonIllumination, moonWaxing, moonPosition, crossings } from './sky.js';
 import { nameIndex, findLocal, sesameQueries, squash } from './search.js';
 import { mapFilters } from './filters.js';
+import { encodeHand } from './handoff.js';
 import {
   CAMERAS, TELESCOPES, REDUCERS, GUIDE_SCOPES, GUIDE_CAMERAS,
   allCameras, cameraNamed, telescopeNamed, reducerNamed, guideScopeNamed, guideScale, currentCameraName,
@@ -1609,6 +1610,7 @@ function renderSend() {
   $('#ts-file').textContent = say('Save file');
   for (const id of ['send-go', 'sender-file', 'copy-go', 'download-text', 'sa-send', 'sa-file', 'ts-file']) $(`#${id}`).disabled = !sel.length;
   $('#csv-text').value = sel.length ? textForTargets(sel) : '';
+  updateHand(sel);
   $('#later-row').hidden = !canSendLater(rig);
   $('#later-hint').hidden = !!$('#later-status').textContent;
   $('#send-later').disabled = !sel.length;
@@ -1618,7 +1620,7 @@ function renderSend() {
   // The Plan Sender (0.1.4 and later) picks each line's filter on the wheel by name.
   const used = rigMono(rig) ? [...new Set(sel.flatMap((t) => t.seqs.filter((q) => q.filter && q.type !== 'Dark' && q.type !== 'Bias').map((q) => filterLabel(q.filter))))] : [];
   const fw = $('#asiair-filters');
-  fw.hidden = !used.length || isSa(rig) || isNina(rig);
+  fw.hidden = !used.length || isSa(rig) || isNina(rig) || !(inApp || onMac);   // only where the Plan Sender runs
   fw.textContent = used.length ? `The Plan Sender picks each line’s filter (${used.join(', ')}) on your wheel by name: Hα also matches H, OIII matches O, and so on. If one doesn’t match, it says so at the end; set that one in the ASIAIR app.` : '';
   $('#ts-send').textContent = sel.length > 1 ? `Send ${sel.length} targets to Target Scheduler` : 'Send to Target Scheduler';
   if (!inApp) {
@@ -1993,6 +1995,64 @@ function openSend(id) {
   if (!dlg.open) dlg.showModal();
 }
 
+// ---- hand-over to a phone or tablet ------------------------------------
+// The Send window's QR code opens hand.html on the phone or tablet with the
+// ASIAIR app, with the plans in the link (handoff.js): a button to copy each
+// plan's panels, and the exposure lines to add there.
+let handFile = null;   // the send-file builder, from setupCsv
+let qrLib = null;
+const loadQr = () => (qrLib ??= import('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/+esm')
+  .then((m) => m.default ?? m).catch((e) => { qrLib = null; throw e; }));
+const HAND_QR_MAX = 1800;  // link length that still scans easily from a screen
+let handSeq = 0;
+
+function qrSvg(qr) {
+  const n = qr.getModuleCount();
+  const q = 4;  // quiet zone, in modules
+  let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d += `M${c + q} ${r + q}h1v1h-1z`;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', `0 0 ${n + 2 * q} ${n + 2 * q}`);
+  svg.setAttribute('shape-rendering', 'crispEdges');
+  svg.innerHTML = `<rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/>`;
+  return svg;
+}
+
+async function updateHand(sel) {
+  const box = $('#hand-box');
+  const seq = ++handSeq;
+  if (!handFile || !sel.length || inApp || !/^https?:$/.test(location.protocol)) { box.hidden = true; return; }
+  const code = await encodeHand(handFile(sel));
+  if (seq !== handSeq) return;
+  const link = new URL(`hand.html#p=${code}`, location.href).href;
+  $('#hand-link').href = link;
+  box.hidden = false;
+  // A tablet or phone is already where the ASIAIR app is: just the link, no QR code.
+  const touch = navigator.maxTouchPoints > 1;
+  box.classList.toggle('touch', touch);
+  if (touch) return;
+  const qrBox = $('#hand-qr');
+  const note = $('#hand-qr-note');
+  note.textContent = '';
+  if (link.length > HAND_QR_MAX) {
+    qrBox.hidden = true;
+    note.textContent = ' (Too many panels for one QR code: tick fewer targets, or open the copy page and share its link.)';
+    return;
+  }
+  try {
+    const qrcode = await loadQr();
+    if (seq !== handSeq) return;
+    const qr = qrcode(0, 'L');
+    qr.addData(link, 'Byte');
+    qr.make();
+    qrBox.replaceChildren(qrSvg(qr));
+    qrBox.hidden = false;
+  } catch {
+    qrBox.hidden = true;
+    note.textContent = ' (The QR code couldn’t be made just now; it needs the internet the first time.)';
+  }
+}
+
 function setupSend() {
   $('#open-send').addEventListener('click', () => openSend(null));
   $('#editor-send').addEventListener('click', () => openSend(selected()?.id));
@@ -2083,6 +2143,7 @@ function setupCsv() {
       angle: targetAngle(t),
     })), { rig: rig ? { name: rig.name, focalLength: rig.focalLength, fov: rigFov(rig), angle: rigAngle(rig) } : null });
   };
+  handFile = buildSendFile;
   const sendFile = (targets, out = status) => {
     const rig = rigById(targets[0].rigId);
     const file = buildSendFile(targets);

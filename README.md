@@ -61,6 +61,12 @@ the plans (your browser asks the first time). Press **Send to ASIAIR** there and
 each target becomes its own ASIAIR plan, every panel with its exposure lines and filters (matched to your wheel's
 names, so Hα also finds a slot called H). Nothing is started.
 
+**No Mac?** On Windows, an iPad or a phone, open **Paste into the ASIAIR app by hand** in the Send window. On a
+computer it shows a QR code: scan it with the phone or tablet that runs the ASIAIR app, and a page opens there with a
+**Copy** button for each plan's panels and the exposure lines (filters, exposures, gain) to add. In the ASIAIR app,
+make a plan, tap **Import** and paste, add the lines to one panel and use **Copy Schedule to All**. On an iPad the
+same page opens with **Open the copy page**. The plan travels in the link itself, not through any server.
+
 **Installing the Plan Sender:** download it, unzip it and move it to Applications. The first time, right-click it
 and choose **Open** (it isn't signed with a paid Apple certificate). To send, allow it under System Settings →
 Privacy & Security → **Accessibility** (its window has a button for this). More: [helper/README.md](helper/README.md).
@@ -121,8 +127,9 @@ uploaded. Press **Save rigs & targets** now and then to keep a copy (the planner
 its own window. An installed copy keeps its own rigs and targets, so move them across with **Save rigs & targets**
 and **Open saved file**.
 
-**Can I use it on an iPad?** Yes. For an ASIAIR, copy the panels into the ASIAIR app; for N.I.N.A. and the Star
-Tracker Controller, sending works as on a computer.
+**Can I use it on an iPad or Windows?** Yes. For an ASIAIR, the copy page (see **No Mac?** above) gets the panels
+into the ASIAIR app with one tap and lists the lines to add; for N.I.N.A. and the Star Tracker Controller, sending
+works as on a Mac.
 
 **What about the Mac app?** The planner used to come as a Mac app too. It's been retired now that the browser can do
 everything: its last version (0.1.7) still works, and says how to move your rigs and targets to the browser
@@ -160,6 +167,8 @@ Mac, **Open Planner.command** does that for you. It can also be hosted as-is on 
 published by `.github/workflows/pages.yml` (the project page from `site/` at the top, the planner under `app/`).
 
 - `src/mosaic.js`: the geometry and file formats, with no browser code.
+- `hand.html`, `src/hand.js`, `src/handoff.js`: the copy page for a phone or tablet, and its link format (the plans,
+  compressed, after the `#`).
 - `src/equipment.js`: the equipment lists (add a line to add a camera or telescope).
 - `src/app.js`: the page: rigs, targets, the sky view, copying and sending.
 - `src/search.js`: finding targets: common names, catalogue numbers, then Sesame.

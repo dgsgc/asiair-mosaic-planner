@@ -279,6 +279,16 @@
               <button id="download-text" class="ghost small" title="Download as a text file">Download</button>
             </div>
             <p id="copy-status" class="hint" role="status"></p>
+            <div id="hand-box" class="hand-box web-only" hidden>
+              <div id="hand-qr" class="hand-qr" role="img" aria-label="QR code for the copy page"></div>
+              <div>
+                <p class="hint qr-only"><b>ASIAIR app on a phone or tablet?</b> Scan this with its camera: a page opens there with a
+                  button to copy the panels and the exposure lines to add.</p>
+                <p class="hint touch-only">The copy page has a button for each plan’s panels and the exposure lines to add in the ASIAIR app.</p>
+                <p class="hint"><a id="hand-link" href="hand.html" target="_blank" rel="noopener">Open the copy page</a>
+                  <span id="hand-qr-note"></span></p>
+              </div>
+            </div>
             <details id="csv-box" class="more">
             <summary>Show the plan details</summary>
             <textarea id="csv-text" readonly rows="6" spellcheck="false" aria-label="Plan text for the ASIAIR app"></textarea>

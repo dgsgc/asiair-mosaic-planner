@@ -372,3 +372,13 @@ a:hover { text-decoration-thickness: 2px; }
 .in-app .app-only { display: block; }
 .retire-note { margin: 8px 0 0; padding: 8px 10px; border: 1px solid var(--warn); border-radius: 8px; font-size: 12px; line-height: 1.45; color: var(--text); }
 .retire-note a { color: inherit; }
+
+/* Send window: QR code for the copy page on a phone or tablet (hand.html). */
+.hand-box { display: flex; gap: 14px; align-items: flex-start; margin: 10px 0 4px; }
+.hand-box[hidden] { display: none; }
+.hand-qr { flex: 0 0 auto; width: 148px; border-radius: 6px; overflow: hidden; }
+.hand-qr svg { display: block; width: 100%; height: auto; }
+.hand-box .hint { margin: 0 0 6px; }
+@media (max-width: 520px) { .hand-box { flex-direction: column; } }
+.hand-box .touch-only, .hand-box.touch .qr-only, .hand-box.touch .hand-qr { display: none; }
+.hand-box.touch .touch-only { display: block; }
