@@ -5,12 +5,15 @@
 // LBN, LDN and Barnard catalogues ship with the planner (data/nebulae.json,
 // made by tools/build_catalogues.py from VizieR), because d3-celestial's list
 // misses many of them. Each is loaded the first time it's switched on, and
-// none depends on the CDS servers.
+// none depends on the CDS servers. PGC galaxies (HyperLEDA) are too many to
+// ship: they're looked up on VizieR for the part of the sky in view.
 
 const DATA = 'https://cdn.jsdelivr.net/npm/d3-celestial@0.7.35/data/';
 
 // Deep-sky catalogues are too many to show over a wide view.
 export const NGC_MAX_FOV = 20;
+// PGC galaxies are looked up for the view, only once it's this narrow (degrees).
+export const PGC_MAX_FOV = 1.5;
 
 // group: 'sky' (drawn lines and names) or 'objects' (catalogues).
 // d3: the catalogue prefix (or prefixes) in d3-celestial's list ("RCW 58").
@@ -35,6 +38,7 @@ export const LAYERS = [
   { id: 'pn', short: 'PN', label: 'Planetary nebulae without an NGC or IC number (528)', group: 'objects', colour: '#b6f36b', d3: ['PK', 'PN'], zoomed: true },
   { id: 'cr', short: 'Cr', label: 'Collinder open clusters (119)', group: 'objects', colour: '#ffe07a', d3: 'Cr', zoomed: true },
   { id: 'vdbh', short: 'vdBH', label: 'van den Bergh–Hagen open clusters, southern sky (112)', group: 'objects', colour: '#e6c3ff', d3: 'VdBH', zoomed: true },
+  { id: 'pgc', short: 'PGC', label: 'PGC galaxies (HyperLEDA), looked up online for the part of the sky in view. On with the DESI Legacy sky', group: 'objects', colour: '#ffc98a', zoomed: 'deep' },
 ];
 const byId = new Map(LAYERS.map((l) => [l.id, l]));
 const COLOURS = Object.fromEntries(LAYERS.map((l) => [l.id, l.colour]));
@@ -88,6 +92,67 @@ function sized(src, size) {
   // Without a position angle an ellipse would point the wrong way: draw a circle of the full size.
   if (size && size[0] > 0) src.outline = size[2] == null ? [size[0], size[0], null] : size;
   return src;
+}
+
+// ---- PGC galaxies ---------------------------------------------------------
+// HyperLEDA's PGC catalogue on VizieR (VII/237, about a million galaxies),
+// asked for a circle around the view. Harvard's copy first: it answers pages
+// from other sites (CORS); Strasbourg's is the fallback.
+const PGC_URLS = [
+  'https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?',
+  'https://vizier.cds.unistra.fr/viz-bin/asu-tsv?',
+];
+const PGC_MAX_ROWS = 3000;
+
+/** The VizieR query for PGC galaxies within r degrees of ra, dec. */
+export function pgcQuery(ra, dec, r) {
+  const q = new URLSearchParams({
+    '-source': 'VII/237/pgc',
+    '-c': `${ra.toFixed(5)} ${dec >= 0 ? '+' : ''}${dec.toFixed(5)}`,
+    '-c.rd': r.toFixed(3),
+    '-out.add': '_RAJ,_DEJ',
+    '-oc.form': 'd',
+    '-out': 'PGC,logD25,logR25,PA,MType,ANames',
+    '-out.max': String(PGC_MAX_ROWS),
+    '-sort': '-logD25',
+  });
+  return q.toString();
+}
+
+/** A galaxy's best-known name from HyperLEDA's other names: NGC, IC or UGC, else its PGC number. */
+export function pgcName(pgc, anames = '') {
+  const names = String(anames).trim().split(/\s{2,}|\s(?=[A-Z])/).filter(Boolean);
+  for (const prefix of ['NGC', 'IC', 'UGC']) {
+    const n = names.find((x) => new RegExp(`^${prefix}\\d`).test(x));
+    if (n) return `${prefix} ${n.slice(prefix.length)}`;
+  }
+  return `PGC ${pgc}`;
+}
+
+/**
+ * Galaxies from a VizieR tab-separated answer: name, position, and size as
+ * [major, minor] arcminutes and position angle (null when not known).
+ */
+export function parsePgc(text) {
+  const out = [];
+  let cols = null;
+  for (const line of String(text).split('\n')) {
+    if (!line || line.startsWith('#')) continue;
+    const f = line.split('\t');
+    if (!cols) { cols = f.map((c) => c.trim()); continue; }
+    const get = (c) => (f[cols.indexOf(c)] ?? '').trim();
+    const pgc = Number(get('PGC'));
+    const ra = Number(get('_RAJ2000'));
+    const dec = Number(get('_DEJ2000'));
+    if (!(pgc > 0) || !Number.isFinite(ra) || !Number.isFinite(dec) || get('_RAJ2000') === '') continue;
+    const logD = get('logD25');
+    const major = logD === '' ? null : 0.1 * 10 ** Number(logD);
+    const logR = get('logR25');
+    const minor = major && logR !== '' ? major / 10 ** Number(logR) : major;
+    const pa = get('PA') === '' ? null : Number(get('PA'));
+    out.push({ pgc, ra, dec, name: pgcName(pgc, get('ANames')), type: get('MType'), size: major ? [major, minor, pa] : null });
+  }
+  return out;
 }
 
 const rad = Math.PI / 180;
@@ -192,6 +257,11 @@ export function skyLayers(A, aladin) {
       return cat;
     }
     const layer = byId.get(id);
+    if (id === 'pgc') {
+      const cat = A.catalog({ name: layer.label, shape: 'circle', sourceSize: 6, color: layer.colour, displayLabel: true, labelColumn: 'name', labelColor: layer.colour, labelFont: '11px sans-serif' });
+      aladin.addCatalog(cat);
+      return cat;
+    }
     if (layer?.d3 || layer?.own) {
       const cat = A.catalog({ name: layer.label, shape: layer.shape || 'circle', sourceSize: 7, color: layer.colour, displayLabel: true, labelColumn: 'name', labelColor: layer.colour, labelFont: '11px sans-serif' });
       aladin.addCatalog(cat);
@@ -217,7 +287,8 @@ export function skyLayers(A, aladin) {
   // Layers that should only show when zoomed in.
   const wanted = new Map();
   let fov = aladin.getFov()[0];
-  const visible = (id) => wanted.get(id) && (!byId.get(id)?.zoomed || fov <= NGC_MAX_FOV);
+  const maxFov = (id) => (byId.get(id)?.zoomed === 'deep' ? PGC_MAX_FOV : byId.get(id)?.zoomed ? NGC_MAX_FOV : Infinity);
+  const visible = (id) => wanted.get(id) && fov <= maxFov(id);
   async function refresh(id) {
     if (!made.has(id)) return;
     const layer = await made.get(id).catch(() => null);
@@ -227,8 +298,67 @@ export function skyLayers(A, aladin) {
     fov = Array.isArray(f) ? f[0] : f;
     for (const l of LAYERS) if (l.zoomed) refresh(l.id);
     drawSoon();
+    pgcSoon();
   });
-  aladin.on('positionChanged', () => drawSoon());
+  aladin.on('positionChanged', () => { drawSoon(); pgcSoon(); });
+
+  // PGC galaxies: looked up for a circle a little bigger than the view, and
+  // kept, so moving about nearby asks again only past the circles already got.
+  const pgcGot = new Map();   // PGC number → galaxy
+  const pgcCircles = [];      // [ra, dec, radius] already asked for
+  let pgcTimer = null;
+  let pgcBusy = false;
+  const sep = (ra1, dec1, ra2, dec2) => Math.acos(Math.min(1, Math.sin(dec1 * rad) * Math.sin(dec2 * rad)
+    + Math.cos(dec1 * rad) * Math.cos(dec2 * rad) * Math.cos((ra1 - ra2) * rad))) / rad;
+  function pgcSoon() {
+    if (!visible('pgc')) return;
+    clearTimeout(pgcTimer);
+    pgcTimer = setTimeout(fetchPgc, 500);
+  }
+  async function fetchPgc() {
+    if (!visible('pgc') || pgcBusy) return;
+    const [w, h] = aladin.getSize();
+    const reach = (Math.hypot(w, h) / w) * fov / 2;    // centre to corner, degrees
+    const [ra, dec] = aladin.getRaDec();
+    if (pgcCircles.some(([r0, d0, rr]) => sep(ra, dec, r0, d0) + reach <= rr)) return;
+    const r = Math.min(2, Math.max(0.3, reach * 1.5));
+    pgcBusy = true;
+    try {
+      let text = null;
+      for (const base of PGC_URLS) {
+        try {
+          const ctl = new AbortController();
+          const timer = setTimeout(() => ctl.abort(), 12000);
+          const res = await fetch(base + pgcQuery(ra, dec, r), { signal: ctl.signal }).finally(() => clearTimeout(timer));
+          if (!res.ok) continue;
+          text = await res.text();
+          break;
+        } catch { /* try the next copy */ }
+      }
+      if (text === null) return;
+      if (pgcGot.size > 20000) { pgcGot.clear(); pgcCircles.length = 0; }
+      for (const g of parsePgc(text)) pgcGot.set(g.pgc, g);
+      pgcCircles.push([ra, dec, r]);
+      await fillPgc();
+    } finally {
+      pgcBusy = false;
+    }
+    pgcSoon();   // the view may have moved on while asking
+  }
+  // NGC and IC galaxies already shown by their own layers aren't drawn twice.
+  async function fillPgc() {
+    const cat = made.has('pgc') ? await made.get('pgc').catch(() => null) : null;
+    if (!cat) return;
+    const shownElsewhere = new Set();
+    for (const id of ['ngc', 'ic']) {
+      if (!wanted.get(id) || !ready.has(id)) continue;
+      for (const src of ready.get(id).getSources?.() ?? ready.get(id).sources ?? []) shownElsewhere.add(src.data?.name);
+    }
+    cat.removeAll();
+    cat.addSources([...pgcGot.values()].filter((g) => !shownElsewhere.has(g.name))
+      .map((g) => sized(A.source(g.ra, g.dec, { name: g.name, type: g.type, pgc: `PGC ${g.pgc}` }), g.size)));
+    drawSoon();
+  }
 
   // Object catalogues once made, for finding the object under a click.
   const ready = new Map();
@@ -309,6 +439,8 @@ export function skyLayers(A, aladin) {
     if (layer && isObjects(id)) ready.set(id, layer);
     if (layer) (visible(id) ? layer.show() : layer.hide());
     if (isObjects(id)) drawSoon();
+    if (id === 'pgc') { if (on) { await fillPgc(); pgcSoon(); } }
+    else if ((id === 'ngc' || id === 'ic') && made.has('pgc')) await fillPgc();
   }
 
   /** The shown object nearest to pixel x, y of the sky view (within maxPx), or null. */

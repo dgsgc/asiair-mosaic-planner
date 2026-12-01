@@ -449,6 +449,9 @@ function draw() {
 // chips under the header. Which ones are on is kept with the rest.
 let showLayer = null;
 
+// Sky surveys deep enough to show faint galaxies: PGC labels come on with them.
+const isDeepSky = (id) => /DESI-Legacy/.test(String(id || ''));
+
 function applyLayer(id, on) {
   if (!showLayer) return;
   const err = $('#layer-error');
@@ -470,7 +473,7 @@ function renderChipGroup(box, group) {
   box.replaceChildren(...LAYERS.filter((l) => l.group === group).map((l) => {
     const on = !!state.layers?.[l.id];
     return el('button', {
-      type: 'button', class: `chip${on ? ' on' : ''}`, 'aria-pressed': String(on), title: l.zoomed ? `${l.label}. Shown when zoomed in to about 20° or closer.` : l.label, style: `--chip:${l.colour}`,
+      type: 'button', class: `chip${on ? ' on' : ''}`, 'aria-pressed': String(on), title: l.zoomed === 'deep' ? `${l.label}. Shown when zoomed in to about 1.5° or closer.` : l.zoomed ? `${l.label}. Shown when zoomed in to about 20° or closer.` : l.label, style: `--chip:${l.colour}`,
       onclick: () => {
         state.layers = { ...(state.layers || {}), [l.id]: !on };
         save();
@@ -2775,7 +2778,16 @@ function setupPlanFiles() {
   const survey = $('#survey');
   survey.value = state.survey;
   survey.addEventListener('change', () => {
+    const wasDeep = isDeepSky(state.survey);
     state.survey = survey.value;
+    // PGC galaxies come on with the DESI Legacy sky and go off when leaving it
+    // (the chip still turns them on or off by hand).
+    const deep = isDeepSky(survey.value);
+    if (deep !== wasDeep && !!state.layers?.pgc !== deep) {
+      state.layers = { ...(state.layers || {}), pgc: deep };
+      renderLayerChips();
+      applyLayer('pgc', deep);
+    }
     save();
     showSurvey(survey.value);
   });

@@ -103,7 +103,9 @@ there. It stores the panels and the first Light line; nothing moves until you st
   hydrogen-alpha map for faint nebulae. **Show** adds a coordinate grid and constellations; **Objects** labels
   Messier, NGC, IC, Sharpless, LBN, LDN, Barnard and other catalogues. Zoomed in, each labelled object is
   outlined at its catalogue size (galaxies as ellipses at their angle), so you can see how much of the frame it
-  fills; **Outlines** turns them off.
+  fills; **Outlines** turns them off. **PGC** labels the smaller galaxies too (HyperLEDA's PGC catalogue, about a
+  million galaxies), looked up online for the part of the sky in view once you're zoomed in to about 1.5°. It comes
+  on with the DESI Legacy sky, made for faint galaxies, and goes off when you leave it.
 - **Search:** over 10,000 objects in 14 catalogues (Messier; NGC and IC to magnitude 14; Sharpless, LBN, LDN,
   Barnard, Cederblad, RCW, van den Bergh, supernova remnants, planetary nebulae, Collinder and van den
   Bergh–Hagen), 113 common names such as Pacman, Elephant's Trunk and Horsehead, catalogue numbers written any way
@@ -198,6 +200,8 @@ published by `.github/workflows/pages.yml` (the project page from `site/` at the
   (VII/220A).
 - Object sizes for Fit to object and the outlines in `data/sizes.json`, from [OpenNGC](https://github.com/mattiaverga/OpenNGC) by
   Mattia Verga (`tools/build_sizes.py`), under OpenNGC's licence, CC BY-SA 4.0.
+- PGC galaxies: HyperLEDA (Paturel et al. 2003, VizieR VII/237), asked for the view from VizieR at Harvard, or
+  CDS when Harvard doesn't answer.
 - Narrowband sky: the Northern Sky Narrowband Survey by Stefan Ziegenbalg (CC BY-NC-SA 4.0). Hydrogen-alpha:
   Finkbeiner's (2003) whole-sky composite. Both as CDS HiPS.
 
