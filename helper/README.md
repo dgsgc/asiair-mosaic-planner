@@ -67,7 +67,7 @@ You need Apple's command line tools (`xcode-select --install`).
 ./build.sh
 ```
 
-This builds `build/ASIAIR Plan Sender.app` and its zip for releases, the retired planner app `build/Astro Mosaic Planner.app` (`Sources/Planner/`, the planner page bundled with the Send panel; no longer released), and a command-line version, `build/asiair-send`:
+This builds `build/ASIAIR Plan Sender.app` and its zip for releases, and a command-line version, `build/asiair-send`:
 
 ```bash
 build/asiair-send check my-plans.asiairplan   # show what would be sent
@@ -80,7 +80,7 @@ The command-line version needs the same Accessibility permission, given to the T
 
 **Links:** Plan Sender opens `asiairplan://send#p=<base64url send file>` links; that's how the planner hands it plans (`Sources/App/App.swift`). The plan stays after the `#`, so nothing goes over the network.
 
-**The retired planner app:** `"Astro Mosaic Planner.app/Contents/MacOS/Astro Mosaic Planner" --check [picture.png]` loads the planner, prints what works (sky view, storage, data files, name lookups) as JSON, saves a picture of the page and quits. For the guide's screenshots it also takes `--seed plan.json` (a plan file loaded into throwaway storage, so the app's own rigs and targets aren't touched), `--size 1440x900`, `--wait 45` (seconds, for the sky images to load), `--js "…"` (run on the page first, for example to scroll) and `--send-picture panel.png` (opens the Send panel for the selected target and pictures it; nothing is sent). Inside the app the page talks to the app through `window.webkit.messageHandlers.host` (save a file, copy, send to the ASIAIR); the same page in a browser works as before.
+**The retired planner app** (a Mac app with the planner page bundled, last release `app-v0.1.7`) is no longer built; its code is in the `app-v0.1.7` tag.
 
 ## How it finds things
 
