@@ -26,7 +26,7 @@ function defaultState() {
     fovWidth: null, fovHeight: null, angle: 0, controller: 'asiair',
   };
   // New users start with the Sky view card folded, so the rig and targets come first.
-  return { version: 2, rigs: [rig], targets: [], selectedId: null, survey: 'P/DSS2/color', viewFolded: true };
+  return { version: 2, rigs: [rig], targets: [], selectedId: null, survey: 'P/DSS2/color', viewFolded: true, layers: { outlines: true } };
 }
 
 // The ASIAIR app recommends at least 15% overlap for imported mosaics.
@@ -72,7 +72,7 @@ function upgrade(s) {
     // every angle is stored the way the ASIAIR shows it.
     if ((s.version || 1) < 2 && !t.useRigAngle) t.pa = paToAsiair(t.pa || 0);
   }
-  if (s.layers) s.layers = upgradeLayers(s.layers);
+  s.layers = upgradeLayers(s.layers || {});
   s.version = 2;
   return s;
 }

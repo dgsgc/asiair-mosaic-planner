@@ -92,7 +92,9 @@ there. It stores the panels and the first Light line; nothing moves until you st
   camera to see the guiding scale.
 - **Sky view:** DSS, Pan-STARRS, SDSS and other surveys, plus a narrowband (OIII, Hα, SII) survey and a whole-sky
   hydrogen-alpha map for faint nebulae. **Show** adds a coordinate grid and constellations; **Objects** labels
-  Messier, NGC, IC, Sharpless, LBN, LDN, Barnard and other catalogues.
+  Messier, NGC, IC, Sharpless, LBN, LDN, Barnard and other catalogues. Zoomed in, each labelled object is
+  outlined at its catalogue size (galaxies as ellipses at their angle), so you can see how much of the frame it
+  fills; **Outlines** turns them off.
 - **Search:** over 10,000 objects in 14 catalogues (Messier; NGC and IC to magnitude 14; Sharpless, LBN, LDN,
   Barnard, Cederblad, RCW, van den Bergh, supernova remnants, planetary nebulae, Collinder and van den
   Bergh–Hagen), 113 common names such as Pacman, Elephant's Trunk and Horsehead, catalogue numbers written any way
@@ -174,12 +176,12 @@ published by `.github/workflows/pages.yml` (the project page from `site/` at the
   and DESI Legacy only come from CDS.
 - Names: common names in `data/names.json` (made by `tools/build_names.py`, positions from Sesame); other names are
   looked up with the CDS Sesame service.
-- Constellations and the Messier, NGC and IC lists: [d3-celestial](https://github.com/ofrohn/d3-celestial)
+- Constellations and the Messier, NGC, IC and other deep-sky lists: [d3-celestial](https://github.com/ofrohn/d3-celestial)
   (BSD-3-Clause), from jsDelivr.
 - Sharpless, LBN, LDN and Barnard catalogues in `data/nebulae.json`, made from VizieR (CDS) by
   `tools/build_catalogues.py`: Sharpless 1959 (VII/20), Lynds 1965 (VII/9), Lynds 1962 (VII/7A), Barnard 1927
   (VII/220A).
-- Object sizes for Fit to object in `data/sizes.json`, from [OpenNGC](https://github.com/mattiaverga/OpenNGC) by
+- Object sizes for Fit to object and the outlines in `data/sizes.json`, from [OpenNGC](https://github.com/mattiaverga/OpenNGC) by
   Mattia Verga (`tools/build_sizes.py`), under OpenNGC's licence, CC BY-SA 4.0.
 - Narrowband sky: the Northern Sky Narrowband Survey by Stefan Ziegenbalg (CC BY-NC-SA 4.0). Hydrogen-alpha:
   Finkbeiner's (2003) whole-sky composite. Both as CDS HiPS.

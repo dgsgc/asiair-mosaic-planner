@@ -20,6 +20,7 @@ export const LAYERS = [
   { id: 'lines', short: 'Lines', label: 'Constellation lines', group: 'sky', colour: '#7fc8ff' },
   { id: 'borders', short: 'Borders', label: 'Constellation borders', group: 'sky', colour: '#d8a657' },
   { id: 'names', short: 'Names', label: 'Constellation names', group: 'sky', colour: '#a9c7e8' },
+  { id: 'outlines', short: 'Outlines', label: 'Object outlines: each object drawn at its catalogue size, once it’s big enough to see', group: 'sky', colour: '#c9d1dc' },
   { id: 'messier', short: 'Messier', label: 'Messier objects (110)', group: 'objects', colour: '#ff9f6b' },
   { id: 'ngc', short: 'NGC', label: 'NGC objects to magnitude 14', group: 'objects', colour: '#c79bff', d3: 'NGC', zoomed: true },
   { id: 'ic', short: 'IC', label: 'IC objects to magnitude 14', group: 'objects', colour: '#a8b4ff', d3: 'IC', zoomed: true },
@@ -41,6 +42,7 @@ const COLOURS = Object.fromEntries(LAYERS.map((l) => [l.id, l.colour]));
 /** Older saved choices had grouped layers; turn them into the catalogue ones. */
 export function upgradeLayers(layers = {}) {
   const out = { ...layers };
+  if (out.outlines === undefined) out.outlines = true;   // new in December 2026: on unless turned off
   const groups = { ngc: ['ngc', 'ic'], nebulae: ['sh2', 'lbn', 'ced', 'rcw', 'vdb', 'snr'], dark: ['ldn', 'barnard'] };
   if (out.nebulae !== undefined || out.dark !== undefined || (out.ngc && out.ic === undefined)) {
     for (const [old, ids] of Object.entries(groups)) {
@@ -59,6 +61,33 @@ function loadOwn() {
     return r.json();
   }).catch((e) => { ownData = null; throw e; });
   return ownData;
+}
+
+// Object sizes for the outlines: OpenNGC's ellipses (data/sizes.json, with the
+// position angle) where it has the object, else the catalogue's own size.
+let ngcSizes = null;
+const sizeKey = (n) => String(n).replace(/\s+/g, '').toUpperCase();
+function loadNgcSizes() {
+  ngcSizes ??= fetch(new URL('../data/sizes.json', import.meta.url)).then((r) => (r.ok ? r.json() : null)).then((d) => {
+    const m = new Map();
+    for (const [names, , , major, minor, pa] of d?.objects ?? []) {
+      for (const n of names) m.set(sizeKey(n), [major, minor || major, pa]);
+    }
+    return m;
+  }).catch(() => new Map());
+  return ngcSizes;
+}
+/** [major, minor, position angle or null] in arcminutes from "120x100" or "60", or null. */
+function parseDim(dim) {
+  const [a, b] = String(dim ?? '').split('x').map(Number);
+  if (!(a > 0)) return null;
+  return [a, b > 0 ? b : a, null];
+}
+/** Give an Aladin source its outline size: [major, minor] in arcminutes, position angle in degrees. */
+function sized(src, size) {
+  // Without a position angle an ellipse would point the wrong way: draw a circle of the full size.
+  if (size && size[0] > 0) src.outline = size[2] == null ? [size[0], size[0], null] : size;
+  return src;
 }
 
 const rad = Math.PI / 180;
@@ -151,13 +180,14 @@ export function skyLayers(A, aladin) {
       return cat;
     }
     if (id === 'messier') {
-      const data = await load('messier.json');
+      const [data, sizes] = await Promise.all([load('messier.json'), loadNgcSizes()]);
       const cat = A.catalog({ name: 'Messier', shape: 'circle', sourceSize: 10, color: COLOURS.messier, displayLabel: true, labelColumn: 'name', labelColor: COLOURS.messier, labelFont: '12px sans-serif' });
       aladin.addCatalog(cat);
       cat.addSources(data.features.map((f) => {
         const [ra, dec] = f.geometry.coordinates;
         const p = f.properties;
-        return A.source(normRa(ra), dec, { name: p.name, alt: p.alt || '', ngc: p.desig || '' });
+        const size = sizes.get(sizeKey(p.desig)) ?? sizes.get(sizeKey(p.name.replace(/^M/, 'M '))) ?? parseDim(p.dim);
+        return sized(A.source(normRa(ra), dec, { name: p.name, alt: p.alt || '', ngc: p.desig || '' }), size);
       }));
       return cat;
     }
@@ -167,17 +197,17 @@ export function skyLayers(A, aladin) {
       aladin.addCatalog(cat);
       if (layer.d3) {
         // d3-celestial's deep-sky list down to magnitude 14.
-        const data = await load('dsos.14.json');
+        const [data, sizes] = await Promise.all([load('dsos.14.json'), loadNgcSizes()]);
         cat.addSources(data.features
           .filter((f) => [].concat(layer.d3).includes(String(f.properties.desig).split(' ')[0]))
           .map((f) => {
             const [ra, dec] = f.geometry.coordinates;
             const p = f.properties;
-            return A.source(normRa(ra), dec, { name: p.desig, type: p.type || '', mag: p.mag || '' });
+            return sized(A.source(normRa(ra), dec, { name: p.desig, type: p.type || '', mag: p.mag || '' }), sizes.get(sizeKey(p.desig)) ?? parseDim(p.dim));
           }));
       } else {
         const own = await loadOwn();
-        cat.addSources((own[layer.own] ?? []).map(([n, ra, dec, size]) => A.source(ra, dec, { name: layer.name(n), size: size ?? '' })));
+        cat.addSources((own[layer.own] ?? []).map(([n, ra, dec, size]) => sized(A.source(ra, dec, { name: layer.name(n), size: size ?? '' }), size ? [size, size, null] : null)));
       }
       return cat;
     }
@@ -196,14 +226,71 @@ export function skyLayers(A, aladin) {
   aladin.on('zoomChanged', (f) => {
     fov = Array.isArray(f) ? f[0] : f;
     for (const l of LAYERS) if (l.zoomed) refresh(l.id);
+    drawSoon();
   });
+  aladin.on('positionChanged', () => drawSoon());
 
   // Object catalogues once made, for finding the object under a click.
   const ready = new Map();
-  const isObjects = (id) => id !== 'names' && id !== 'lines' && id !== 'borders' && id !== 'grid';
+  const isObjects = (id) => id !== 'names' && id !== 'lines' && id !== 'borders' && id !== 'grid' && id !== 'outlines';
+
+  // Outlines: each shown object drawn at its catalogue size (an ellipse at its
+  // position angle where known), once it's big enough on screen to see. Only
+  // the objects in view are drawn, redrawn as the view moves.
+  const outlines = A.graphicOverlay({ lineWidth: 1, opacity: 0.6 });
+  aladin.addOverlay(outlines);
+  let drawn = [];
+  let pending = false;
+  function drawSoon() {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(() => { pending = false; drawOutlines(); });
+  }
+  const MIN_PX = 6;        // smaller than this (radius) stays a dot
+  const MAX_OUTLINES = 400;
+  function drawOutlines() {
+    outlines.removeAll();
+    drawn = [];
+    if (!wanted.get('outlines')) { outlines.reportChange(); return; }
+    const [w, h] = aladin.getSize();
+    const maxPx = Math.max(w, h) * 0.75;                  // bigger than the view: no help, only clutter
+    const pxPerDeg = w / fov;
+    const [cRa, cDec] = aladin.getRaDec();
+    const reach = Math.hypot(w, h) / 2 / pxPerDeg;       // degrees from the centre to a corner
+    const cosC = Math.cos(cDec * rad);
+    const sinC = Math.sin(cDec * rad);
+    const list = [];
+    for (const [id, cat] of ready) {
+      if (!visible(id)) continue;
+      const colour = COLOURS[id];
+      for (const src of cat.getSources?.() ?? cat.sources ?? []) {
+        const o = src.outline;
+        if (!o) continue;
+        const r = o[0] / 120;                              // half the major axis, degrees
+        if (r * pxPerDeg < MIN_PX || r * pxPerDeg > maxPx) continue;
+        const cosD = cosC * Math.cos(src.dec * rad) * Math.cos((src.ra - cRa) * rad) + sinC * Math.sin(src.dec * rad);
+        if (Math.acos(Math.min(1, cosD)) / rad > reach + r) continue;
+        const p = aladin.world2pix(src.ra, src.dec);
+        const rPx = r * pxPerDeg;
+        if (!p || p[0] < -rPx || p[1] < -rPx || p[0] > w + rPx || p[1] > h + rPx) continue;
+        list.push({ src, cat, colour, o, rPx, x: p[0], y: p[1] });
+      }
+    }
+    list.sort((a, b) => b.rPx - a.rPx);
+    drawn = list.slice(0, MAX_OUTLINES);
+    for (const d of drawn) {
+      const [major, minor, pa] = d.o;
+      outlines.add(A.ellipse(d.src.ra, d.src.dec, major / 120, minor / 120, pa ?? 0, { color: d.colour }), false);
+    }
+    outlines.reportChange();
+  }
 
   async function show(id, on) {
     wanted.set(id, on);
+    if (id === 'outlines') {
+      drawSoon();
+      return;
+    }
     if (id === 'grid') {
       aladin.setCooGrid({ enabled: on, color: COLOURS.grid, opacity: 0.45, labelSize: 12 });
       return;
@@ -221,6 +308,7 @@ export function skyLayers(A, aladin) {
     }
     if (layer && isObjects(id)) ready.set(id, layer);
     if (layer) (visible(id) ? layer.show() : layer.hide());
+    if (isObjects(id)) drawSoon();
   }
 
   /** The shown object nearest to pixel x, y of the sky view (within maxPx), or null. */
@@ -236,7 +324,13 @@ export function skyLayers(A, aladin) {
         if (d < bestD) { bestD = d; best = { ra: src.ra, dec: src.dec, data: src.data, catalog: cat }; }
       }
     }
-    return best;
+    if (best) return best;
+    // Not on a mark: the smallest outline the click is inside.
+    let inside = null;
+    for (const d of drawn) {
+      if ((d.x - x) ** 2 + (d.y - y) ** 2 <= d.rPx ** 2 && (!inside || d.rPx < inside.rPx)) inside = d;
+    }
+    return inside && { ra: inside.src.ra, dec: inside.src.dec, data: inside.src.data, catalog: inside.cat };
   };
   return show;
 }
