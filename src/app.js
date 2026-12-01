@@ -451,6 +451,7 @@ let showLayer = null;
 
 // Sky surveys deep enough to show faint galaxies: PGC labels come on with them.
 const isDeepSky = (id) => /DESI-Legacy/.test(String(id || ''));
+const DEEP_LAYERS = ['pgc', 'sdss'];
 
 function applyLayer(id, on) {
   if (!showLayer) return;
@@ -473,7 +474,7 @@ function renderChipGroup(box, group) {
   box.replaceChildren(...LAYERS.filter((l) => l.group === group).map((l) => {
     const on = !!state.layers?.[l.id];
     return el('button', {
-      type: 'button', class: `chip${on ? ' on' : ''}`, 'aria-pressed': String(on), title: l.zoomed === 'deep' ? `${l.label}. Shown when zoomed in to about 1.5° or closer.` : l.zoomed ? `${l.label}. Shown when zoomed in to about 20° or closer.` : l.label, style: `--chip:${l.colour}`,
+      type: 'button', class: `chip${on ? ' on' : ''}`, 'aria-pressed': String(on), title: l.zoomed === 'deep' ? `${l.label}. Shown when zoomed in to about 1.5° or closer.` : l.zoomed === 'sdss' ? `${l.label}. Marks from about 30′ across, labels under about 15′.` : l.zoomed ? `${l.label}. Shown when zoomed in to about 20° or closer.` : l.label, style: `--chip:${l.colour}`,
       onclick: () => {
         state.layers = { ...(state.layers || {}), [l.id]: !on };
         save();
@@ -2780,13 +2781,16 @@ function setupPlanFiles() {
   survey.addEventListener('change', () => {
     const wasDeep = isDeepSky(state.survey);
     state.survey = survey.value;
-    // PGC galaxies come on with the DESI Legacy sky and go off when leaving it
-    // (the chip still turns them on or off by hand).
+    // PGC and SDSS galaxies come on with the DESI Legacy sky and go off when
+    // leaving it (their chips still turn them on or off by hand).
     const deep = isDeepSky(survey.value);
-    if (deep !== wasDeep && !!state.layers?.pgc !== deep) {
-      state.layers = { ...(state.layers || {}), pgc: deep };
-      renderLayerChips();
-      applyLayer('pgc', deep);
+    if (deep !== wasDeep) {
+      const change = DEEP_LAYERS.filter((id) => !!state.layers?.[id] !== deep);
+      if (change.length) {
+        state.layers = { ...(state.layers || {}), ...Object.fromEntries(change.map((id) => [id, deep])) };
+        renderLayerChips();
+        for (const id of change) applyLayer(id, deep);
+      }
     }
     save();
     showSurvey(survey.value);

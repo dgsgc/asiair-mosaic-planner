@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parsePgc, pgcName, pgcQuery } from '../src/layers.js';
+import { parsePgc, pgcName, pgcQuery, parseSdss, sdssQuery } from '../src/layers.js';
 
 // A trimmed answer from VizieR (VII/237) around NGC 4187.
 const answer = [
@@ -42,4 +42,30 @@ test('the query asks for the view’s circle', () => {
   assert.equal(q.get('-c'), '183.19460 +50.63970');
   assert.equal(q.get('-c.rd'), '0.500');
   assert.equal(new URLSearchParams(pgcQuery(10, -5.5, 1)).get('-c'), '10.00000 -5.50000');
+});
+
+const sdssAnswer = [
+  '#', '_RAJ2000\t_DEJ2000\tSDSS16\trmag\tclass\tmode',
+  'deg\tdeg\t \tmag\t \t ',
+  '------------\t------------\t------------------------\t------\t-\t-',
+  '206.57875748\t+23.37094004\tSDSS J134618.90+232215.3\t18.412\t3\t1',
+  '206.30239791\t-1.44578805\tSDSS J134512.57-012644.8\t19.871\t3\t1',
+  '206.30239791\t\tSDSS J134512.57+232644.8\t19.000\t3\t1',
+  '',
+].join('\n');
+
+test('SDSS galaxies are read from a VizieR answer', () => {
+  const g = parseSdss(sdssAnswer);
+  assert.equal(g.length, 2);
+  assert.deepEqual(g[0], { name: 'SDSS J134618.90+232215.3', ra: 206.57875748, dec: 23.37094004, mag: 18.412 });
+  assert.equal(g[1].dec, -1.44578805);
+});
+
+test('the SDSS query asks for primary galaxies down to the limit', () => {
+  const q = new URLSearchParams(sdssQuery(206.5, 23.1, 0.25, 19));
+  assert.equal(q.get('-source'), 'V/154/sdss16');
+  assert.equal(q.get('class'), '3');
+  assert.equal(q.get('mode'), '1');
+  assert.equal(q.get('rmag'), '14..19');
+  assert.equal(q.get('-c.rd'), '0.250');
 });

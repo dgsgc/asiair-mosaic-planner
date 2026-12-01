@@ -14,6 +14,10 @@ const DATA = 'https://cdn.jsdelivr.net/npm/d3-celestial@0.7.35/data/';
 export const NGC_MAX_FOV = 20;
 // PGC galaxies are looked up for the view, only once it's this narrow (degrees).
 export const PGC_MAX_FOV = 1.5;
+// SDSS galaxies: marks from this view width (degrees), to magnitude 19...
+export const SDSS_MAX_FOV = 0.5;
+// ...and labelled, to magnitude 20, from this one.
+export const SDSS_LABEL_FOV = 0.25;
 
 // group: 'sky' (drawn lines and names) or 'objects' (catalogues).
 // d3: the catalogue prefix (or prefixes) in d3-celestial's list ("RCW 58").
@@ -39,6 +43,7 @@ export const LAYERS = [
   { id: 'cr', short: 'Cr', label: 'Collinder open clusters (119)', group: 'objects', colour: '#ffe07a', d3: 'Cr', zoomed: true },
   { id: 'vdbh', short: 'vdBH', label: 'van den Bergh–Hagen open clusters, southern sky (112)', group: 'objects', colour: '#e6c3ff', d3: 'VdBH', zoomed: true },
   { id: 'pgc', short: 'PGC', label: 'PGC galaxies (HyperLEDA), looked up online for the part of the sky in view. On with the DESI Legacy sky', group: 'objects', colour: '#ffc98a', zoomed: 'deep' },
+  { id: 'sdss', short: 'SDSS', label: 'Fainter galaxies from the Sloan Digital Sky Survey (northern sky, away from the Milky Way), looked up online for the view: marks to magnitude 19, then labelled to magnitude 20 when zoomed in further. On with the DESI Legacy sky', group: 'objects', colour: '#9fd8ff', zoomed: 'sdss' },
 ];
 const byId = new Map(LAYERS.map((l) => [l.id, l]));
 const COLOURS = Object.fromEntries(LAYERS.map((l) => [l.id, l.colour]));
@@ -144,13 +149,68 @@ export function parsePgc(text) {
     const pgc = Number(get('PGC'));
     const ra = Number(get('_RAJ2000'));
     const dec = Number(get('_DEJ2000'));
-    if (!(pgc > 0) || !Number.isFinite(ra) || !Number.isFinite(dec) || get('_RAJ2000') === '') continue;
+    if (!(pgc > 0) || !Number.isFinite(ra) || !Number.isFinite(dec) || get('_RAJ2000') === '' || get('_DEJ2000') === '') continue;
     const logD = get('logD25');
     const major = logD === '' ? null : 0.1 * 10 ** Number(logD);
     const logR = get('logR25');
     const minor = major && logR !== '' ? major / 10 ** Number(logR) : major;
     const pa = get('PA') === '' ? null : Number(get('PA'));
     out.push({ pgc, ra, dec, name: pgcName(pgc, get('ANames')), type: get('MType'), size: major ? [major, minor, pa] : null });
+  }
+  return out;
+}
+
+/** A VizieR query's answer as text, from the first copy that answers; null if none does. */
+async function askVizier(query) {
+  for (const base of PGC_URLS) {
+    try {
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 15000);
+      const res = await fetch(base + query, { signal: ctl.signal }).finally(() => clearTimeout(timer));
+      if (res.ok) return await res.text();
+    } catch { /* try the next copy */ }
+  }
+  return null;
+}
+
+// ---- SDSS galaxies ----------------------------------------------------------
+// SDSS DR16 on VizieR (V/154): objects the survey classed as galaxies (class 3,
+// primary detections only), from magnitude 14 (brighter "galaxies" are mostly
+// saturated stars, and real ones are in PGC) to the limit for the zoom.
+const SDSS_MAX_ROWS = 3000;
+
+/** The VizieR query for SDSS galaxies within r degrees of ra, dec, to magnitude `limit` (r band). */
+export function sdssQuery(ra, dec, r, limit) {
+  return new URLSearchParams({
+    '-source': 'V/154/sdss16',
+    '-c': `${ra.toFixed(5)} ${dec >= 0 ? '+' : ''}${dec.toFixed(5)}`,
+    '-c.rd': r.toFixed(3),
+    '-out.add': '_RAJ,_DEJ',
+    '-oc.form': 'd',
+    '-out': 'SDSS16,rmag,class,mode',
+    class: '3',
+    mode: '1',
+    rmag: `14..${limit}`,
+    '-out.max': String(SDSS_MAX_ROWS),
+    '-sort': 'rmag',
+  }).toString();
+}
+
+/** SDSS galaxies from a VizieR answer: name ("SDSS J…"), position and r magnitude. */
+export function parseSdss(text) {
+  const out = [];
+  let cols = null;
+  for (const line of String(text).split('\n')) {
+    if (!line || line.startsWith('#')) continue;
+    const f = line.split('\t');
+    if (!cols) { cols = f.map((c) => c.trim()); continue; }
+    const get = (c) => (f[cols.indexOf(c)] ?? '').trim();
+    const name = get('SDSS16');
+    const ra = Number(get('_RAJ2000'));
+    const dec = Number(get('_DEJ2000'));
+    const mag = Number(get('rmag'));
+    if (!/^SDSS J/.test(name) || get('_RAJ2000') === '' || get('_DEJ2000') === '' || !Number.isFinite(ra) || !Number.isFinite(dec) || !(mag > 0)) continue;
+    out.push({ name, ra, dec, mag });
   }
   return out;
 }
@@ -257,6 +317,21 @@ export function skyLayers(A, aladin) {
       return cat;
     }
     const layer = byId.get(id);
+    if (id === 'sdss') {
+      const opts = { shape: 'circle', sourceSize: 6, color: layer.colour, labelColumn: 'label', labelColor: layer.colour, labelFont: '10px sans-serif' };
+      sdssMarks = A.catalog({ ...opts, name: layer.label, displayLabel: false });
+      sdssNamed = A.catalog({ ...opts, name: layer.label, displayLabel: true });
+      aladin.addCatalog(sdssMarks);
+      aladin.addCatalog(sdssNamed);
+      // One layer to the rest of the planner: shown and hidden together, and
+      // clicks look in whichever catalogue holds the galaxies.
+      return {
+        name: layer.label,
+        show() { sdssMarks.show(); sdssNamed.show(); },
+        hide() { sdssMarks.hide(); sdssNamed.hide(); },
+        getSources: () => [...sdssMarks.getSources(), ...sdssNamed.getSources()],
+      };
+    }
     if (id === 'pgc') {
       const cat = A.catalog({ name: layer.label, shape: 'circle', sourceSize: 6, color: layer.colour, displayLabel: true, labelColumn: 'name', labelColor: layer.colour, labelFont: '11px sans-serif' });
       aladin.addCatalog(cat);
@@ -287,7 +362,10 @@ export function skyLayers(A, aladin) {
   // Layers that should only show when zoomed in.
   const wanted = new Map();
   let fov = aladin.getFov()[0];
-  const maxFov = (id) => (byId.get(id)?.zoomed === 'deep' ? PGC_MAX_FOV : byId.get(id)?.zoomed ? NGC_MAX_FOV : Infinity);
+  const maxFov = (id) => {
+    const z = byId.get(id)?.zoomed;
+    return z === 'deep' ? PGC_MAX_FOV : z === 'sdss' ? SDSS_MAX_FOV : z ? NGC_MAX_FOV : Infinity;
+  };
   const visible = (id) => wanted.get(id) && fov <= maxFov(id);
   async function refresh(id) {
     if (!made.has(id)) return;
@@ -299,8 +377,10 @@ export function skyLayers(A, aladin) {
     for (const l of LAYERS) if (l.zoomed) refresh(l.id);
     drawSoon();
     pgcSoon();
+    sdssSoon();
+    if (made.has('sdss') && (fov <= SDSS_LABEL_FOV) !== sdssLabelled) fillSdss();
   });
-  aladin.on('positionChanged', () => { drawSoon(); pgcSoon(); });
+  aladin.on('positionChanged', () => { drawSoon(); pgcSoon(); sdssSoon(); });
 
   // PGC galaxies: looked up for a circle a little bigger than the view, and
   // kept, so moving about nearby asks again only past the circles already got.
@@ -324,17 +404,7 @@ export function skyLayers(A, aladin) {
     const r = Math.min(2, Math.max(0.3, reach * 1.5));
     pgcBusy = true;
     try {
-      let text = null;
-      for (const base of PGC_URLS) {
-        try {
-          const ctl = new AbortController();
-          const timer = setTimeout(() => ctl.abort(), 12000);
-          const res = await fetch(base + pgcQuery(ra, dec, r), { signal: ctl.signal }).finally(() => clearTimeout(timer));
-          if (!res.ok) continue;
-          text = await res.text();
-          break;
-        } catch { /* try the next copy */ }
-      }
+      const text = await askVizier(pgcQuery(ra, dec, r));
       if (text === null) return;
       if (pgcGot.size > 20000) { pgcGot.clear(); pgcCircles.length = 0; }
       for (const g of parsePgc(text)) pgcGot.set(g.pgc, g);
@@ -358,6 +428,68 @@ export function skyLayers(A, aladin) {
     cat.addSources([...pgcGot.values()].filter((g) => !shownElsewhere.has(g.name))
       .map((g) => sized(A.source(g.ra, g.dec, { name: g.name, type: g.type, pgc: `PGC ${g.pgc}` }), g.size)));
     drawSoon();
+    if (made.has('sdss')) fillSdss();
+  }
+
+  // SDSS galaxies: the same idea, with the magnitude limit going with the zoom.
+  // Wider views get marks only; closer in they're labelled with their magnitude.
+  const sdssGot = new Map();   // name → galaxy
+  const sdssCircles = [];      // [ra, dec, radius, magnitude limit] already asked for
+  let sdssTimer = null;
+  let sdssBusy = false;
+  let sdssLabelled = false;
+  const sdssLimit = () => (fov <= SDSS_LABEL_FOV ? 20 : 19);
+  function sdssSoon() {
+    if (!visible('sdss')) return;
+    clearTimeout(sdssTimer);
+    sdssTimer = setTimeout(fetchSdss, 600);
+  }
+  async function fetchSdss() {
+    if (!visible('sdss') || sdssBusy) return;
+    const [w, h] = aladin.getSize();
+    const reach = (Math.hypot(w, h) / w) * fov / 2;
+    const [ra, dec] = aladin.getRaDec();
+    const limit = sdssLimit();
+    if (sdssCircles.some(([r0, d0, rr, lim]) => lim >= limit && sep(ra, dec, r0, d0) + reach <= rr)) return;
+    const r = Math.min(0.6, Math.max(0.1, reach * 1.3));
+    sdssBusy = true;
+    try {
+      const text = await askVizier(sdssQuery(ra, dec, r, limit));
+      if (text === null) return;
+      if (sdssGot.size > 30000) { sdssGot.clear(); sdssCircles.length = 0; }
+      for (const g of parseSdss(text)) sdssGot.set(g.name, g);
+      sdssCircles.push([ra, dec, r, limit]);
+      await fillSdss();
+    } finally {
+      sdssBusy = false;
+    }
+    sdssSoon();
+  }
+  // Two catalogues, one with labels and one without; the zoom picks which one
+  // holds the galaxies. Galaxies already marked by NGC, IC or PGC are left out.
+  let sdssMarks = null;
+  let sdssNamed = null;
+  const SKIP_WITHIN = 8 / 3600;   // degrees: the same galaxy in another catalogue
+  async function fillSdss() {
+    const layer = made.has('sdss') ? await made.get('sdss').catch(() => null) : null;
+    if (!layer) return;
+    sdssLabelled = fov <= SDSS_LABEL_FOV;
+    const limit = sdssLimit();
+    const others = [];
+    for (const id of ['ngc', 'ic', 'pgc']) {
+      if (!wanted.get(id) || !ready.has(id)) continue;
+      for (const src of ready.get(id).getSources?.() ?? ready.get(id).sources ?? []) others.push(src);
+    }
+    // Within a few arcseconds of another catalogue's galaxy, or inside its outline.
+    const near = (g) => others.some((o) => {
+      const reachDeg = Math.max(SKIP_WITHIN, (o.outline?.[1] ?? 0) / 120);
+      return Math.abs(o.dec - g.dec) < reachDeg && sep(g.ra, g.dec, o.ra, o.dec) < reachDeg;
+    });
+    const list = [...sdssGot.values()].filter((g) => g.mag < limit && !near(g))
+      .map((g) => A.source(g.ra, g.dec, { name: g.name, label: g.mag.toFixed(1), mag: g.mag.toFixed(2) }));
+    sdssMarks.removeAll();
+    sdssNamed.removeAll();
+    (sdssLabelled ? sdssNamed : sdssMarks).addSources(list);
   }
 
   // Object catalogues once made, for finding the object under a click.
@@ -439,8 +571,12 @@ export function skyLayers(A, aladin) {
     if (layer && isObjects(id)) ready.set(id, layer);
     if (layer) (visible(id) ? layer.show() : layer.hide());
     if (isObjects(id)) drawSoon();
-    if (id === 'pgc') { if (on) { await fillPgc(); pgcSoon(); } }
-    else if ((id === 'ngc' || id === 'ic') && made.has('pgc')) await fillPgc();
+    if (id === 'pgc') { if (on) { await fillPgc(); pgcSoon(); } else if (made.has('sdss')) await fillSdss(); }
+    else if (id === 'sdss') { if (on) { await fillSdss(); sdssSoon(); } }
+    else if (id === 'ngc' || id === 'ic') {
+      if (made.has('pgc')) await fillPgc();   // fills SDSS too
+      else if (made.has('sdss')) await fillSdss();
+    }
   }
 
   /** The shown object nearest to pixel x, y of the sky view (within maxPx), or null. */
