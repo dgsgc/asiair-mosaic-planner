@@ -250,7 +250,9 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(model.sourceName ?? model.fileURL?.lastPathComponent ?? "Drop a send file here")
                     .font(.headline)
-                Text(model.sourceName != nil ? "Check the plans below, then press Send to ASIAIR." : "Save one in the planner: tick the targets in its Send window and press Save as a file.")
+                Text(model.sourceName != nil || model.fileURL != nil || !model.plans.isEmpty
+                     ? "Check the plans below, then press Send to ASIAIR."
+                     : "In the planner, press Send to ASIAIR and the plans open here. Or drop a file from its Save as a file.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
