@@ -49,24 +49,26 @@ function planCard(p, many) {
     status.classList.toggle('warn', !ok);
   });
   const hasFilter = p.lines.some((l) => l.filter);
+  // With the camera's default gain on every line, leave the column out and say so once.
+  const hasGain = p.lines.some((l) => l.gain !== null && l.gain !== undefined);
   const rows = p.lines.map((l) => el('tr', {},
     el('td', {}, l.type),
     hasFilter ? el('td', { class: 'filter' }, FILTER_LABELS[l.filter] ?? (l.filter || '–')) : null,
     el('td', {}, secs(l.exposure)),
-    el('td', {}, l.gain === null || l.gain === undefined ? 'Default' : String(l.gain)),
+    hasGain ? el('td', {}, l.gain === null || l.gain === undefined ? 'Default' : String(l.gain)) : null,
     el('td', {}, `× ${l.count}`),
     el('td', {}, `Bin${l.bin}`)));
   const table = p.lines.length
     ? el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'Type'), hasFilter ? el('th', {}, 'Filter') : null,
-        el('th', {}, 'Exposure'), el('th', {}, 'Gain'), el('th', {}, 'Repeat'), el('th', {}, 'Bin'))), el('tbody', {}, ...rows))
+        el('th', {}, 'Exposure'), hasGain ? el('th', {}, 'Gain') : null, el('th', {}, 'Repeat'), el('th', {}, 'Bin'))), el('tbody', {}, ...rows))
     : el('p', { class: 'warn' }, 'No exposure lines were planned for this target: add them in the ASIAIR app.');
   return el('section', { class: 'card' },
     el('h2', {}, p.name),
     el('p', { class: 'meta' }, `${what}${many ? ' · its own ASIAIR plan' : ''}`),
     step(1, el('p', {}, 'Copy the panels:'), btn, status),
     step(2, el('p', {}, 'In the ASIAIR app, open ', el('b', {}, 'Plan'), ', make a new plan, tap ', el('b', {}, 'Import'), ' and paste. Each panel becomes a target.')),
-    step(3, el('p', {}, 'Open one panel and add these lines:'), table),
-    step(4, el('p', {}, 'Use that panel’s copy button, ', el('b', {}, 'Copy Schedule to All'), ', so every panel gets them.')),
+    step(3, el('p', {}, 'Open one panel and add these lines', hasGain || !p.lines.length ? ':' : ' (gain: leave it at Default Gain):'), table),
+    step(4, el('p', {}, 'Tap that panel’s copy button, then ', el('b', {}, 'Copy Schedule to All'), ' and OK: every panel gets the same lines, gain and filters included. When you go back, the app may ask to apply to all importing targets; either answer is fine.')),
     p.angle !== null
       ? el('p', { class: 'angle' }, `Camera angle ${p.angle}°, as the ASIAIR shows it after a plate solve. Set it before the first night: pasted targets don’t carry an angle.`)
       : null,

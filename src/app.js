@@ -2030,6 +2030,7 @@ async function updateHand(sel) {
   // A tablet or phone is already where the ASIAIR app is: just the link, no QR code.
   const touch = navigator.maxTouchPoints > 1;
   box.classList.toggle('touch', touch);
+  $('#hand-uc').hidden = !onMac;
   if (touch) return;
   const qrBox = $('#hand-qr');
   const note = $('#hand-qr-note');

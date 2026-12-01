@@ -695,6 +695,11 @@ public final class Sender {
                 try checkStop()
                 try addExposure(e)
             }
+            if ProcessInfo.processInfo.environment["ASIAIR_SEND_STOP_AFTER_FIRST"] != nil {
+                // Development aid: leave the first panel open with its lines, to try the app's own copy.
+                log("  stopped after the first panel (ASIAIR_SEND_STOP_AFTER_FIRST)")
+                return
+            }
             // The app's "apply to all importing targets" copies every setting
             // of the exposure lines except the gain (seen 26 Nov 2026: the
             // other panels got "Default Gain"). So when a line has a gain,
