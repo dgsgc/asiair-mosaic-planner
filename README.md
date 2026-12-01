@@ -45,7 +45,8 @@ The screenshots use example rigs and targets.
 
 | Your rig | What you need | Press |
 |---|---|---|
-| **ASIAIR** | A Mac with the ASIAIR app, and the free [ASIAIR Plan Sender](https://github.com/dgsgc/astro-mosaic-planner/releases/tag/sender-v0.1.6) | **Send to ASIAIR**: the Plan Sender opens with your plans; press **Send to ASIAIR** there |
+| **ASIAIR** (Mac) | The ASIAIR app for Mac and the free [ASIAIR Plan Sender](https://github.com/dgsgc/astro-mosaic-planner/releases/tag/sender-v0.1.6) | **Send to ASIAIR**: the Plan Sender opens with your plans; press **Send to ASIAIR** there |
+| **ASIAIR** (Windows, iPad, phone) | Nothing extra | **Paste into the ASIAIR app by hand**: scan the QR code with the phone or tablet running the ASIAIR app, tap **Copy** there and paste with **Import** |
 | **N.I.N.A. Target Scheduler** | The free [Mosaic Planner Bridge](nina-plugin/) plugin on the N.I.N.A. PC | **Send to N.I.N.A.**: a new tab opens in your browser to confirm; press **Add** |
 | **Star Tracker Controller** | Nothing extra | **Send**: a new tab opens on the controller's page to confirm; press **Save plan** |
 
@@ -59,20 +60,20 @@ The ASIAIR only takes plans from ZWO's own app, so the planner works through it 
 itself. With the ASIAIR app for Mac open and connected to your ASIAIR, **Send to ASIAIR** opens the Plan Sender with
 the plans (your browser asks the first time). Press **Send to ASIAIR** there and leave the mouse alone while it works:
 each target becomes its own ASIAIR plan, every panel with its exposure lines and filters (matched to your wheel's
-names, so Hα also finds a slot called H). Nothing is started.
+names, so Hα also finds a slot called H or Ha). A mosaic's lines go on one panel and the app's own **Copy Schedule to
+All** gives them to the others. Nothing is started.
 
 **No Mac?** On Windows, an iPad or a phone, open **Paste into the ASIAIR app by hand** in the Send window. On a
 computer it shows a QR code: scan it with the phone or tablet that runs the ASIAIR app, and a page opens there with a
 **Copy** button for each plan's panels and the exposure lines (filters, exposures, gain) to add. In the ASIAIR app,
-make a plan, tap **Import** and paste, add the lines to one panel and use **Copy Schedule to All**. On an iPad the
-same page opens with **Open the copy page**. The plan travels in the link itself, not through any server.
+make a plan, tap **Import** and paste, add the lines to one panel, then tap its copy button, **Copy Schedule to All**
+and **OK** (every panel gets the lines, gain and filters included). On an iPad the same page opens with **Open the
+copy page**; on a Mac with an iPhone, **Copy** and Universal Clipboard work too. The plan travels in the link itself,
+not through any server.
 
 **Installing the Plan Sender:** download it, unzip it and move it to Applications. The first time, right-click it
 and choose **Open** (it isn't signed with a paid Apple certificate). To send, allow it under System Settings →
 Privacy & Security → **Accessibility** (its window has a button for this). More: [helper/README.md](helper/README.md).
-
-**No Mac?** Press **Copy** and paste the panels with **Import** in the ASIAIR app's plan, then add the exposures there
-(see [Pasting into the ASIAIR app](#pasting-into-the-asiair-app)).
 
 ### N.I.N.A. Target Scheduler
 
@@ -143,8 +144,11 @@ everything: its last version (0.1.7) still works, and says how to move your rigs
 named the way the app names its own mosaics, for example `NGC 7000_1-2`. Checked with ASIAIR app 3.0.0:
 
 - **Paste adds targets to the open plan,** so make or open the plan first.
-- **Exposures can't be pasted.** Add the exposure lines to one panel in the app, then use that panel's "Copy
-  Schedule to All".
+- **Exposures can't be pasted.** Add the exposure lines to one panel in the app (the copy page lists them), then tap
+  that panel's copy button, **Copy Schedule to All** and **OK**. It copies every line with its gain, filter and
+  binning. When you go back, the app may ask to "apply current sequence and settings to all importing targets":
+  either answer is fine after Copy Schedule to All. (Apply on its own, without it, leaves the other panels at the
+  default gain.)
 - **Coordinates are J2000.** The app shows them precessed to today's date, so they look a little different.
 - **No camera angle is stored** for pasted targets: plate-solve one frame before the first night and set the camera
   angle to match the planner.

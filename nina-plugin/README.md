@@ -102,7 +102,8 @@ during the day; when you open the planner at dusk it reminds you, and **Send now
   it or pressing Add twice doesn't add the targets twice. Afterwards it tells the planner tab that opened it, so
   the planner can tick them off its Waiting to send list.
 - **Filters:** each planner filter is matched to one of the profile's filters by name (Ha ↔ H, H-Alpha, Halpha;
-  OIII ↔ O, O3; SII ↔ S, S2; L ↔ Lum, Luminance; R, G, B ↔ Red, Green, Blue), and you confirm or change it. The
+  OIII ↔ O, O3, Oxy; SII ↔ S, S2, Sul; L ↔ Lum, Luminance; R, G, B ↔ Red, Green/Grn, Blue/Blu; any case), and you
+  confirm or change it. The
   exposure plans then use your filter's existing Target Scheduler exposure template, or a new one named after your
   filter (with Target Scheduler's defaults) if there's none yet.
 
