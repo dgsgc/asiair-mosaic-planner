@@ -177,8 +177,8 @@ struct ContentView: View {
             fileArea
 
             if !chosenFilters.isEmpty {
-                Banner(symbol: "camera.filters", tint: .orange,
-                       text: "These plans have filters (\(chosenFilters.joined(separator: ", "))), but the Sender can't set filters in the ASIAIR app yet. The lines arrive without one, so set the filter on each line in the ASIAIR app before you start the plan.") { EmptyView() }
+                Banner(symbol: "camera.filters", tint: .blue,
+                       text: "Each line's filter (\(chosenFilters.joined(separator: ", "))) is picked on your filter wheel by name: Ha also matches H, OIII matches O, and so on. If one doesn't match a slot, the Sender says so at the end; set that one in the ASIAIR app.") { EmptyView() }
             }
 
             if !model.plans.isEmpty {

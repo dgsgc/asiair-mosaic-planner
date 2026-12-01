@@ -1615,11 +1615,11 @@ function renderSend() {
   $('#send-sa').hidden = !isSa(rig);
   $('#send-nina').hidden = !isNina(rig);
   $('#send-asiair').hidden = isSa(rig) || isNina(rig);
-  // The Plan Sender can't pick filters in the ASIAIR app yet, so say so.
+  // The Plan Sender (0.1.4 and later) picks each line's filter on the wheel by name.
   const used = rigMono(rig) ? [...new Set(sel.flatMap((t) => t.seqs.filter((q) => q.filter && q.type !== 'Dark' && q.type !== 'Bias').map((q) => filterLabel(q.filter))))] : [];
   const fw = $('#asiair-filters');
   fw.hidden = !used.length || isSa(rig) || isNina(rig);
-  fw.textContent = used.length ? `Filters (${used.join(', ')}) aren’t set in the ASIAIR app yet: the lines arrive without one, so set each line’s filter there before starting the plan.` : '';
+  fw.textContent = used.length ? `The Plan Sender picks each line’s filter (${used.join(', ')}) on your wheel by name: Hα also matches H, OIII matches O, and so on. If one doesn’t match, it says so at the end; set that one in the ASIAIR app.` : '';
   $('#ts-send').textContent = sel.length > 1 ? `Send ${sel.length} targets to Target Scheduler` : 'Send to Target Scheduler';
   if (!inApp) {
     // A web page can't call the N.I.N.A. PC itself (https to http), so it opens the plugin's Add page.

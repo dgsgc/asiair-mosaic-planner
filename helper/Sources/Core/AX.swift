@@ -92,6 +92,12 @@ public final class AXNode: CustomStringConvertible {
         return click()
     }
 
+    /// Perform a named accessibility action (AXScrollDownByPage, …).
+    @discardableResult
+    public func perform(_ action: String) -> Bool {
+        actions.contains(action) && AXUIElementPerformAction(element, action as CFString) == .success
+    }
+
     @discardableResult
     public func click() -> Bool {
         let f = frame
@@ -129,12 +135,12 @@ public enum Mouse {
 
 extension Mouse {
     /// Scroll sideways over a point (negative dx shows what is further right).
-    public static func scroll(at p: CGPoint, dx: Int32) {
+    public static func scroll(at p: CGPoint, dx: Int32 = 0, dy: Int32 = 0) {
         prepare()
         let src = CGEventSource(stateID: .hidSystemState)
         CGEvent(mouseEventSource: src, mouseType: .mouseMoved, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap)
         usleep(40_000)
-        if let e = CGEvent(scrollWheelEvent2Source: src, units: .pixel, wheelCount: 2, wheel1: 0, wheel2: dx, wheel3: 0) {
+        if let e = CGEvent(scrollWheelEvent2Source: src, units: .pixel, wheelCount: 2, wheel1: dy, wheel2: dx, wheel3: 0) {
             e.location = p
             e.post(tap: .cghidEventTap)
         }

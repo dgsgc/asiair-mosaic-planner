@@ -3,8 +3,8 @@
 // The planner uses L, R, G, B, Ha, SII and OIII. ASIAIR users name their wheel
 // slots themselves: often the same, often short (H, S, O), sometimes longer
 // ("Red", "Lum", "H-alpha"). The ASIAIR app may also show a slot number with the
-// name. Not wired into the send yet: the app's filter row hasn't been seen with
-// an electronic wheel connected (needs a powered-up ASIAIR).
+// name. Used by Sender.chooseFilter (tested 1 Dec 2026 on an ASIAIR Mini with a
+// ZWO EFW whose slots were L, R, G, B, S, H, O and 8).
 
 import Foundation
 

@@ -9,7 +9,7 @@ public struct Exposure: Codable, Equatable, Sendable {
     public var count: Int
     public var bin: Int          // 1...4
     /// The planner's filter for a mono rig (L, R, G, B, Ha, SII, OIII), or nil.
-    /// The Sender doesn't set filters in the ASIAIR app yet: see `Plan.filters`.
+    /// The Sender picks it on the wheel by name (FilterMatch).
     public var filter: String?
 
     public var filterName: String? {

@@ -45,7 +45,7 @@ The screenshots use example rigs and targets.
 
 | Your rig | What you need | Press |
 |---|---|---|
-| **ASIAIR** | A Mac with the ASIAIR app, and the free [ASIAIR Plan Sender](https://github.com/dgsgc/astro-mosaic-planner/releases/tag/sender-v0.1.3) | **Send to ASIAIR**: the Plan Sender opens with your plans; press **Send to ASIAIR** there |
+| **ASIAIR** | A Mac with the ASIAIR app, and the free [ASIAIR Plan Sender](https://github.com/dgsgc/astro-mosaic-planner/releases/tag/sender-v0.1.4) | **Send to ASIAIR**: the Plan Sender opens with your plans; press **Send to ASIAIR** there |
 | **N.I.N.A. Target Scheduler** | The free [Mosaic Planner Bridge](nina-plugin/) plugin on the N.I.N.A. PC | **Send to N.I.N.A.**: a new tab opens in your browser to confirm; press **Add** |
 | **Star Tracker Controller** | Nothing extra | **Send**: a new tab opens on the controller's page to confirm; press **Save plan** |
 
@@ -58,8 +58,8 @@ Your device needs to be on the same network as the rig (or on Tailscale), and th
 The ASIAIR only takes plans from ZWO's own app, so the planner works through it and never connects to an ASIAIR
 itself. With the ASIAIR app for Mac open and connected to your ASIAIR, **Send to ASIAIR** opens the Plan Sender with
 the plans (your browser asks the first time). Press **Send to ASIAIR** there and leave the mouse alone while it works:
-each target becomes its own ASIAIR plan, every panel with its exposure lines. Nothing is started. Filters aren't set
-yet: set each line's filter in the ASIAIR app (the Plan Sender reminds you).
+each target becomes its own ASIAIR plan, every panel with its exposure lines and filters (matched to your wheel's
+names, so Hα also finds a slot called H). Nothing is started.
 
 **Installing the Plan Sender:** download it, unzip it and move it to Applications. The first time, right-click it
 and choose **Open** (it isn't signed with a paid Apple certificate). To send, allow it under System Settings →

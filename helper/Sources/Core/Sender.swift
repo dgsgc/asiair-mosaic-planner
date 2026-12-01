@@ -340,6 +340,104 @@ public final class Sender {
         [e.type, Exposure.fmt(e.exposure) + "s", "0/\(e.count)", e.gain.map { "Gain \($0)" } ?? "Default Gain", "Bin\(e.bin)"]
     }
 
+    /// Development aid: with ASIAIR_SEND_DUMP=<folder>, write the window's elements
+    /// (role, label, value, frame in window points) to <folder>/<name>-<n>.txt.
+    func devDump(_ name: String) {
+        guard let dir = ProcessInfo.processInfo.environment["ASIAIR_SEND_DUMP"] else { return }
+        let lines = els.map { n -> String in
+            let f = local(n)
+            return "\(n.description)  @ \(Int(f.minX)),\(Int(f.minY)) \(Int(f.width))x\(Int(f.height))"
+        }
+        var i = 1
+        while FileManager.default.fileExists(atPath: "\(dir)/\(name)-\(i).txt") { i += 1 }
+        try? lines.joined(separator: "\n").write(toFile: "\(dir)/\(name)-\(i).txt", atomically: true, encoding: .utf8)
+        debug("dumped \(lines.count) elements to \(dir)/\(name)-\(i).txt")
+    }
+
+    /// Filters the Sender couldn't set, to report at the end ("Ha on STF_1-1").
+    var filterNotes: [String] = []
+
+    /// In the open exposure dialog, pick the wheel slot for a planner filter
+    /// from the Filter Wheel list (seen 1 Dec 2026 on an ASIAIR Mini with a ZWO
+    /// EFW: the row shows the current slot's name; pressing it opens a list of
+    /// four slots at a time that scrolls by page; pressing a slot picks it).
+    /// Returns the slot's name, or nil when there's no filter row or no slot
+    /// matches (then the line keeps the app's filter and it's reported).
+    func chooseFilter(_ wanted: String) throws -> String? {
+        guard let label = node("Filter Wheel", role: "AXStaticText") else {
+            filterNotes.append("\(wanted) (no filter wheel in the ASIAIR app)")
+            return nil
+        }
+        let lab = local(label)
+        func row() -> AXNode? {
+            els.first { $0.role == "AXStaticText" && abs(local($0).midY - lab.midY) < 14
+                && local($0).minX > lab.maxX && local($0).minX < lab.maxX + 200 }
+        }
+        guard let current = row() else { throw failure("Couldn't read the Filter Wheel row.") }
+        let column = local(current).minX
+        let currentName = current.label
+        // The open list's slots: texts in the row's column, taller than the closed
+        // row (33 points against 23). Their scroll actions come and go with the
+        // list's position, so they aren't used to find them.
+        func items() -> [AXNode] {
+            els.filter { $0.role == "AXStaticText" && abs(local($0).minX - column) < 6 && $0.frame.height > 28 && $0.frame.height < 45 }
+                .sorted { $0.frame.minY < $1.frame.minY }
+        }
+        func list() -> AXNode? {
+            els.first { $0.role == "AXGroup" && abs(local($0).minX - column) < 6 && $0.frame.height > 50 }
+        }
+        // Open the list.
+        var open = false
+        for attempt in 1...3 {
+            if attempt < 3 { current.press() } else { current.click() }
+            if (try? wait("the filter list", timeout: 2) { items().count > 1 ? air.window : nil }) != nil { open = true; break }
+        }
+        guard open else { throw failure("The filter list didn't open.") }
+        // Scroll the list a step down (down: true) or up; true if what's shown changed.
+        func scrollList(down: Bool) -> Bool {
+            let shown = items().map(\.label)
+            if let l = list(), l.perform(down ? "AXScrollDownByPage" : "AXScrollUpByPage") {
+                pause(0.5)
+                if items().map(\.label) != shown { return true }
+            }
+            guard let l = list() else { return false }
+            let f = l.frame
+            Mouse.scroll(at: CGPoint(x: f.midX, y: f.midY), dy: down ? -30 : 30)
+            pause(0.7)
+            return items().map(\.label) != shown
+        }
+        // The list opens scrolled to the slot last chosen: go to the top first,
+        // then read every slot, scrolling down until nothing new appears.
+        for _ in 0..<12 { guard scrollList(down: false) else { break } }
+        var names: [String] = []
+        for n in items().map(\.label) where !n.isEmpty && !names.contains(n) { names.append(n) }
+        for _ in 0..<12 {
+            guard scrollList(down: true) else { break }
+            for n in items().map(\.label) where !n.isEmpty && !names.contains(n) { names.append(n) }
+        }
+        debug("filter slots: \(names.joined(separator: ", "))")
+        let pick = FilterMatch.pick(wanted, from: names)
+        let target = pick ?? currentName   // no match: close the list on the slot it had
+        // Find it: scroll back up until it's in view.
+        var item = items().first { $0.label == target }
+        for _ in 0..<12 where item == nil {
+            guard scrollList(down: false) else { break }
+            item = items().first { $0.label == target }
+        }
+        guard let choice = item else { throw failure("Couldn't find the “\(target)” slot in the filter list.") }
+        choice.press()
+        try wait("the filter list to close", timeout: 3) { items().count <= 1 ? air.window : nil }
+        pause(0.3)
+        guard row()?.label == target else {
+            throw failure("The Filter Wheel row shows “\(row()?.label ?? "nothing")”, not “\(target)”.")
+        }
+        if pick == nil {
+            filterNotes.append("\(wanted) (no single slot matches: \(names.joined(separator: ", ")))")
+            log("  note: no filter slot matches \(wanted); set it in the ASIAIR app")
+        }
+        return pick
+    }
+
     func addExposure(_ e: Exposure) throws {
         log("  adding \(e.summary)")
         let want = cardTexts(e)
@@ -363,6 +461,7 @@ public final class Sender {
         }
         guard opened else { throw failure("The exposure dialog didn't open.") }
         pause(0.5)
+        devDump("dialog")
         // Type and binning first: the app applies a type change a moment
         // later and resets the other boxes when it does.
         node(e.type, role: "AXButton")?.press()
@@ -389,6 +488,9 @@ public final class Sender {
             if now == wantValues { filled = true; break }
         }
         guard filled else { throw failure("The exposure dialog didn't take the values \(wantValues).") }
+        let filter = try e.filterName.flatMap { try chooseFilter($0) }
+        let wantAll = filter.map { want.union([$0]) } ?? want
+        let beforeAll = cards().filter { wantAll.isSubset(of: $0) }.count
         // The first OK sometimes only closes the app's number keypad.
         for _ in 0..<3 {
             guard let ok = node("OK", role: "AXButton") else { break }
@@ -396,7 +498,9 @@ public final class Sender {
             if waitGone("the exposure dialog", timeout: 1.5, { node("Bin1", role: "AXButton") }) { break }
         }
         do {
-            try wait("the exposure line to appear", timeout: 20) { matching() > before ? air.window : nil }
+            try wait("the exposure line to appear", timeout: 20) {
+                matching() > before && cards().filter { wantAll.isSubset(of: $0) }.count > beforeAll ? air.window : nil
+            }
         } catch {
             let shown = cards().last.map { $0.sorted().joined(separator: " ") } ?? "nothing"
             throw failure("The new exposure line doesn't match \(e.summary) (the app shows: \(shown)).")
@@ -502,6 +606,29 @@ public final class Sender {
         }
     }
 
+    /// Development aid (read-only): open a plan and print each named target's
+    /// exposure lines as the app shows them, to check a send.
+    public func showPlan(_ name: String, targets: [String]) throws {
+        _ = try air.requireWindow()
+        air.activate()
+        try ensurePlanPage()
+        try openList()
+        pause(0.4)
+        guard let row = els.first(where: { $0.role == "AXStaticText" && $0.label.hasPrefix(name + ", ") && local($0).minX > win.width * 0.7 }) else {
+            try closeList()
+            throw AXError("No plan called “\(name)”.")
+        }
+        row.click()
+        try wait("“\(name)” to open") { currentPlanTitle == name ? air.window : nil }
+        try closeList()
+        for t in targets {
+            try openTarget(t)
+            pause(0.8)
+            for c in cards() { log("  \(t): \(c.sorted().joined(separator: " "))") }
+            try finishTarget(applyToAll: false)
+        }
+    }
+
     /// Delete one plan by name (used to clean up test plans). Opens it from
     /// the list, then plan settings → Delete Plan → Delete.
     public func deletePlan(_ name: String) throws {
@@ -560,9 +687,7 @@ public final class Sender {
         }
         for plan in plans {
             try checkStop()
-            if !plan.filters.isEmpty {
-                log("  note: filters (\(plan.filters.joined(separator: ", "))) aren't set by the Sender yet; set them in the ASIAIR app")
-            }
+            filterNotes = []
             air.activate()
             try createPlan(plan.name)
             try importTargets(plan.importText, first: plan.targets[0].name, count: plan.targets.count)
@@ -588,6 +713,9 @@ public final class Sender {
                     try finishTarget(applyToAll: false)
                 }
                 try tickAll(plan.targets.map(\.name))
+            }
+            if !filterNotes.isEmpty {
+                log("  check the filters in the ASIAIR app: \(Array(Set(filterNotes)).sorted().joined(separator: "; "))")
             }
             log("✓ “\(plan.name)” is on the ASIAIR (\(plan.targets.count) target\(plan.targets.count == 1 ? "" : "s"), \(plan.exposures.count) exposure line\(plan.exposures.count == 1 ? "" : "s")).")
         }

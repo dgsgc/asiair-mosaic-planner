@@ -87,6 +87,12 @@ do {
             try sender.deletePlan(name)
         }
 
+    case "show-plan":  // development aid (read-only): show-plan "<plan>" <target> … prints each target's lines
+        guard args.count >= 3 else { fail("usage: show-plan <plan> <target> …") }
+        let sender = try Sender(log: { print($0) })
+        sender.verbose = args.contains("--verbose")
+        try sender.showPlan(args[1], targets: Array(args.dropFirst(2)).filter { $0 != "--verbose" })
+
     case "dumpapp":  // development aid: list another app's window by bundle id
         guard args.count >= 2, let r = NSRunningApplication.runningApplications(withBundleIdentifier: args[1]).first else { fail("not running") }
         let app = AXNode(AXUIElementCreateApplication(r.processIdentifier))
