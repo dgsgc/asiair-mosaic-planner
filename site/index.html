@@ -136,13 +136,18 @@ footer a { color: var(--text2); }
 
 /* planner: the Send panel floating in front of the tablet, like a Mac window */
 .tablet .screen.wide { aspect-ratio: 1600 / 964; }
-.window { position: absolute; right: 0; bottom: 0; width: 30%; border-radius: 12px; overflow: hidden; border: 1px solid #3a3f47;
+.window { position: absolute; right: -2%; bottom: -6%; width: 44%; border-radius: 12px; overflow: hidden; border: 1px solid #3a3f47;
   box-shadow: 0 30px 70px rgba(0,0,0,.6); background: #1c1f24; }
 .window img { width: 100%; }
 .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
 .install.two { grid-template-columns: repeat(2, 1fr); }
 @media (max-width: 820px) { .grid2, .install.two { grid-template-columns: 1fr; } }
-@media (max-width: 520px) { .window { width: 38%; } }
+/* the two ASIAIR routes: the Plan Sender on a Mac, and the copy page on a phone */
+.routes { display: grid; grid-template-columns: 1.75fr 1fr; gap: 16px; margin-top: 16px; align-items: start; }
+.routes .handpic { border-radius: 22px; }
+.routes img { display: block; width: 100%; height: auto; }
+@media (max-width: 820px) { .routes { grid-template-columns: 1fr; } .routes .handpic { max-width: 320px; } }
+@media (max-width: 520px) { .window { width: 52%; } }
 
 /* closer look: click a picture to see it large */
 a.zoom { display: block; cursor: zoom-in; position: relative; }
@@ -218,7 +223,7 @@ header .wrap { min-height: 72px; }
   <p class="small">Free, in any modern browser (Mac, Windows, Linux, iPad). No account, no cloud, nothing to install to plan.</p>
   <div class="devices">
     <div class="tablet"><div class="screen wide"><img src="img/plan-a-mosaic.jpg" width="1600" height="964" alt="A 2×2 mosaic of the North America and Pelican nebulae planned on DSS colour images, with NGC, IC and Sharpless labels"></div></div>
-    <div class="window"><img src="img/send-panel.jpg" width="735" height="760" alt="The ASIAIR Plan Sender with one plan of four panels, ready to send"></div>
+    <div class="window"><img src="img/send-panel.jpg" width="1100" height="772" alt="The ASIAIR Plan Sender with a 6-panel plan and its filters, ready to send"></div>
   </div>
   <p class="cap">A 2×2 mosaic of the North America and Pelican nebulae for a 600 mm refractor, and the ASIAIR Plan Sender ready to enter it into the ASIAIR app, exposures and filters included.</p>
 </div>
@@ -243,6 +248,10 @@ header .wrap { min-height: 72px; }
     <div class="grid2">
       <div><a class="shot zoom" href="img/large/another-rig.jpg" aria-label="Show larger: A 3×2 mosaic of the Soul Nebula for a second rig"><img src="img/another-rig.jpg" width="1600" height="964" alt="A 3×2 mosaic of the Soul Nebula for a second rig" loading="lazy"></a><p class="cap">A second rig in its own colour: a 1370 mm RC needs six panels for the Soul Nebula.</p></div>
       <div><a class="shot zoom" href="img/large/target-settings.jpg" aria-label="Show larger: A target's settings: exposure lines with filters, and when it's up tonight"><img src="img/target-settings.jpg" width="1600" height="964" alt="A target's settings: exposure lines with filters, and when it's up tonight" loading="lazy"></a><p class="cap">A target's settings: exposure lines with filters, and a chart of when it's up tonight, with the moon.</p></div>
+    </div>
+    <div class="routes">
+      <div><div class="shot"><img src="img/send-panel.jpg" width="1100" height="772" alt="The ASIAIR Plan Sender with a 6-panel Soul Nebula plan, its filters, and Send to ASIAIR" loading="lazy"></div><p class="cap"><b>On a Mac:</b> the ASIAIR Plan Sender enters each plan into the ASIAIR app, every panel with its exposures and filters.</p></div>
+      <div><div class="shot handpic"><img src="img/copy-page.jpg" width="585" height="1080" alt="The copy page on a phone: a Copy 6 panels button, then the exposure lines to add in the ASIAIR app" loading="lazy"></div><p class="cap"><b>No Mac:</b> scan the Send window's QR code and this opens on the phone or tablet with the ASIAIR app. One tap copies the panels; the lines to add are listed.</p></div>
     </div>
   </div>
 </section>

@@ -37,7 +37,7 @@ exposures need.
 tick the targets and send them: see [Sending to your rig](#sending-to-your-rig). For an ASIAIR, the free Plan Sender
 opens with the plans; press **Send to ASIAIR** there.
 
-<img src="docs/screenshots/send-panel.png" alt="The ASIAIR Plan Sender with one plan of four targets" width="460">
+<img src="docs/screenshots/send-panel.png" alt="The ASIAIR Plan Sender with a 6-panel plan and its filters, ready to send" width="520">
 
 The screenshots use example rigs and targets.
 
@@ -70,6 +70,8 @@ make a plan, tap **Import** and paste, add the lines to one panel, then tap its 
 and **OK** (every panel gets the lines, gain and filters included). On an iPad the same page opens with **Open the
 copy page**; on a Mac with an iPhone, **Copy** and Universal Clipboard work too. The plan travels in the link itself,
 not through any server.
+
+<img src="docs/screenshots/copy-page.jpg" width="260" alt="The copy page on a phone: a Copy 6 panels button, then the exposure lines to add in the ASIAIR app">
 
 **Installing the Plan Sender:** download it, unzip it and move it to Applications. The first time, right-click it
 and choose **Open** (it isn't signed with a paid Apple certificate). To send, allow it under System Settings →

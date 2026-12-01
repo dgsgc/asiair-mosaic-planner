@@ -91,7 +91,7 @@ async function show() {
   }
   const n = data.plans.length;
   $('#lead').textContent = `${n === 1 ? 'One plan' : `${n} plans`}${data.rig ? ` for ${data.rig}` : ''}. `
-    + (n > 1 ? 'Each target becomes its own plan in the ASIAIR app: do them one at a time.' : 'Three steps in the ASIAIR app.');
+    + (n > 1 ? 'Each target becomes its own plan in the ASIAIR app: do them one at a time.' : 'Copy the panels here, then three steps in the ASIAIR app.');
   $('#plans').replaceChildren(...data.plans.map((p) => planCard(p, n > 1)));
   document.title = n === 1 ? `${data.plans[0].name}: into the ASIAIR app` : 'Plans for the ASIAIR app';
 }
