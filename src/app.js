@@ -25,7 +25,8 @@ function defaultState() {
     focalLength: 500, pixelSize: 3.76, sensorWidthPx: 6248, sensorHeightPx: 4176,
     fovWidth: null, fovHeight: null, angle: 0, controller: 'asiair',
   };
-  return { version: 2, rigs: [rig], targets: [], selectedId: null, survey: 'P/DSS2/color' };
+  // New users start with the Sky view card folded, so the rig and targets come first.
+  return { version: 2, rigs: [rig], targets: [], selectedId: null, survey: 'P/DSS2/color', viewFolded: true };
 }
 
 // The ASIAIR app recommends at least 15% overlap for imported mosaics.
@@ -515,6 +516,8 @@ function renderRigs() {
   if (!state.rigs.length) list.append(el('li', { class: 'empty' }, 'Add a rig to see its field of view.'));
   const active = activeRig();
   $('#rig-hint').hidden = state.rigs.length < 2;
+  // Until the example rig is changed or another added, point new users at setting up theirs.
+  $('#rig-start').hidden = !(state.rigs.length === 1 && state.rigs[0].name === 'Example rig' && editingRigId !== state.rigs[0].id);
   showFold('rigs');
   for (const r of state.rigs) {
     const f = rigFov(r);
@@ -844,6 +847,7 @@ function setupRigForm() {
     changed();
   });
   $('#add-rig').addEventListener('click', () => openRigForm(null));
+  $('#rig-start-go').addEventListener('click', () => { openRigForm(state.rigs[0]?.id ?? null); renderRigs(); });
   const locate = $('#rig-locate');
   locate.hidden = !navigator.geolocation;
   const SITE_HINT = $('#site-hint').textContent;

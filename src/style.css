@@ -366,6 +366,8 @@ button:disabled { opacity: 0.45; cursor: default; }
 a { color: var(--accent); }
 a:hover { text-decoration-thickness: 2px; }
 .in-app .web-only { display: none; }
+.start-hint { border: 1px solid var(--accent); border-radius: 8px; padding: 8px 10px; color: var(--text); }
+.start-hint button { margin-top: 6px; display: block; }
 .app-only { display: none; }
 .in-app .app-only { display: block; }
 .retire-note { margin: 8px 0 0; padding: 8px 10px; border: 1px solid var(--warn); border-radius: 8px; font-size: 12px; line-height: 1.45; color: var(--text); }
