@@ -122,6 +122,11 @@ there. It stores the panels and the first Light line; nothing moves until you st
   targets from the Moon, by the classic moon-avoidance rule N.I.N.A.'s Target Scheduler and ACP use: the distance you
   set under Sky view (120° by default) at full Moon, half of it the number of days you set (14) before or after.
   Set the distance to 0 to hide it. A target's When chart says whether the target is inside or outside it.
+- **Horizon, meridian and alt-az grid** for the rig's site (**Horizon**, **Meridian** and **Alt-az grid** under
+  Show; they need the rig's latitude and longitude). The horizon has N, E, S and W marked and the rig's lowest
+  altitude dashed; the meridian runs from north through the overhead point to south, where targets are highest
+  and mounts flip; the grid has altitude every 15° and azimuth every 30°. They follow the same time as the Moon and
+  planets: now, or the When chart's night, or the time under the pointer on that chart.
 - **Search:** over 10,000 objects in 14 catalogues (Messier; NGC and IC to magnitude 14; Sharpless, LBN, LDN,
   Barnard, Cederblad, RCW, van den Bergh, supernova remnants, planetary nebulae, Collinder and van den
   Bergh–Hagen), 113 common names such as Pacman, Elephant's Trunk and Horsehead, catalogue numbers written any way

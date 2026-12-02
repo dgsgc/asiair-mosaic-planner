@@ -29,6 +29,23 @@ export function altAz(ra, dec, lat, lon, date) {
   return { alt, az: norm(az) };
 }
 
+/** RA and Dec (degrees, equinox of the date) of a point at an altitude and azimuth. */
+export function raDecAt(alt, az, lat, lon, date) {
+  const sinDec = sin(lat) * sin(alt) + cos(lat) * cos(alt) * cos(az);
+  const dec = Math.asin(Math.max(-1, Math.min(1, sinDec))) * R2D;
+  const h = Math.atan2(-sin(az) * cos(alt), sin(alt) * cos(lat) - cos(alt) * sin(lat) * cos(az)) * R2D;
+  return { ra: norm(siderealTime(date, lon) - h), dec };
+}
+
+/** From the equinox of the date back to J2000 (the sky pictures' frame), by the usual yearly rates; near the poles it's held a little short. */
+export function toJ2000(ra, dec, date) {
+  const years = daysJ2000(date) / 365.25;
+  const d = Math.max(-89.5, Math.min(89.5, dec));
+  const dra = (0.0128117 + 0.0055664 * sin(ra) * Math.tan(d * D2R)) * years;
+  const ddec = 0.0055664 * cos(ra) * years;
+  return { ra: norm(ra - dra), dec: dec - ddec };
+}
+
 /** Hour angle in degrees, −180..180 (0 on the meridian, negative while rising). */
 export function hourAngle(ra, lon, date) {
   return ((siderealTime(date, lon) - ra + 540) % 360) - 180;

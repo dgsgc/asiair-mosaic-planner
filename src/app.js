@@ -548,7 +548,7 @@ const DEEP_LAYERS = ['pgc', 'sdss'];
 
 function applyLayer(id, on) {
   if (!showLayer) return;
-  if (id === 'planets') setTimeout(updateSolar);
+  if (id === 'planets' || LOCAL_LAYERS.includes(id)) setTimeout(() => { solarKey = ''; updateSolar(); });
   const err = $('#layer-error');
   showLayer(id, on).then(() => { err.hidden = true; }).catch(() => {
     err.hidden = false;
@@ -2721,14 +2721,22 @@ function updateSolar() {
   const rig = activeRig();
   const site = hasSite(rig) ? { lat: rig.lat, lon: rig.lon } : null;
   const keep = moonKeep();
-  const key = `${Math.round(date.getTime() / 60000)}|${site?.lat},${site?.lon}|${keep.distance},${keep.width}`;
+  const minAlt = rig && Number.isFinite(rig.minAlt) ? rig.minAlt : DEFAULT_MIN_ALT;
+  const key = `${Math.round(date.getTime() / 60000)}|${site?.lat},${site?.lon}|${keep.distance},${keep.width}|${minAlt}`;
+  // A note on the sky when it's drawn for another time, or when the
+  // horizon layers are on but the rig has no site to draw them for.
+  const local = LOCAL_LAYERS.some((id) => state.layers?.[id]);
   const note = $('#solar-time');
-  note.hidden = !picked || !state.layers?.planets;
-  if (picked) note.textContent = `Moon and planets at ${hhmm(date)}, ${date.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}`;
+  const when = `${hhmm(date)}, ${date.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}`;
+  if (local && !site) note.textContent = `Horizon and meridian need ${rig?.name ?? 'the rig'}’s latitude and longitude (rig settings)`;
+  else if (picked) note.textContent = `${local ? 'Sky' : 'Moon and planets'} at ${when}`;
+  note.hidden = !((local && !site) || (picked && (local || state.layers?.planets)));
   if (key === solarKey) return;
   solarKey = key;
   showLayer.solarTime(date, site, keep);
+  showLayer.localSky(date, site, minAlt);
 }
+const LOCAL_LAYERS = ['horizon', 'meridian', 'altaz'];
 
 // How far to keep targets from the Moon (Sky view setting): degrees at full
 // Moon, and days either side of full when that has halved. 0 degrees: off.

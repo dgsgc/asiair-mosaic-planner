@@ -67,3 +67,16 @@ test('a UK midsummer night never gets astronomically dark', () => {
 test('darkness levels', () => {
   assert.deepEqual([5, -3, -8, -15, -25].map(darkness), ['day', 'civil', 'nautical', 'astro', 'night']);
 });
+
+test('altitude and azimuth back to RA and Dec', async () => {
+  const { raDecAt, altAz } = await import('../src/sky.js');
+  const date = new Date('2026-12-02T22:00:00Z');
+  for (const [alt, az] of [[0, 0], [30, 90], [45, 200], [80, 310], [10, 180]]) {
+    const { ra, dec } = raDecAt(alt, az, 51.5, -0.1, date);
+    const back = altAz(ra, dec, 51.5, -0.1, date);
+    assert.ok(Math.abs(back.alt - alt) < 1e-6, `alt ${back.alt} for ${alt}`);
+    assert.ok(Math.abs(((back.az - az + 540) % 360) - 180) < 1e-6, `az ${back.az} for ${az}`);
+  }
+  // The zenith is at the latitude's declination.
+  assert.ok(Math.abs(raDecAt(90, 0, 51.5, -0.1, date).dec - 51.5) < 1e-6);
+});

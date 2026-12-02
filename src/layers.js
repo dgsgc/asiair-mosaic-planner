@@ -9,6 +9,7 @@
 // ship: they're looked up on VizieR for the part of the sky in view.
 
 import { solarSystem, litOutline, keepAway, skyCircle } from './planets.js';
+import { raDecAt, toJ2000 } from './sky.js';
 
 const DATA = 'https://cdn.jsdelivr.net/npm/d3-celestial@0.7.35/data/';
 
@@ -30,6 +31,9 @@ export const LAYERS = [
   { id: 'borders', short: 'Borders', label: 'Constellation borders', group: 'sky', colour: '#d8a657' },
   { id: 'names', short: 'Names', label: 'Constellation names', group: 'sky', colour: '#a9c7e8' },
   { id: 'planets', short: 'Moon & planets', label: 'The Moon and planets where they are now, or at the night and time picked on a target’s When chart (hover the chart to move them through the night). The Moon’s soft glow shows the sky it brightens', group: 'sky', colour: '#ffe3a0' },
+  { id: 'horizon', short: 'Horizon', label: 'The horizon from the rig’s site, with N, E, S and W, and the rig’s lowest altitude dashed. For now, or the night and time picked on a target’s When chart. Needs the rig’s latitude and longitude', group: 'sky', colour: '#8fdc8f', local: true },
+  { id: 'meridian', short: 'Meridian', label: 'The meridian from the rig’s site: north to south through the overhead point, where targets are highest and mounts flip. Needs the rig’s latitude and longitude', group: 'sky', colour: '#f2a0d0', local: true },
+  { id: 'altaz', short: 'Alt-az grid', label: 'Altitude and azimuth lines for the rig’s site: altitude every 15°, azimuth every 30°. Needs the rig’s latitude and longitude', group: 'sky', colour: '#9fd8c8', local: true },
   { id: 'outlines', short: 'Outlines', label: 'Object outlines: each object drawn at its catalogue size, once it’s big enough to see', group: 'sky', colour: '#c9d1dc' },
   { id: 'messier', short: 'Messier', label: 'Messier objects (110)', group: 'objects', colour: '#ff9f6b' },
   { id: 'ngc', short: 'NGC', label: 'NGC objects to magnitude 14', group: 'objects', colour: '#c79bff', d3: 'NGC', zoomed: true },
@@ -337,6 +341,20 @@ export function skyLayers(A, aladin) {
       }));
       return cat;
     }
+    if (byId.get(id)?.local) {
+      const colour = COLOURS[id];
+      const shapes = A.graphicOverlay({ color: colour, lineWidth: id === 'altaz' ? 1 : 1.5, opacity: id === 'altaz' ? 0.55 : 0.85 });
+      aladin.addOverlay(shapes);
+      const labels = A.catalog({ name: 'Local sky', sourceSize: 0, color: 'rgba(0,0,0,0)', displayLabel: true, labelColumn: 'label', labelColor: colour, labelFont: id === 'horizon' ? '13px sans-serif' : '11px sans-serif' });
+      aladin.addCatalog(labels);
+      localParts.set(id, { shapes, labels });
+      drawLocal(id);
+      return {
+        name: 'Local sky',
+        show() { shapes.show(); labels.show(); },
+        hide() { shapes.hide(); labels.hide(); },
+      };
+    }
     if (id === 'planets') {
       const colour = COLOURS.planets;
       const shapes = A.graphicOverlay({ color: colour, lineWidth: 1 });
@@ -576,9 +594,52 @@ export function skyLayers(A, aladin) {
     marks.addSources(planets.map((p) => A.source(p.ra, p.dec, { name: p.name, solar: p.id, label: p.name })));
   }
 
+  // Horizon, meridian and alt-az grid for the rig's site at a time: lines of
+  // altitude and azimuth turned into RA and Dec (then back to J2000).
+  const localParts = new Map();
+  let localAt = { date: new Date(), site: null, minAlt: null };
+  function line(points, shapes, dashed = false) {
+    if (!dashed) { shapes.add(A.polyline(points), false); return; }
+    for (let i = 0; i + 1 < points.length; i += 2) shapes.add(A.polyline([points[i], points[i + 1]]), false);
+  }
+  function drawLocal(id) {
+    const parts = localParts.get(id);
+    if (!parts) return;
+    const { shapes, labels } = parts;
+    shapes.removeAll();
+    labels.removeAll();
+    const { date, site } = localAt;
+    if (site) {
+      const at = (alt, az) => { const p = raDecAt(alt, az, site.lat, site.lon, date); const q = toJ2000(p.ra, p.dec, date); return [q.ra, q.dec]; };
+      const ring = (alt, step = 2) => Array.from({ length: 360 / step + 1 }, (_, i) => at(alt, i * step));
+      const arc = (az, from, to, step = 2) => Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => at(from + i * step, az));
+      const label = (alt, az, text) => { const [ra, dec] = at(alt, az); labels.addSources([A.source(ra, dec, { label: text })]); };
+      if (id === 'horizon') {
+        line(ring(0), shapes);
+        const min = localAt.minAlt;
+        if (min > 0 && min < 90) { line(ring(min, 1.5), shapes, true); label(min + 0.5, 200, `lowest ${min}°`); }
+        for (const [az, name] of [[0, 'N'], [45, 'NE'], [90, 'E'], [135, 'SE'], [180, 'S'], [225, 'SW'], [270, 'W'], [315, 'NW']]) label(1, az, name);
+      } else if (id === 'meridian') {
+        // North point, up through the overhead point, down to the south point.
+        line([...arc(0, 0, 90), ...arc(180, 0, 90).reverse()], shapes);
+        label(25, site.lat >= 0 ? 180 : 0, 'meridian');
+      } else {
+        for (const alt of [15, 30, 45, 60, 75]) {
+          line(ring(alt, 3), shapes);
+          label(alt + 0.3, 180, `${alt}°`);
+        }
+        for (let az = 0; az < 360; az += 30) {
+          line(arc(az, 0, 84, 3), shapes);
+          if (az % 90) label(8, az, `${az}°`);
+        }
+      }
+    }
+    shapes.reportChange?.();
+  }
+
   // Object catalogues once made, for finding the object under a click.
   const ready = new Map();
-  const isObjects = (id) => id !== 'names' && id !== 'lines' && id !== 'borders' && id !== 'grid' && id !== 'outlines';
+  const isObjects = (id) => id !== 'names' && id !== 'lines' && id !== 'borders' && id !== 'grid' && id !== 'outlines' && !byId.get(id)?.local;
 
   // Outlines: each shown object drawn at its catalogue size (an ellipse at its
   // position angle where known), once it's big enough on screen to see. Only
@@ -662,6 +723,12 @@ export function skyLayers(A, aladin) {
       else if (made.has('sdss')) await fillSdss();
     }
   }
+
+  /** Draw the horizon, meridian and alt-az grid for a site ({lat, lon} or null) at a time, with the rig's lowest altitude. */
+  show.localSky = (date, site, minAlt = null) => {
+    localAt = { date, site, minAlt };
+    for (const id of localParts.keys()) drawLocal(id);
+  };
 
   /** Move the Moon and planets to a time, seen from a site ({lat, lon}) if given, with a keep-away ring ({distance, width}). */
   show.solarTime = (date, site = null, keep = null) => {
