@@ -178,18 +178,25 @@ export function wikiTitles(name, names = []) {
 // say, the Pac-Man game for "Pacman").
 const SKY_WORDS = /nebula|galax|cluster|constellation|star|remnant|light[- ]years?|astronom|parsec/i;
 
-/** Links for the card: Wikipedia (if a page was found), SIMBAD, NED for galaxies, SDSS for SDSS galaxies. */
+/** Links for the card: Wikipedia (if a page was found), SIMBAD, the Legacy viewer for SDSS galaxies, NED for galaxies. */
 export function infoLinks({ wiki = null, simbadId = null, galaxy = false, nedName = null, sdss = false, ra, dec }) {
   const links = [];
   if (wiki) links.push({ label: 'Wikipedia', href: wiki });
-  if (simbadId) links.push({ label: 'SIMBAD', href: `https://simbad.cds.unistra.fr/simbad/sim-id?Ident=${encodeURIComponent(simbadId)}` });
-  if (sdss) links.push({ label: 'SDSS', href: `https://skyserver.sdss.org/dr16/en/tools/explore/summary.aspx?ra=${ra.toFixed(5)}&dec=${dec.toFixed(5)}` });
+  // SIMBAD at Harvard: the same database as Strasbourg's, and up when Strasbourg isn't.
+  if (simbadId) links.push({ label: 'SIMBAD', href: `https://simbad.cfa.harvard.edu/simbad/sim-id?Ident=${encodeURIComponent(simbadId)}` });
+  // SDSS SkyServer's object pages failed too often (error 500): the DESI Legacy
+  // Survey viewer shows the galaxy, with SDSS and Legacy catalogue details on a click.
+  if (sdss) {
+    const at = `ra=${ra.toFixed(5)}&dec=${dec.toFixed(5)}`;
+    links.push({ label: 'Legacy viewer', href: `https://www.legacysurvey.org/viewer?${at}&layer=ls-dr10&zoom=16&mark=${ra.toFixed(5)},${dec.toFixed(5)}` });
+  }
   if (galaxy) {
     links.push({
       label: 'NED',
       href: nedName
-        ? `https://ned.ipac.caltech.edu/byname?objname=${encodeURIComponent(nedName)}`
-        : `https://ned.ipac.caltech.edu/conesearch?search_type=Near%20Position%20Search&coordinates=${ra.toFixed(5)}d%20${dec.toFixed(5)}d&radius=0.1`,
+        // NED's older searches answer straight away; the newer pages need their scripts.
+        ? `https://ned.ipac.caltech.edu/cgi-bin/objsearch?objname=${encodeURIComponent(nedName).replace(/%20/g, '+')}&extend=no`
+        : `https://ned.ipac.caltech.edu/cgi-bin/objsearch?search_type=Near+Position+Search&in_csys=Equatorial&in_equinox=J2000.0&lon=${ra.toFixed(5)}d&lat=${dec.toFixed(5)}d&radius=0.1`,
     });
   }
   return links;

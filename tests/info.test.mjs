@@ -68,9 +68,11 @@ test('Wikipedia titles to try', () => {
 test('links: Wikipedia when found, SIMBAD, SDSS, and NED for galaxies', () => {
   const links = infoLinks({ wiki: 'https://en.wikipedia.org/wiki/Andromeda_Galaxy', simbadId: 'M 31', galaxy: true, nedName: 'M 31', ra: 10.68, dec: 41.27 });
   assert.deepEqual(links.map((l) => l.label), ['Wikipedia', 'SIMBAD', 'NED']);
-  assert.match(links[1].href, /Ident=M%2031$/);
+  assert.equal(links[2].href, 'https://ned.ipac.caltech.edu/cgi-bin/objsearch?objname=M+31&extend=no');
+  assert.match(links[1].href, /^https:\/\/simbad\.cfa\.harvard\.edu\/simbad\/sim-id\?Ident=M%2031$/);
   const sdss = infoLinks({ galaxy: true, sdss: true, ra: 206.53013, dec: 23.14164 });
-  assert.deepEqual(sdss.map((l) => l.label), ['SDSS', 'NED']);
-  assert.match(sdss[1].href, /coordinates=206\.53013d%2023\.14164d/);
+  assert.deepEqual(sdss.map((l) => l.label), ['Legacy viewer', 'NED']);
+  assert.match(sdss[0].href, /^https:\/\/www\.legacysurvey\.org\/viewer\?ra=206\.53013&dec=23\.14164&layer=ls-dr10&zoom=16&mark=206\.53013,23\.14164$/);
+  assert.match(sdss[1].href, /objsearch\?.*lon=206\.53013d&lat=23\.14164d&radius=0\.1$/);
   assert.deepEqual(infoLinks({ simbadId: 'NGC 7000', galaxy: false, ra: 1, dec: 2 }).map((l) => l.label), ['SIMBAD']);
 });

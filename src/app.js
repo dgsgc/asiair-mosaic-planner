@@ -997,6 +997,7 @@ function placeFound() {
   if (!floating) {
     if (box.parentNode !== foundHome.parent) foundHome.parent.insertBefore(box, foundHome.next);
     box.classList.remove('on-sky');
+    box.style.maxHeight = '';
     return;
   }
   if (box.parentNode !== sky) sky.append(box);
@@ -1020,7 +1021,13 @@ function placeUnder(box, panels) {
   // Below the frame if it fits, else above it, else at the foot of the view.
   let y = bottom + gap;
   if (y + h > H - 48) y = top - gap - h >= 48 ? top - gap - h : H - h - 48;
-  box.style.left = `${Math.round(Math.min(Math.max(cx - w / 2, gap), W - w - gap))}px`;
+  // Always wholly inside the view, so it never adds scroll bars; a card taller
+  // than the view scrolls inside itself.
+  const edge = 8;
+  box.style.maxHeight = `${Math.max(120, H - 2 * edge)}px`;
+  const hh = Math.min(h, H - 2 * edge);
+  y = Math.max(edge, Math.min(y, H - hh - edge));
+  box.style.left = `${Math.round(Math.max(edge, Math.min(Math.max(cx - w / 2, gap), W - w - gap)))}px`;
   box.style.top = `${Math.round(y)}px`;
 }
 
@@ -1054,6 +1061,8 @@ function renderFound() {
   const about = [found.desig && found.desig !== found.name ? found.desig : '', ...(found.info?.aka ?? []), `${formatRa(found.ra)}, ${formatDec(found.dec)}`].filter(Boolean);
   $('#found-about').textContent = about.join(' · ');
   renderFacts();
+  // Placed again now its facts are in: it may have grown.
+  placeFound();
   if (!found.info && !found.typed) loadInfo(found);
   const { cols, rows } = foundSize();
   const btn = $('#found-add-btn');

@@ -206,7 +206,7 @@ input:focus, select:focus, button:focus-visible { outline: 2px solid var(--accen
    phones keep it in the Targets card. */
 .sky-add { position: absolute; z-index: 4; left: 50%; bottom: 56px; transform: translateX(-50%); box-shadow: 0 8px 24px rgb(0 0 0 / 0.45); }
 @media (min-width: 761px) { #add-here { display: none; } }
-.found.on-sky { position: absolute; z-index: 4; width: min(400px, calc(100% - 48px)); background: color-mix(in srgb, var(--accent) 9%, var(--bg)); box-shadow: 0 10px 30px rgb(0 0 0 / 0.45); }
+.found.on-sky { position: absolute; z-index: 4; overflow-y: auto; width: min(400px, calc(100% - 16px)); background: color-mix(in srgb, var(--accent) 9%, var(--bg)); box-shadow: 0 10px 30px rgb(0 0 0 / 0.45); }
 
 button, .button { font: inherit; font-weight: 600; cursor: pointer; border-radius: 8px; padding: 7px 12px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-text); display: inline-flex; align-items: center; justify-content: center; }
 button.ghost, .button.ghost { background: transparent; color: var(--accent); }
