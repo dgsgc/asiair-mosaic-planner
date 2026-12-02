@@ -6,8 +6,9 @@ import {
 } from './mosaic.js';
 import { LAYERS, skyLayers, upgradeLayers, catalogueFacts } from './layers.js';
 import { moonOnSky, planetPosition, magText, keepAway } from './planets.js';
+import { nearestZone, validZone, siteNoon, zoneLabel, zoneParts, utcText } from './zone.js';
 import { typeText, sizeText, distanceText, otherNames, wikiTitles, infoLinks, simbadLookup, sdssLookup, wikiPage } from './info.js';
-import { nightSamples, nightSummary, nightNoon, darkness, moonIllumination, moonWaxing, moonPosition, crossings } from './sky.js';
+import { nightSamples, nightSummary, darkness, moonIllumination, moonWaxing, moonPosition, crossings } from './sky.js';
 import { nameIndex, findLocal, sesameQueries, squash } from './search.js';
 import { mapFilters } from './filters.js';
 import { encodeHand } from './handoff.js';
@@ -706,7 +707,59 @@ function rigFormValues(form) {
     lat: num('lat') !== null && Math.abs(num('lat')) <= 90 ? num('lat') : null,
     lon: num('lon') !== null && Math.abs(num('lon')) <= 180 ? num('lon') : null,
     minAlt: num('minAlt'),
+    tz: validZone(form.elements.tz.value) ? form.elements.tz.value : '',
   };
+}
+
+// ---- time zones ---------------------------------------------------------------
+// Each rig's times (its When chart, the sky's time note) read in the rig's own
+// time zone: the one chosen in its settings, else the zone of the nearest main
+// city to its site, else this computer's.
+const HOME_ZONE = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; } })();
+let zoneList = null;
+let zonesLoading = null;
+function loadZones() {
+  zonesLoading ??= fetch(new URL('../data/zones.json', import.meta.url)).then((r) => (r.ok ? r.json() : null))
+    .then((d) => { zoneList = d?.zones ?? []; }).catch(() => { zoneList = []; });
+  return zonesLoading;
+}
+const guessCache = new Map();
+function guessZone(lat, lon) {
+  if (!zoneList?.length || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  const key = `${lat},${lon}`;
+  if (!guessCache.has(key)) guessCache.set(key, nearestZone(zoneList, lat, lon));
+  return guessCache.get(key);
+}
+function rigZone(rig) {
+  if (validZone(rig?.tz)) return rig.tz;
+  return (hasSite(rig) && guessZone(rig.lat, rig.lon)) || HOME_ZONE;
+}
+const viewZone = () => rigZone(activeRig());
+const hhmm = (d, tz = viewZone()) => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: tz });
+const dayText = (d, tz = viewZone()) => d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', timeZone: tz });
+// "21:40, Wed 2 Dec", with the rig's name when its time isn't this computer's.
+function whenText(d) {
+  const rig = activeRig();
+  const tz = viewZone();
+  return `${hhmm(d, tz)}, ${dayText(d, tz)}${tz !== HOME_ZONE && rig ? ` (${rig.name}’s time)` : ''}`;
+}
+// The rig form's time zone list: Automatic (with what it would pick), then every zone.
+function fillZoneSelect(form, value) {
+  const sel = form.elements.tz;
+  if (!sel.options.length || sel.options.length < 3) {
+    let names = [];
+    try { names = Intl.supportedValuesOf('timeZone'); } catch { names = (zoneList ?? []).map((z) => z[0]); }
+    sel.replaceChildren(el('option', { value: '' }, 'Automatic'), ...names.map((n) => el('option', { value: n }, `${n.replace(/_/g, ' ')} (${utcText(n)})`)));
+  }
+  if (value && ![...sel.options].some((o) => o.value === value)) sel.append(el('option', { value }, value));
+  sel.value = value || '';
+  autoZoneLabel(form);
+}
+function autoZoneLabel(form) {
+  const lat = Number(form.elements.lat.value);
+  const lon = Number(form.elements.lon.value);
+  const guess = form.elements.lat.value !== '' && form.elements.lon.value !== '' ? guessZone(lat, lon) : null;
+  form.elements.tz.options[0].textContent = guess ? `Automatic: ${zoneLabel(guess)} (${utcText(guess)})` : 'Automatic (from the site)';
 }
 
 function updateRigSummary() {
@@ -735,6 +788,8 @@ function openRigForm(id) {
     form.elements[k].value = r[k] ?? '';
   }
   for (const k of ['lat', 'lon', 'minAlt']) form.elements[k].value = site[k] ?? '';
+  fillZoneSelect(form, site.tz ?? '');
+  loadZones().then(() => autoZoneLabel(form));
   form.elements.controller.value = r.controller || 'asiair';
   form.elements.sensor.value = rigMono(r) ? 'mono' : 'colour';
   if (Number.isFinite(r.angle)) form.elements.angle.value = Math.round(shownAngle(r, r.angle) * 10) / 10;
@@ -937,6 +992,7 @@ function setupRigForm() {
   const form = $('#rig-form');
   setupEquipment(form);
   form.addEventListener('input', updateRigSummary);
+  for (const name of ['lat', 'lon']) form.elements[name].addEventListener('input', () => autoZoneLabel(form));
   form.addEventListener('change', updateRigSummary);
   form.elements.controller.addEventListener('change', showControllerFields);
   form.addEventListener('submit', (e) => {
@@ -2731,8 +2787,8 @@ function updateSolar() {
   // horizon layers are on but the rig has no site to draw them for.
   const local = LOCAL_LAYERS.some((id) => state.layers?.[id]);
   const note = $('#solar-time');
-  const when = `${hhmm(date)}, ${date.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}`;
-  if (local && !site) note.textContent = `Horizon and meridian need ${rig?.name ?? 'the rig'}’s latitude and longitude (rig settings)`;
+  const when = whenText(date);
+  if (local && !site) note.textContent = `The horizon views need ${rig?.name ?? 'the rig'}’s latitude and longitude (rig settings)`;
   else if (picked) note.textContent = `${local ? 'Sky' : 'Moon and planets'} at ${when}`;
   note.hidden = !((local && !site) || (picked && (local || SOLAR_LAYERS.some((id) => state.layers?.[id]))));
   if (key === solarKey) return;
@@ -2740,7 +2796,7 @@ function updateSolar() {
   showLayer.solarTime(date, site, keep);
   showLayer.localSky(date, site, minAlt);
 }
-const LOCAL_LAYERS = ['horizon', 'meridian', 'altaz'];
+const LOCAL_LAYERS = ['horizon', 'meridian', 'altaz', 'upright'];
 
 // How far to keep targets from the Moon (Sky view setting): degrees at full
 // Moon, and days either side of full when that has halved. 0 degrees: off.
@@ -2783,7 +2839,7 @@ function solarCard(id) {
   const site = hasSite(rig) ? { lat: rig.lat, lon: rig.lon } : null;
   const b = id === 'moon' ? moonOnSky(date, site) : planetPosition(id, date);
   const pct = Math.round(b.lit * 100);
-  const when = `${hhmm(date)}, ${date.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}`;
+  const when = whenText(date);
   const info = id === 'moon' ? {
     type: 'The earth’s moon',
     phase: `${pct}% lit, ${moonWaxing(date) ? 'waxing' : 'waning'}`,
@@ -2815,7 +2871,6 @@ function svg(tag, attrs = {}, text) {
   if (text != null) n.textContent = text;
   return n;
 }
-const hhmm = (d) => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 const fmtHours = (h) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`; };
 
 // "London time", from the computer's time zone (Europe/London).
@@ -2839,11 +2894,12 @@ function renderNight(t, rig) {
   shownNight = null;
   $('#night-summary').hidden = !site;
   $('.night-nav').hidden = !site;
-  $('#night-zone').textContent = site ? zoneName() || 'your time' : '';
+  const tz = rigZone(rig);
+  $('#night-zone').textContent = site ? (tz === HOME_ZONE ? zoneName() || 'your time' : zoneLabel(tz)) : '';
+  $('#night-zone').title = site ? `${tz.replace(/_/g, ' ')}, ${utcText(tz)}${validZone(rig.tz) ? '' : ' (from the rig’s site; change it in the rig’s settings)'}` : '';
   if (!site) return;
-  const noon = nightNoon(new Date(), nightOffset);
-  $('#night-date').textContent = nightOffset === 0 ? 'Tonight'
-    : noon.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+  const noon = siteNoon(new Date(), tz, nightOffset);
+  $('#night-date').textContent = nightOffset === 0 ? 'Tonight' : dayText(noon, tz);
   const minAlt = Number.isFinite(rig.minAlt) ? rig.minAlt : DEFAULT_MIN_ALT;
   const samples = nightSamples({ ra: t.ra, dec: t.dec, lat: rig.lat, lon: rig.lon, noon, step: 5 });
   const n = nightSummary(samples, { minAlt });
@@ -2873,12 +2929,12 @@ function renderNight(t, rig) {
     root.append(svg('line', { x1: L, x2: W - R, y1: y(alt), y2: y(alt), class: 'grid' }));
     root.append(svg('text', { x: L - 4, y: y(alt) + 3.5, class: 'axis', 'text-anchor': 'end' }, `${alt}°`));
   }
-  const firstHour = new Date(t0); firstHour.setMinutes(60, 0, 0);
-  for (let h = firstHour.getTime(); h <= t1; h += 3600000) {
-    const d = new Date(h);
-    if (d.getHours() % 2) continue;
+  // Every other whole hour in the rig's time (zones can be half or quarter hours off UTC).
+  for (let h = Math.ceil(t0 / 900000) * 900000; h <= t1; h += 900000) {
+    const p = zoneParts(new Date(h), tz);
+    if (p.min !== 0 || p.h % 2) continue;
     root.append(svg('line', { x1: x(h), x2: x(h), y1: H - B, y2: H - B + 3, class: 'grid' }));
-    root.append(svg('text', { x: x(h), y: H - 6, class: 'axis', 'text-anchor': 'middle' }, String(d.getHours()).padStart(2, '0')));
+    root.append(svg('text', { x: x(h), y: H - 6, class: 'axis', 'text-anchor': 'middle' }, String(p.h).padStart(2, '0')));
   }
   // Lowest altitude.
   root.append(svg('line', { x1: L, x2: W - R, y1: y(minAlt), y2: y(minAlt), class: 'min-alt' }));
@@ -3067,6 +3123,8 @@ function setupPlanFiles() {
   });
   renderLayerChips();
   setupMoonKeep();
+  // Rigs' time zones are guessed from their sites once the zone list is in.
+  loadZones().then(() => { solarKey = ''; renderEditor(); updateSolar(); });
   const speed = $('#drag-speed');
   speed.value = String(dragSpeed());
   speed.addEventListener('change', () => {

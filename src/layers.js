@@ -9,7 +9,7 @@
 // ship: they're looked up on VizieR for the part of the sky in view.
 
 import { solarSystem, litOutline, keepAway, skyCircle } from './planets.js';
-import { raDecAt, toJ2000 } from './sky.js';
+import { raDecAt, toJ2000, altAz } from './sky.js';
 
 const DATA = 'https://cdn.jsdelivr.net/npm/d3-celestial@0.7.35/data/';
 
@@ -37,6 +37,7 @@ export const LAYERS = [
   { id: 'horizon', short: 'Horizon', label: 'The horizon from the rig’s site, with N, E, S and W, and the rig’s lowest altitude dashed. For now, or the night and time picked on a target’s When chart. Needs the rig’s latitude and longitude', group: 'sky', colour: '#8fdc8f', local: true },
   { id: 'meridian', short: 'Meridian', label: 'The meridian from the rig’s site: north to south through the overhead point, where targets are highest and mounts flip. Needs the rig’s latitude and longitude', group: 'sky', colour: '#f2a0d0', local: true },
   { id: 'altaz', short: 'Alt-az grid', label: 'Altitude and azimuth lines for the rig’s site: altitude every 15°, azimuth every 30°. Needs the rig’s latitude and longitude', group: 'sky', colour: '#9fd8c8', local: true },
+  { id: 'upright', short: 'As seen from the rig', label: 'Turn the sky as it looks from the rig’s site: the overhead point up and the horizon level, with the sky below the horizon darkened. Off: north is up, as on a star chart. Needs the rig’s latitude and longitude', group: 'sky', colour: '#c8d6a0', local: true, view: true },
   { id: 'outlines', short: 'Outlines', label: 'Object outlines: each object drawn at its catalogue size, once it’s big enough to see', group: 'sky', colour: '#c9d1dc' },
   { id: 'messier', short: 'Messier', label: 'Messier objects (110)', group: 'objects', colour: '#ff9f6b' },
   { id: 'ngc', short: 'NGC', label: 'NGC objects to magnitude 14', group: 'objects', colour: '#c79bff', d3: 'NGC', zoomed: true },
@@ -444,12 +445,13 @@ export function skyLayers(A, aladin) {
   aladin.on('zoomChanged', (f) => {
     fov = Array.isArray(f) ? f[0] : f;
     for (const l of LAYERS) if (l.zoomed) refresh(l.id);
+    turnSoon();
     drawSoon();
     pgcSoon();
     sdssSoon();
     if (made.has('sdss') && (fov <= SDSS_LABEL_FOV) !== sdssLabelled) fillSdss();
   });
-  aladin.on('positionChanged', () => { drawSoon(); pgcSoon(); sdssSoon(); });
+  aladin.on('positionChanged', () => { drawSoon(); pgcSoon(); sdssSoon(); turnSoon(); });
 
   // PGC galaxies: looked up for a circle a little bigger than the view, and
   // kept, so moving about nearby asks again only past the circles already got.
@@ -652,6 +654,64 @@ export function skyLayers(A, aladin) {
     shapes.reportChange?.();
   }
 
+  // As seen from the rig: the view turned so the point overhead is up (the
+  // horizon level), found by looking where a point a little higher than the
+  // view's centre lands on screen and turning until it's straight above; and
+  // the sky below the horizon darkened, in small patches of altitude and azimuth.
+  let ground = null;
+  let turning = false;
+  function upright() { return !!(wanted.get('upright') && localAt.site); }
+  function turnSoon() {
+    if (turning) return;
+    turning = true;
+    requestAnimationFrame(() => { turning = false; turnView(); });
+  }
+  // Aladin turns down an angle of exactly 0 (it reads it as no angle), so 0 is sent as 360.
+  const setTurn = (deg) => aladin.setRotation((((deg % 360) + 360) % 360) || 360);
+  const turnedBy = () => { const r = (((aladin.getRotation?.() ?? 0) % 360) + 360) % 360; return Math.min(r, 360 - r); };
+  function turnView() {
+    if (!upright()) { if (turnedBy() > 1e-6) setTurn(0); return; }
+    const { date, site } = localAt;
+    const [ra, dec] = aladin.getRaDec();
+    const { alt, az } = altAzJ2000(ra, dec, site, date);
+    if (alt > 89) return;                 // overhead: any way up will do
+    const [w, h] = aladin.getSize();
+    for (let i = 0; i < 3; i++) {
+      const up = raDecJ2000(Math.min(89.9, alt + 0.2 * Math.min(fov, 30) / 10 + 0.01), az, site, date);
+      const p = aladin.world2pix(up[0], up[1]);
+      if (!p) return;
+      const off = Math.atan2(p[0] - w / 2, h / 2 - p[1]) / rad;   // 0 when straight up, positive when right
+      if (Math.abs(off) < 0.05) break;
+      setTurn(aladin.getRotation() + off);
+    }
+  }
+  function drawGround() {
+    if (!ground) {
+      if (!upright()) return;
+      ground = A.graphicOverlay({ color: 'rgba(0,0,0,0)', lineWidth: 0 });
+      aladin.addOverlay(ground);
+    }
+    ground.removeAll();
+    if (upright()) {
+      const { date, site } = localAt;
+      const at = (alt, az) => raDecJ2000(alt, az, site, date);
+      const bands = [[0, -4, 5], [-4, -10, 5], [-10, -20, 10], [-20, -35, 10], [-35, -55, 15], [-55, -75, 30], [-75, -90, 60]];
+      for (const [top, bottom, step] of bands) {
+        for (let az = 0; az < 360; az += step) {
+          const quad = [at(top, az), at(top, az + step / 2), at(top, az + step), at(bottom, az + step), at(bottom, az)];
+          ground.add(A.polygon(quad, { color: 'rgba(6,10,6,0.78)', lineWidth: 0.5, fill: true, fillColor: 'rgba(6,10,6,0.78)' }), false);
+        }
+      }
+    }
+    ground.reportChange?.();
+  }
+  const raDecJ2000 = (alt, az, site, date) => { const p = raDecAt(alt, az, site.lat, site.lon, date); const q = toJ2000(p.ra, p.dec, date); return [q.ra, q.dec]; };
+  function altAzJ2000(ra, dec, site, date) {
+    // From J2000 to the date's equinox (the reverse of toJ2000, near enough), then to altitude and azimuth.
+    const back = toJ2000(ra, dec, date);
+    return altAz(2 * ra - back.ra, 2 * dec - back.dec, site.lat, site.lon, date);
+  }
+
   // Object catalogues once made, for finding the object under a click.
   const ready = new Map();
   const isObjects = (id) => id !== 'names' && id !== 'lines' && id !== 'borders' && id !== 'grid' && id !== 'outlines' && !byId.get(id)?.local;
@@ -709,6 +769,7 @@ export function skyLayers(A, aladin) {
 
   async function show(id, on) {
     wanted.set(id, on);
+    if (id === 'upright') { turnSoon(); drawGround(); return; }
     // The Moon and planets choices share one drawing, made the first time any is on.
     if (byId.get(id)?.group === 'solar') {
       if (!made.has('solar')) {
@@ -754,6 +815,8 @@ export function skyLayers(A, aladin) {
   show.localSky = (date, site, minAlt = null) => {
     localAt = { date, site, minAlt };
     for (const id of localParts.keys()) drawLocal(id);
+    drawGround();
+    turnSoon();
   };
 
   /** Move the Moon and planets to a time, seen from a site ({lat, lon}) if given, with a keep-away ring ({distance, width}). */

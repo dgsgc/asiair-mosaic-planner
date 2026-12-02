@@ -127,6 +127,11 @@ there. It stores the panels and the first Light line; nothing moves until you st
   altitude dashed; the meridian runs from north through the overhead point to south, where targets are highest
   and mounts flip; the grid has altitude every 15° and azimuth every 30°. They follow the same time as the Moon and
   planets: now, or the When chart's night, or the time under the pointer on that chart.
+- **As seen from the rig** (under Show) turns the sky the way it looks from the rig's site: the point overhead up,
+  the horizon level, and the sky below the horizon darkened. Off, north is up as on a star chart, which suits framing.
+- **Each rig's own time:** a rig's When chart reads in its own time zone (Time zone in the rig's settings).
+  Automatic picks the zone of the nearest main city in the IANA time zone list; near a border that can be the
+  neighbouring country's, so it can be chosen by hand.
 - **Search:** over 10,000 objects in 14 catalogues (Messier; NGC and IC to magnitude 14; Sharpless, LBN, LDN,
   Barnard, Cederblad, RCW, van den Bergh, supernova remnants, planetary nebulae, Collinder and van den
   Bergh–Hagen), 113 common names such as Pacman, Elephant's Trunk and Horsehead, catalogue numbers written any way
@@ -204,7 +209,8 @@ published by `.github/workflows/pages.yml` (the project page from `site/` at the
 - `src/info.js`: the facts and links on a found object's card (SIMBAD, SDSS, Wikipedia).
 - `src/filters.js`: matching the planner's filter names to a rig's own.
 - `src/layers.js`: the sky overlays. `src/sky.js`: sun and moon positions for the altitude chart.
-  `src/planets.js`: the Moon and planets on the sky.
+  `src/planets.js`: the Moon and planets on the sky. `src/zone.js`: rigs' time zones (`data/zones.json`, made by
+  `tools/build_zones.py` from the IANA time zone database's zone.tab).
 - `helper/`: the ASIAIR Plan Sender (Mac) and the command-line `asiair-send`; also the retired planner Mac app. See
   [helper/README.md](helper/README.md).
 - `nina-plugin/`: the Mosaic Planner Bridge plugin for N.I.N.A.
