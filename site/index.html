@@ -60,6 +60,7 @@ header nav a:hover { color: var(--text); }
        text-decoration: none; border: 1px solid #3c434e; color: var(--text); background: #20252c; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #04201b; }
 .btn:hover { filter: brightness(1.1); }
+button.btn { font-family: inherit; cursor: pointer; }
 .btn .sub { font-weight: 400; font-size: 13px; opacity: .8; }
 
 /* screenshots */
@@ -319,7 +320,12 @@ header .wrap { min-height: 72px; }
           <li><b>N.I.N.A.</b>: the free <a href="https://github.com/dgsgc/astro-mosaic-planner/tree/main/nina-plugin">Mosaic Planner Bridge</a> plugin on the N.I.N.A. PC. <b>Send to N.I.N.A.</b> opens a tab to confirm, and the targets go into Target Scheduler with their exposures.</li>
           <li><b>Star Tracker Controller</b>: nothing to add. <b>Send</b> opens the controller's page to confirm.</li>
         </ol>
-        <div class="btns"><a class="btn primary" data-asset="sender" href="https://github.com/dgsgc/astro-mosaic-planner/releases/download/sender-v0.1.7/ASIAIR-Plan-Sender.zip">Download the Plan Sender (Mac)</a></div>
+        <div class="btns routes-btns">
+          <a class="btn primary" data-asset="sender" href="https://github.com/dgsgc/astro-mosaic-planner/releases/download/sender-v0.1.7/ASIAIR-Plan-Sender.zip">ASIAIR: Plan Sender (Mac)</a>
+          <button type="button" class="btn" data-info="info-send">ASIAIR: phone or tablet</button>
+          <a class="btn" href="https://github.com/dgsgc/astro-mosaic-planner/tree/main/nina-plugin#readme">N.I.N.A. plugin</a>
+          <a class="btn" href="https://dgsgc.github.io/star-tracker-controller/">Star Tracker Controller</a>
+        </div>
       </div>
     </div>
     <p class="small" style="margin-top:20px"><span id="ver"></span></p>
