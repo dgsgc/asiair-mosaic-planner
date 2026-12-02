@@ -148,6 +148,12 @@ there. It stores the panels and the first Light line; nothing moves until you st
   the horizon level, and the sky below the horizon darkened. Dragging with the mouse then moves like a planetarium:
   left and right swing round in azimuth, up and down change altitude, and the horizon stays level as you go. One-finger
   drags on a phone or tablet move the same way; pinching to zoom levels the view when you let go. Off, north is up as on a star chart, which suits framing.
+- **Your own horizon:** trees and houses, per site. In a rig's settings, **Load horizon file…** takes a Stellarium
+  landscape's horizon list (`horizon.txt` in the landscape's folder; pick `landscape.ini` with it if its list is
+  altitude first or turned) or a N.I.N.A. horizon file (`.hrz`): lines of azimuth and altitude in degrees. Rigs at
+  the same site without one get it too. The When chart's dashed line then follows it in the target's direction, a
+  target only counts as usable above both it and the lowest altitude, and **Horizon** draws it on the sky (darkened
+  below it with **As seen from the rig**). It's kept with the rig and in the saved file.
 - **Each rig's own time:** a rig's When chart reads in its own time zone (Time zone in the rig's settings).
   Automatic picks the zone of the nearest main city in the IANA time zone list; near a border that can be the
   neighbouring country's, so it can be chosen by hand.

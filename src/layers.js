@@ -10,6 +10,7 @@
 
 import { solarSystem, litOutline, keepAway, skyCircle } from './planets.js';
 import { raDecAt, toJ2000, fromJ2000, altAz } from './sky.js';
+import { horizonAt } from './horizon.js';
 
 const DATA = 'https://cdn.jsdelivr.net/npm/d3-celestial@0.7.35/data/';
 
@@ -649,7 +650,7 @@ export function skyLayers(A, aladin, { onMove = () => {} } = {}) {
   // Horizon, meridian and alt-az grid for the rig's site at a time: lines of
   // altitude and azimuth turned into RA and Dec (then back to J2000).
   const localParts = new Map();
-  let localAt = { date: new Date(), site: null, minAlt: null };
+  let localAt = { date: new Date(), site: null, minAlt: null, horizon: null };
   function line(points, shapes, dashed = false) {
     if (!dashed) { shapes.add(A.polyline(points), false); return; }
     for (let i = 0; i + 1 < points.length; i += 2) shapes.add(A.polyline([points[i], points[i + 1]]), false);
@@ -670,6 +671,13 @@ export function skyLayers(A, aladin, { onMove = () => {} } = {}) {
         line(ring(0), shapes);
         const min = localAt.minAlt;
         if (min > 0 && min < 90) { line(ring(min, 1.5), shapes, true); label(min + 0.5, 200, `lowest ${min}°`); }
+        // The site's own horizon (trees and houses), every degree round the sky.
+        const own = localAt.horizon;
+        if (own) {
+          line(Array.from({ length: 361 }, (_, az) => at(Math.max(0, horizonAt(own, az)), az)), shapes);
+          const top = own.reduce((a, b) => (b[1] > a[1] ? b : a));
+          label(top[1] + 0.8, top[0], 'your horizon');
+        }
         for (const [az, name] of [[0, 'N'], [45, 'NE'], [90, 'E'], [135, 'SE'], [180, 'S'], [225, 'SW'], [270, 'W'], [315, 'NW']]) label(1, az, name);
       } else if (id === 'meridian') {
         // North point, up through the overhead point, down to the south point.
@@ -766,6 +774,17 @@ export function skyLayers(A, aladin, { onMove = () => {} } = {}) {
         for (let az = 0; az < 360; az += step) {
           const quad = [at(top, az), at(top, az + step / 2), at(top, az + step), at(bottom, az + step), at(bottom, az)];
           ground.add(A.polygon(quad, { color: 'rgba(6,10,6,0.78)', lineWidth: 0.5, fill: true, fillColor: 'rgba(6,10,6,0.78)' }), false);
+        }
+      }
+      // The site's own horizon: the trees and houses darkened too, a little lighter than the ground.
+      const own = localAt.horizon;
+      if (own) {
+        for (let az = 0; az < 360; az += 2) {
+          const h0 = horizonAt(own, az);
+          const h1 = horizonAt(own, az + 2);
+          if (h0 <= 0 && h1 <= 0) continue;
+          const quad = [at(Math.max(0, h0), az), at(Math.max(0, h1), az + 2), at(0, az + 2), at(0, az)];
+          ground.add(A.polygon(quad, { color: 'rgba(10,16,10,0.6)', lineWidth: 0.5, fill: true, fillColor: 'rgba(10,16,10,0.6)' }), false);
         }
       }
     }
@@ -907,8 +926,8 @@ export function skyLayers(A, aladin, { onMove = () => {} } = {}) {
     waiting = false;
     return c;
   };
-  show.localSky = (date, site, minAlt = null) => {
-    localAt = { date, site, minAlt };
+  show.localSky = (date, site, minAlt = null, horizon = null) => {
+    localAt = { date, site, minAlt, horizon };
     for (const id of localParts.keys()) drawLocal(id);
     drawGround();
     turnSoon();

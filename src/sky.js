@@ -5,6 +5,8 @@
 // Times are JavaScript Dates; RA, Dec, latitude and longitude are degrees
 // (longitude east positive).
 
+import { horizonAt } from './horizon.js';
+
 const D2R = Math.PI / 180;
 const R2D = 180 / Math.PI;
 const sin = (d) => Math.sin(d * D2R);
@@ -137,9 +139,11 @@ export function nightSamples({ ra, dec, lat, lon, noon, step = 5 }) {
   for (let m = 0; m <= 24 * 60; m += step) {
     const time = new Date(noon.getTime() + m * 60000);
     const sun = sunPosition(time);
+    const at = altAz(ra, dec, lat, lon, time);
     out.push({
       time,
-      alt: altAz(ra, dec, lat, lon, time).alt,
+      alt: at.alt,
+      az: at.az,
       sun: altAz(sun.ra, sun.dec, lat, lon, time).alt,
       moon: moonAltitude(lat, lon, time),
       ha: hourAngle(ra, lon, time),
@@ -167,13 +171,19 @@ export function crossings(samples, key, level) {
   return { down, up };
 }
 
+/** The lowest usable altitude for a sample: the rig's lowest altitude, or the horizon there if higher. */
+export function floorAt(sample, minAlt, horizon) {
+  return horizon && Number.isFinite(sample.az) ? Math.max(minAlt, horizonAt(horizon, sample.az)) : minAlt;
+}
+
 /**
  * Summary of a night for a target: sunset and sunrise, astronomical dark,
  * when it's on the meridian and highest, and the time it is both above
- * `minAlt` and in darkness (sun below `sunLimit`, default −18°: astronomical
- * night; −12° if the sky never gets fully dark, as in a UK summer).
+ * `minAlt` (and the site's own `horizon`, if given: see horizon.js) and in
+ * darkness (sun below `sunLimit`, default −18°: astronomical night; −12° if
+ * the sky never gets fully dark, as in a UK summer).
  */
-export function nightSummary(samples, { minAlt = 30 } = {}) {
+export function nightSummary(samples, { minAlt = 30, horizon = null } = {}) {
   const sunDown = crossings(samples, 'sun', -0.833);
   const dark = crossings(samples, 'sun', -18);
   const neverDark = !samples.some((s) => s.sun < -18);
@@ -184,7 +194,7 @@ export function nightSummary(samples, { minAlt = 30 } = {}) {
   let start = null;
   let end = null;
   for (const s of samples) {
-    const ok = s.sun < sunLimit && s.alt >= minAlt;
+    const ok = s.sun < sunLimit && s.alt >= floorAt(s, minAlt, horizon);
     if (ok) {
       usableMs += stepMs;
       start ??= s.time;

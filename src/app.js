@@ -8,7 +8,8 @@ import { LAYERS, skyLayers, upgradeLayers, catalogueFacts } from './layers.js';
 import { moonOnSky, planetPosition, magText, keepAway } from './planets.js';
 import { nearestZone, validZone, siteNoon, zoneLabel, zoneParts, zonedTime, utcText } from './zone.js';
 import { typeText, sizeText, distanceText, otherNames, wikiTitles, infoLinks, astrobinUrl, simbadLookup, sdssLookup, wikiPage } from './info.js';
-import { nightSamples, nightSummary, darkness, moonIllumination, moonWaxing, moonPosition, crossings, altAz, hourAngle } from './sky.js';
+import { nightSamples, nightSummary, darkness, moonIllumination, moonWaxing, moonPosition, crossings, altAz, hourAngle, floorAt } from './sky.js';
+import { parseHorizon, stellariumOptions, horizonRange } from './horizon.js';
 import { nameIndex, findLocal, sesameQueries, squash } from './search.js';
 import { mapFilters } from './filters.js';
 import { encodeHand } from './handoff.js';
@@ -786,6 +787,50 @@ function setupFolds() {
   }
 }
 
+// ---- a site's own horizon ---------------------------------------------------
+// Picked in the rig form from a Stellarium landscape's horizon list or a N.I.N.A.
+// .hrz file, kept with the rig (and so in the saved file).
+let formHorizon = null;
+function showFormHorizon() {
+  const info = $('#rig-horizon-info');
+  info.classList.remove('warn');
+  if (formHorizon) {
+    const { low, high } = horizonRange(formHorizon.points);
+    info.textContent = `${formHorizon.name}: ${formHorizon.points.length} points, ${Math.round(low)}° to ${Math.round(high)}°. Targets count as up only above it (and the lowest altitude).`;
+  } else {
+    info.textContent = 'None: only the lowest altitude counts.';
+  }
+  $('#rig-horizon-clear').hidden = !formHorizon;
+  $('#rig-horizon-load').textContent = formHorizon ? 'Load another…' : 'Load horizon file…';
+}
+function setupHorizonPicker() {
+  const input = $('#rig-horizon-file');
+  $('#rig-horizon-load').addEventListener('click', () => input.click());
+  $('#rig-horizon-clear').addEventListener('click', () => { formHorizon = null; showFormHorizon(); });
+  input.addEventListener('change', async () => {
+    const files = [...input.files];
+    input.value = '';
+    const ini = files.find((f) => /\.ini$/i.test(f.name));
+    const list = files.find((f) => !/\.ini$/i.test(f.name));
+    const info = $('#rig-horizon-info');
+    if (!list) {
+      info.textContent = 'Pick the horizon list itself (horizon.txt in the landscape’s folder, or a .hrz file), with landscape.ini if you like.';
+      info.classList.add('warn');
+      return;
+    }
+    const iniText = ini ? await ini.text() : '';
+    const points = parseHorizon(await list.text(), stellariumOptions(iniText));
+    if (!points) {
+      info.textContent = `${list.name} doesn’t look like a horizon list: it needs lines of azimuth and altitude in degrees (“90 15”).`;
+      info.classList.add('warn');
+      return;
+    }
+    const title = iniText.match(/^\s*name\s*=\s*(.+?)\s*$/m)?.[1];
+    formHorizon = { name: title || list.name.replace(/\.[^.]+$/, ''), points };
+    showFormHorizon();
+  });
+}
+
 function rigFormValues(form) {
   const num = (n) => { const v = parseFloat(form.elements[n].value); return Number.isFinite(v) ? v : null; };
   return {
@@ -811,6 +856,8 @@ function rigFormValues(form) {
     lon: num('lon') !== null && Math.abs(num('lon')) <= 180 ? num('lon') : null,
     minAlt: num('minAlt'),
     tz: validZone(form.elements.tz.value) ? form.elements.tz.value : '',
+    // The site's own horizon (trees, houses), loaded from a file: { name, points: [[az, alt], ...] }.
+    horizon: formHorizon,
   };
 }
 
@@ -891,6 +938,8 @@ function openRigForm(id) {
     form.elements[k].value = r[k] ?? '';
   }
   for (const k of ['lat', 'lon', 'minAlt']) form.elements[k].value = site[k] ?? '';
+  formHorizon = site.horizon ?? null;
+  showFormHorizon();
   fillZoneSelect(form, site.tz ?? '');
   loadZones().then(() => autoZoneLabel(form));
   form.elements.controller.value = r.controller || 'asiair';
@@ -1103,11 +1152,18 @@ function setupRigForm() {
     const v = rigFormValues(form);
     if (editingRigId) Object.assign(rigById(editingRigId), v);
     else state.rigs.push({ id: uid(), ...v });
+    // A horizon is the site's: other rigs at the same place without one get it too.
+    if (v.horizon && Number.isFinite(v.lat)) {
+      for (const r of state.rigs) {
+        if (!r.horizon && Number.isFinite(r.lat) && Math.abs(r.lat - v.lat) < 0.02 && Math.abs(((r.lon - v.lon + 540) % 360) - 180) < 0.02) r.horizon = v.horizon;
+      }
+    }
     // New targets go to the rig set up last, unless a target is selected.
     state.lastRigId = editingRigId || state.rigs[state.rigs.length - 1].id;
     closeRigForm();
     changed();
   });
+  setupHorizonPicker();
   $('#add-rig').addEventListener('click', () => openRigForm(null));
   $('#rig-start-go').addEventListener('click', () => { openRigForm(state.rigs[0]?.id ?? null); renderRigs(); });
   const locate = $('#rig-locate');
@@ -2992,7 +3048,8 @@ function updateSolar() {
   const site = hasSite(rig) ? { lat: rig.lat, lon: rig.lon } : null;
   const keep = moonKeep();
   const minAlt = rig && Number.isFinite(rig.minAlt) ? rig.minAlt : DEFAULT_MIN_ALT;
-  const key = `${Math.round(date.getTime() / 60000)}|${site?.lat},${site?.lon}|${keep.distance},${keep.width}|${minAlt}`;
+  const horizon = rig?.horizon?.points ?? null;
+  const key = `${Math.round(date.getTime() / 60000)}|${site?.lat},${site?.lon}|${keep.distance},${keep.width}|${minAlt}|${rig?.horizon?.name ?? ''}${horizon?.length ?? ''}`;
   // A note on the sky when it's drawn for another time, or when the
   // horizon layers are on but the rig has no site to draw them for.
   const local = LOCAL_LAYERS.some((id) => state.layers?.[id]);
@@ -3004,7 +3061,7 @@ function updateSolar() {
   if (key === solarKey) return;
   solarKey = key;
   showLayer.solarTime(date, site, keep);
-  showLayer.localSky(date, site, minAlt);
+  showLayer.localSky(date, site, minAlt, horizon);
 }
 const LOCAL_LAYERS = ['horizon', 'meridian', 'altaz', 'upright'];
 
@@ -3303,7 +3360,8 @@ function renderNight(t, rig) {
   $('#night-tonight').hidden = tonight;
   const minAlt = Number.isFinite(rig.minAlt) ? rig.minAlt : DEFAULT_MIN_ALT;
   const samples = nightSamples({ ra: t.ra, dec: t.dec, lat: rig.lat, lon: rig.lon, noon, step: 5 });
-  const n = nightSummary(samples, { minAlt });
+  const horizon = rig.horizon?.points ?? null;
+  const n = nightSummary(samples, { minAlt, horizon });
 
   // Show from an hour before sunset to an hour after sunrise (all day and
   // night where the sun doesn't set or rise).
@@ -3337,8 +3395,12 @@ function renderNight(t, rig) {
     root.append(svg('line', { x1: x(h), x2: x(h), y1: H - B, y2: H - B + 3, class: 'grid' }));
     root.append(svg('text', { x: x(h), y: H - 6, class: 'axis', 'text-anchor': 'middle' }, String(p.h).padStart(2, '0')));
   }
-  // Lowest altitude.
-  root.append(svg('line', { x1: L, x2: W - R, y1: y(minAlt), y2: y(minAlt), class: 'min-alt' }));
+  // Lowest altitude, or the site's own horizon in the target's direction where that's higher.
+  if (horizon) {
+    root.append(svg('path', { d: shown.map((p, i) => `${i ? 'L' : 'M'}${x(p.time).toFixed(1)},${y(floorAt(p, minAlt, horizon)).toFixed(1)}`).join(''), class: 'min-alt' }));
+  } else {
+    root.append(svg('line', { x1: L, x2: W - R, y1: y(minAlt), y2: y(minAlt), class: 'min-alt' }));
+  }
   // The meridian (an ASIAIR or N.I.N.A. meridian flip happens around then).
   if (n.meridian && n.meridian.time >= t0 && n.meridian.time <= t1) {
     const mx = x(n.meridian.time);
@@ -3361,7 +3423,7 @@ function renderNight(t, rig) {
   const limit = n.neverDark ? -12 : -18;
   let seg = [];
   const flush = () => { if (seg.length > 1) root.append(svg('path', { d: path(seg, 'alt'), class: 'alt-usable' })); seg = []; };
-  for (const p of shown) { if (p.sun < limit && p.alt >= minAlt) seg.push(p); else flush(); }
+  for (const p of shown) { if (p.sun < limit && p.alt >= floorAt(p, minAlt, horizon)) seg.push(p); else flush(); }
   flush();
   // The sky time (now, or the time bar's), when it falls in what's shown.
   const mark = svg('line', { y1: T, y2: H - B, class: 'sky-time' });
@@ -3398,15 +3460,17 @@ function renderNight(t, rig) {
   root.setAttribute('aria-label', `Altitude of ${t.name} through the night`);
   chart.replaceChildren(root, el('div', { class: 'night-key' },
     el('span', { class: 'k-alt' }, t.name), panels.length ? el('span', { class: 'k-panel' }, 'Each panel') : '',
-    el('span', { class: 'k-moon' }, 'Moon'), el('span', { class: 'k-min' }, `Lowest ${minAlt}°`)));
+    el('span', { class: 'k-moon' }, 'Moon'), el('span', { class: 'k-min' }, horizon ? `Lowest ${minAlt}° or your horizon` : `Lowest ${minAlt}°`)));
 
   // In words.
   const lines = [];
   const darkWord = n.neverDark ? 'in nautical darkness (it never gets fully dark)' : 'in the dark';
+  const above = horizon ? `${minAlt}° and your horizon` : `${minAlt}°`;
   if (n.usableHours > 0) {
-    lines.push(`Above ${minAlt}° ${darkWord} ${hhmm(n.usableStart)}–${hhmm(n.usableEnd)}: ${fmtHours(n.usableHours)}.`);
+    // With a horizon the time can come in pieces (behind a tree, then out again): the hours are the total.
+    lines.push(`Above ${above} ${darkWord} ${hhmm(n.usableStart)}–${hhmm(n.usableEnd)}: ${fmtHours(n.usableHours)}.`);
   } else {
-    lines.push(`Not above ${minAlt}° ${darkWord} this night${n.best ? ` (highest ${Math.round(n.best.alt)}° in the dark)` : ''}.`);
+    lines.push(`Not above ${above} ${darkWord} this night${n.best ? ` (highest ${Math.round(n.best.alt)}° in the dark)` : ''}.`);
   }
   if (n.meridian && n.meridian.alt > 0) lines.push(`On the meridian at ${hhmm(n.meridian.time)}, ${Math.round(n.meridian.alt)}° up.`);
   // Moon: phase, how far from the target, when it's up in the dark.
