@@ -139,6 +139,19 @@ footer a { color: var(--text2); }
 .window { position: absolute; right: -2%; bottom: -6%; width: 44%; border-radius: 12px; overflow: hidden; border: 1px solid #3a3f47;
   box-shadow: 0 30px 70px rgba(0,0,0,.6); background: #1c1f24; }
 .window img { width: 100%; }
+/* features */
+.feats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 26px 22px; }
+.feat { display: flex; flex-direction: column; gap: 12px; }
+.feat .shot { aspect-ratio: 16 / 10; }
+.feat .shot img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.feat.tall .shot { background: #11151a; }
+.feat.tall .shot img { object-fit: contain; }
+.feat .cap { font-size: 16px; margin: 0; }
+.feat h3 { margin-bottom: 4px; }
+h3.sub { font-size: 21px; margin: 44px 0 0; }
+.more-feats { margin: 30px 0 0; padding-left: 20px; color: var(--text2); display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 34px; }
+.more-feats b { color: var(--text); }
+@media (max-width: 820px) { .feats, .more-feats { grid-template-columns: 1fr; } }
 .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
 .install.two { grid-template-columns: repeat(2, 1fr); }
 @media (max-width: 820px) { .grid2, .install.two { grid-template-columns: 1fr; } }
@@ -208,7 +221,7 @@ header .wrap { min-height: 72px; }
   <div class="wrap">
     <a class="short" href="#" style="--c:#3bb3a1"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="14" height="11" rx="1.5" fill="none" stroke="#3bb3a1" stroke-width="2.6"/><rect x="14" y="15" width="14" height="11" rx="1.5" fill="none" stroke="#3bb3a1" stroke-width="2.6"/></svg><span><b>AMP</b><small>Astro Mosaic Planner</small></span></a>
     <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-    <nav id="site-nav"><a href="#why">Why</a><a href="#get">Get it</a><a href="#start">Getting started</a><a href="https://dgsgc.github.io/">More tools</a><a href="https://github.com/dgsgc/astro-mosaic-planner">GitHub</a></nav>
+    <nav id="site-nav"><a href="#why">Why</a><a href="#features">Features</a><a href="#get">Get it</a><a href="#start">Getting started</a><a href="https://dgsgc.github.io/">More tools</a><a href="https://github.com/dgsgc/astro-mosaic-planner">GitHub</a></nav>
   </div>
 </header>
 
@@ -236,27 +249,35 @@ header .wrap { min-height: 72px; }
       <div class="point"><h3>Every rig side by side</h3><p>Each rig gets its own colour, and each target remembers its rig. See how a target fits a short refractor and a long RC before you choose.</p></div>
       <div class="point"><h3>Mosaics worked out on the sky</h3><p>Columns, rows, overlap (15% by default, as the ASIAIR app suggests) and angle. Panel centres and angles are calculated on the sphere, and numbered in the order they'll be shot.</p></div>
       <div class="point"><h3>Exposures and timing</h3><p>Give each target its exposure lines (with filters on a mono camera) and see the time per panel and for the whole mosaic, and when the target is up tonight.</p></div>
-      <div class="point"><h3>When it'll be finished</h3><p>How many clear nights the exposures need, and the soonest they could be done, skipping nights with the Moon too close. A strip of the year shows the best months for each target; click one to see that night.</p></div>
-      <div class="point"><h3>Your sky, not just any sky</h3><p>Load your own horizon from Stellarium or N.I.N.A., so trees and houses count when working out the usable time. Pick any night, play it like a time-lapse, see the Moon and planets, and lock the view to watch the sky drift past your garden.</p></div>
-      <div class="point"><h3>Your pictures on the sky</h3><p>Add your finished images and they're laid over the sky in place, to plan the next panel or the next season. Pictures without a plate solution are solved through astrometry.net with your own free key, dense 20-panel Milky Way mosaics included.</p></div>
-      <div class="point"><h3>Compare rigs and share</h3><p>See every rig's frame on one target and how many panels each would need for the same sky. Share a target with a link: whoever opens it gets the same framing, refitted to their own rig.</p></div>
       <div class="point"><h3>Straight to your rig</h3><p>Send to the ASIAIR app (every panel, exposures and all), into N.I.N.A.'s Target Scheduler, or to a Star Tracker Controller. No typing panels in one by one.</p></div>
       <div class="point"><h3>Finds what imagers call things</h3><p>Soul Nebula, Pacman, Elephant's Trunk: over 10,000 objects in 14 catalogues (Messier, NGC, IC, Sharpless, LBN, LDN, Barnard, Cederblad, RCW, van den Bergh, supernova remnants, planetary nebulae, Collinder and van den Bergh–Hagen) and their common names, catalogue numbers however they're written, and anything else from SIMBAD.</p></div>
     </div>
   </div>
 </section>
 
-<section>
+<section id="features">
   <div class="wrap">
-    <h2>A closer look</h2>
-    <div class="grid2">
-      <div><a class="shot zoom" href="img/large/another-rig.jpg" aria-label="Show larger: A 3×2 mosaic of the Soul Nebula for a second rig"><img src="img/another-rig.jpg" width="1600" height="964" alt="A 3×2 mosaic of the Soul Nebula for a second rig" loading="lazy"></a><p class="cap">A second rig in its own colour: a 1370 mm RC needs six panels for the Soul Nebula.</p></div>
-      <div><a class="shot zoom" href="img/large/target-settings.jpg" aria-label="Show larger: A target's settings: exposure lines with filters, and when it's up tonight"><img src="img/target-settings.jpg" width="1600" height="964" alt="A target's settings: exposure lines with filters, and when it's up tonight" loading="lazy"></a><p class="cap">A target's settings: exposure lines with filters, and a chart of when it's up tonight, with the moon.</p></div>
+    <h2>Features</h2>
+    <div class="feats">
+      <article class="feat"><a class="shot zoom" href="img/plan-a-mosaic.jpg" aria-label="Show larger: A 2×2 mosaic of the North America and Pelican nebulae on DSS colour images"><img src="img/plan-a-mosaic.jpg" width="1600" height="964" alt="A 2×2 mosaic of the North America and Pelican nebulae on DSS colour images" loading="lazy"></a><div><h3>Mosaics on the real sky</h3><p class="cap">Pick columns, rows and overlap, then drag the sky under the frame. Panels are worked out on the sphere, each with its own angle, and numbered in shooting order. <b>Fit to object</b> covers an object's catalogue size with the fewest panels.</p></div></article>
+      <article class="feat"><a class="shot zoom" href="img/features/large/compare.jpg" aria-label="Show larger: M31 with three rigs' frames drawn on it, and the panels each would need"><img src="img/features/compare.jpg" width="1200" height="771" alt="M31 with three rigs' frames drawn on it, and the panels each would need" loading="lazy"></a><div><h3>Every rig, compared</h3><p class="cap">Each rig has its own colour. <b>Compare rigs</b> draws every rig's frame on the target you're planning and says how many panels each would need for the same patch of sky.</p></div></article>
+      <article class="feat tall"><a class="shot zoom" href="img/features/large/when.jpg" aria-label="Show larger: A target's When chart, its night in words, nights to finish and the best months"><img src="img/features/when.jpg" width="749" height="1200" alt="A target's When chart, its night in words, nights to finish and the best months" loading="lazy"></a><div><h3>When it's up, and when it'll be done</h3><p class="cap">A chart of the night with darkness, the Moon and the meridian, and every panel's altitude. It says how many clear nights the exposures need and the soonest they could be finished, skipping nights with the Moon too close, and warns when a meridian flip falls mid-panel. A strip of the year shows the best months; click one to see that night.</p></div></article>
+      <article class="feat"><a class="shot zoom" href="img/features/large/horizon.jpg" aria-label="Show larger: The sky as seen from the rig's site in December, with Orion rising behind trees on a loaded horizon, and the time bar open"><img src="img/features/horizon.jpg" width="1200" height="1034" alt="The sky as seen from the rig's site in December, with Orion rising behind trees on a loaded horizon, and the time bar open" loading="lazy"></a><div><h3>Your horizon, your night</h3><p class="cap">Load your horizon from Stellarium or N.I.N.A. and the trees and houses count in every When chart. Turn the sky as it looks from your garden, pick any date, play the night like a time-lapse, or lock the view and watch the sky drift past.</p></div></article>
+      <article class="feat"><a class="shot zoom" href="img/features/large/pictures.jpg" aria-label="Show larger: A Heart Nebula picture laid over the sky survey in place, beside the Soul Nebula targets"><img src="img/features/pictures.jpg" width="1200" height="833" alt="A Heart Nebula picture laid over the sky survey in place, beside the Soul Nebula targets" loading="lazy"></a><div><h3>Your pictures on the sky</h3><p class="cap">Add your finished images and they sit on the sky in place, to plan the next panel or the next season. Pictures without a plate solution are solved through astrometry.net with your own free key: the planner starts it near the object named in the file, at your rigs' scale, so even dense 20-panel Milky Way mosaics solve.</p></div></article>
+      <article class="feat"><a class="shot zoom" href="img/large/target-settings.jpg" aria-label="Show larger: A target's settings: exposure lines with filters"><img src="img/target-settings.jpg" width="1600" height="964" alt="A target's settings: exposure lines with filters" loading="lazy"></a><div><h3>Exposures for every panel</h3><p class="cap">Exposure lines with filters for mono cameras, the time per panel and for the whole mosaic, and, with the Astro Rig Monitor, how many frames each panel has so far.</p></div></article>
+      <article class="feat"><a class="shot zoom" href="img/features/large/share.jpg" aria-label="Show larger: A shared link opening in the planner: Add Heart Nebula?"><img src="img/features/share.jpg" width="1200" height="750" alt="A shared link opening in the planner: Add Heart Nebula?" loading="lazy"></a><div><h3>Share a target</h3><p class="cap"><b>Share</b> copies a link with the target, its mosaic and angle. Whoever opens it is asked to add it, refitted to their own rig's frame. Your rigs, exposures and notes stay with you.</p></div></article>
     </div>
+    <h3 class="sub">Straight to your rig</h3>
     <div class="routes">
       <div><div class="shot"><img src="img/send-panel.jpg" width="1100" height="772" alt="The ASIAIR Plan Sender with a 6-panel Soul Nebula plan, its filters, and Send to ASIAIR" loading="lazy"></div><p class="cap"><b>On a Mac:</b> the ASIAIR Plan Sender enters each plan into the ASIAIR app, every panel with its exposures and filters.</p></div>
       <div><div class="shot handpic"><img src="img/copy-page.jpg" width="585" height="1080" alt="The copy page on a phone: a Copy 6 panels button, then the exposure lines to add in the ASIAIR app" loading="lazy"></div><p class="cap"><b>No Mac:</b> scan the Send window's QR code and this opens on the phone or tablet with the ASIAIR app. One tap copies the panels; the lines to add are listed.</p></div>
     </div>
+    <ul class="more-feats">
+      <li><b>The Moon and planets</b> at their true size for any night, with a glow and a keep-away ring for the Moon.</li>
+      <li><b>Sky surveys</b> from DSS and Pan-STARRS to deep DESI Legacy and narrowband hydrogen skies, with object outlines at their catalogue size.</li>
+      <li><b>Search</b> over 10,000 objects by common name or catalogue number, with a facts card and AstroBin pictures for each.</li>
+      <li><b>Night mode</b> turns the whole page red at the scope; <b>Send later</b> keeps plans until the rig is on.</li>
+    </ul>
   </div>
 </section>
 
