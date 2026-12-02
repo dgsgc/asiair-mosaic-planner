@@ -114,14 +114,14 @@ there. It stores the panels and the first Light line; nothing moves until you st
   still, with galaxies from the Sloan Digital Sky Survey (northern sky, away from the Milky Way): small marks to
   magnitude 19 once the view is about 30′ across, labelled with their magnitude to magnitude 20 under about 15′.
   It comes on with DESI Legacy too. Click any mark to see its name.
-- **The Moon and planets** on the sky where they are now (**Moon & planets** under Show). The Moon is drawn at its
+- **The Moon and planets** on the sky where they are now (their own section under Sky view: **Moon**, **Planets**,
+  **Glow** and **Keep-away ring**, each on or off). The Moon is drawn at its
   size with its lit part, inside a soft glow as strong as it is bright, so you can see at a glance whether it sits
   next to a target. Open a target and they move to the night on its When chart; hover the chart to move them
   through that night. Click one for its phase, brightness, size and distance. Positions come from JPL's approximate
   orbital elements and agree with JPL Horizons to a few arcminutes. A dashed **keep-away ring** shows how far to keep
   targets from the Moon, by the classic moon-avoidance rule N.I.N.A.'s Target Scheduler and ACP use: the distance you
-  set under Sky view (120° by default) at full Moon, half of it the number of days you set (14) before or after.
-  Set the distance to 0 to hide it. A target's When chart says whether the target is inside or outside it.
+  set in that section (120° by default) at full Moon, half of it the number of days you set (14) before or after. A target's When chart says whether the target is inside or outside it.
 - **Horizon, meridian and alt-az grid** for the rig's site (**Horizon**, **Meridian** and **Alt-az grid** under
   Show; they need the rig's latitude and longitude). The horizon has N, E, S and W marked and the rig's lowest
   altitude dashed; the meridian runs from north through the overhead point to south, where targets are highest

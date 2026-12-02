@@ -29,7 +29,7 @@ function defaultState() {
     fovWidth: null, fovHeight: null, angle: 0, controller: 'asiair',
   };
   // New users start with the Sky view card folded, so the rig and targets come first.
-  return { version: 2, rigs: [rig], targets: [], selectedId: null, survey: 'P/DSS2/color', viewFolded: true, layers: { outlines: true, planets: true, messier: true, ngc: true, ic: true, sh2: true } };
+  return { version: 2, rigs: [rig], targets: [], selectedId: null, survey: 'P/DSS2/color', viewFolded: true, layers: { outlines: true, moon: true, planets: true, moonglow: true, moonkeep: true, messier: true, ngc: true, ic: true, sh2: true } };
 }
 
 // The ASIAIR app recommends at least 15% overlap for imported mosaics.
@@ -548,7 +548,7 @@ const DEEP_LAYERS = ['pgc', 'sdss'];
 
 function applyLayer(id, on) {
   if (!showLayer) return;
-  if (id === 'planets' || LOCAL_LAYERS.includes(id)) setTimeout(() => { solarKey = ''; updateSolar(); });
+  if (SOLAR_LAYERS.includes(id) || LOCAL_LAYERS.includes(id)) setTimeout(() => { solarKey = ''; updateSolar(); });
   const err = $('#layer-error');
   showLayer(id, on).then(() => { err.hidden = true; }).catch(() => {
     err.hidden = false;
@@ -562,7 +562,11 @@ function applyLayer(id, on) {
 function renderLayerChips() {
   renderChipGroup($('#layer-chips'), 'sky');
   renderChipGroup($('#object-chips'), 'objects');
+  renderChipGroup($('#solar-chips'), 'solar');
+  // The keep-away distances only matter while the ring is shown.
+  $('#moon-keep').hidden = !state.layers?.moonkeep;
 }
+const SOLAR_LAYERS = LAYERS.filter((l) => l.group === 'solar').map((l) => l.id);
 
 function renderChipGroup(box, group) {
   box.replaceChildren(...LAYERS.filter((l) => l.group === group).map((l) => {
@@ -2730,7 +2734,7 @@ function updateSolar() {
   const when = `${hhmm(date)}, ${date.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}`;
   if (local && !site) note.textContent = `Horizon and meridian need ${rig?.name ?? 'the rig'}’s latitude and longitude (rig settings)`;
   else if (picked) note.textContent = `${local ? 'Sky' : 'Moon and planets'} at ${when}`;
-  note.hidden = !((local && !site) || (picked && (local || state.layers?.planets)));
+  note.hidden = !((local && !site) || (picked && (local || SOLAR_LAYERS.some((id) => state.layers?.[id]))));
   if (key === solarKey) return;
   solarKey = key;
   showLayer.solarTime(date, site, keep);
@@ -2749,7 +2753,7 @@ function moonKeep() {
 }
 const keepText = (date) => {
   const k = moonKeep();
-  return k.distance > 0 ? Math.round(keepAway(date, k)) : null;
+  return state.layers?.moonkeep && k.distance > 0 ? Math.round(keepAway(date, k)) : null;
 };
 function setupMoonKeep() {
   const dist = $('#moon-keep-dist');

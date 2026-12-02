@@ -30,7 +30,10 @@ export const LAYERS = [
   { id: 'lines', short: 'Lines', label: 'Constellation lines', group: 'sky', colour: '#7fc8ff' },
   { id: 'borders', short: 'Borders', label: 'Constellation borders', group: 'sky', colour: '#d8a657' },
   { id: 'names', short: 'Names', label: 'Constellation names', group: 'sky', colour: '#a9c7e8' },
-  { id: 'planets', short: 'Moon & planets', label: 'The Moon and planets where they are now, or at the night and time picked on a target’s When chart (hover the chart to move them through the night). The Moon’s soft glow shows the sky it brightens', group: 'sky', colour: '#ffe3a0' },
+  { id: 'moon', short: 'Moon', label: 'The Moon at its size, with its lit part, where it is now or at the night and time picked on a target’s When chart (hover the chart to move it through the night)', group: 'solar', colour: '#ffe3a0' },
+  { id: 'planets', short: 'Planets', label: 'Mercury to Neptune, where they are now or at the night and time picked on a target’s When chart', group: 'solar', colour: '#ffe3a0' },
+  { id: 'moonglow', short: 'Glow', label: 'A soft glow round the Moon, out to 40°, as strong as the Moon is bright', group: 'solar', colour: '#ffe3a0' },
+  { id: 'moonkeep', short: 'Keep-away ring', label: 'A dashed ring at the distance to keep targets from the Moon (the classic moon-avoidance rule used by N.I.N.A.’s Target Scheduler and ACP), set below', group: 'solar', colour: '#ffe3a0' },
   { id: 'horizon', short: 'Horizon', label: 'The horizon from the rig’s site, with N, E, S and W, and the rig’s lowest altitude dashed. For now, or the night and time picked on a target’s When chart. Needs the rig’s latitude and longitude', group: 'sky', colour: '#8fdc8f', local: true },
   { id: 'meridian', short: 'Meridian', label: 'The meridian from the rig’s site: north to south through the overhead point, where targets are highest and mounts flip. Needs the rig’s latitude and longitude', group: 'sky', colour: '#f2a0d0', local: true },
   { id: 'altaz', short: 'Alt-az grid', label: 'Altitude and azimuth lines for the rig’s site: altitude every 15°, azimuth every 30°. Needs the rig’s latitude and longitude', group: 'sky', colour: '#9fd8c8', local: true },
@@ -59,7 +62,15 @@ const COLOURS = Object.fromEntries(LAYERS.map((l) => [l.id, l.colour]));
 export function upgradeLayers(layers = {}) {
   const out = { ...layers };
   if (out.outlines === undefined) out.outlines = true;   // new in December 2026: on unless turned off
-  if (out.planets === undefined) out.planets = true;     // likewise
+  // The Moon and planets (December 2026) were one layer, 'planets'; now the
+  // Moon, the planets, its glow and its keep-away ring each have their own.
+  if (out.moon === undefined) {
+    const was = out.planets !== false;
+    out.moon = was;
+    out.planets = was;
+    out.moonglow = was;
+    out.moonkeep = was;
+  }
   const groups = { ngc: ['ngc', 'ic'], nebulae: ['sh2', 'lbn', 'ced', 'rcw', 'vdb', 'snr'], dark: ['ldn', 'barnard'] };
   if (out.nebulae !== undefined || out.dark !== undefined || (out.ngc && out.ic === undefined)) {
     for (const [old, ids] of Object.entries(groups)) {
@@ -355,7 +366,7 @@ export function skyLayers(A, aladin) {
         hide() { shapes.hide(); labels.hide(); },
       };
     }
-    if (id === 'planets') {
+    if (id === 'solar') {
       const colour = COLOURS.planets;
       const shapes = A.graphicOverlay({ color: colour, lineWidth: 1 });
       aladin.addOverlay(shapes);
@@ -365,10 +376,12 @@ export function skyLayers(A, aladin) {
       aladin.addCatalog(moonMark);
       solarParts = { shapes, marks, moonMark };
       drawSolar();
+      // What's drawn follows the four Moon and planets choices, so this layer
+      // is always shown; clicks look in its labels.
       return {
         name: 'Moon and planets',
-        show() { shapes.show(); marks.show(); moonMark.show(); },
-        hide() { shapes.hide(); marks.hide(); moonMark.hide(); },
+        show() {},
+        hide() {},
         getSources: () => [...moonMark.getSources(), ...marks.getSources()],
       };
     }
@@ -558,18 +571,21 @@ export function skyLayers(A, aladin) {
     const { shapes, marks, moonMark } = solarParts;
     const colour = COLOURS.planets;
     const [moon, ...planets] = solarSystem(solarAt.date, solarAt.site);
+    const want = (id) => !!wanted.get(id);
     shapes.removeAll();
-    if (moon.lit > 0.03) {
+    if (want('moonglow') && moon.lit > 0.03) {
       // Rings of faint fill, stacked: brightest near the Moon, fading out to 40°.
       for (const r of [40, 32, 25, 19, 14, 10, 7, 4.5, 2.5]) {
         shapes.add(A.circle(moon.ra, moon.dec, r, { color: 'rgba(0,0,0,0)', fillColor: `rgba(255,236,190,${(0.028 * moon.lit).toFixed(4)})` }), false);
       }
     }
-    shapes.add(A.circle(moon.ra, moon.dec, moon.radius, { color: 'rgba(255,227,160,0.6)', fillColor: 'rgba(110,110,125,0.35)' }), false);
-    const lit = litOutline(moon);
-    if (lit.length) shapes.add(A.polygon(lit, { color: 'rgba(255,240,210,0.9)', fill: true, fillColor: 'rgba(245,238,215,0.92)' }), false);
+    if (want('moon')) {
+      shapes.add(A.circle(moon.ra, moon.dec, moon.radius, { color: 'rgba(255,227,160,0.6)', fillColor: 'rgba(110,110,125,0.35)' }), false);
+      const lit = litOutline(moon);
+      if (lit.length) shapes.add(A.polygon(lit, { color: 'rgba(255,240,210,0.9)', fill: true, fillColor: 'rgba(245,238,215,0.92)' }), false);
+    }
     // The keep-away ring, dashed, with its distance written at its top.
-    const keep = solarAt.keep ? keepAway(solarAt.date, solarAt.keep) : 0;
+    const keep = want('moonkeep') && solarAt.keep ? keepAway(solarAt.date, solarAt.keep) : 0;
     let keepLabel = null;
     if (keep > moon.radius) {
       const ring = skyCircle(moon.ra, moon.dec, keep, 144);
@@ -579,19 +595,18 @@ export function skyLayers(A, aladin) {
       const top = moon.dec + keep <= 90 ? [moon.ra, moon.dec + keep] : [moon.ra, moon.dec - keep];
       keepLabel = A.source(top[0], top[1], { name: 'Moon', solar: 'moon', label: `Moon keep-away ${Math.round(keep)}°` });
     }
-    for (const p of planets) {
-      const r = p.size / 7200;
-      shapes.add(A.circle(p.ra, p.dec, r, { color: colour, fillColor: 'rgba(255,227,160,0.75)' }), false);
+    if (want('planets')) {
+      for (const p of planets) shapes.add(A.circle(p.ra, p.dec, p.size / 7200, { color: colour, fillColor: 'rgba(255,227,160,0.75)' }), false);
     }
     shapes.reportChange?.();
     moonMark.removeAll();
     // The label goes just off the Moon's western edge (labels are drawn to the
     // right, which is west), so it stays readable when the Moon is big.
     const labelRa = moon.ra - (moon.radius * 1.05) / Math.cos(moon.dec * Math.PI / 180);
-    moonMark.addSources([A.source((labelRa + 360) % 360, moon.dec, { name: 'Moon', solar: 'moon', label: `Moon ${Math.round(moon.lit * 100)}%`, centre: [moon.ra, moon.dec] })]);
+    if (want('moon')) moonMark.addSources([A.source((labelRa + 360) % 360, moon.dec, { name: 'Moon', solar: 'moon', label: `Moon ${Math.round(moon.lit * 100)}%`, centre: [moon.ra, moon.dec] })]);
     if (keepLabel) moonMark.addSources([keepLabel]);
     marks.removeAll();
-    marks.addSources(planets.map((p) => A.source(p.ra, p.dec, { name: p.name, solar: p.id, label: p.name })));
+    if (want('planets')) marks.addSources(planets.map((p) => A.source(p.ra, p.dec, { name: p.name, solar: p.id, label: p.name })));
   }
 
   // Horizon, meridian and alt-az grid for the rig's site at a time: lines of
@@ -694,6 +709,17 @@ export function skyLayers(A, aladin) {
 
   async function show(id, on) {
     wanted.set(id, on);
+    // The Moon and planets choices share one drawing, made the first time any is on.
+    if (byId.get(id)?.group === 'solar') {
+      if (!made.has('solar')) {
+        if (!on) return;
+        wanted.set('solar', true);
+        made.set('solar', make('solar'));
+        ready.set('solar', await made.get('solar'));
+      }
+      drawSolar();
+      return;
+    }
     if (id === 'outlines') {
       drawSoon();
       return;
@@ -751,13 +777,13 @@ export function skyLayers(A, aladin) {
     }
     if (best) return best;
     // On the Moon's disc, however big it is drawn.
-    const moonSrc = ready.has('planets') && visible('planets') ? solarParts?.moonMark.getSources()[0] : null;
+    const moonSrc = wanted.get('moon') ? solarParts?.moonMark.getSources().find((s) => s.data?.centre) : null;
     if (moonSrc?.data?.centre) {
       const [mra, mdec] = moonSrc.data.centre;
       const c = aladin.world2pix(mra, mdec);
       const edge = aladin.world2pix(moonSrc.ra, moonSrc.dec);
       if (c && edge && (c[0] - x) ** 2 + (c[1] - y) ** 2 <= (c[0] - edge[0]) ** 2 + (c[1] - edge[1]) ** 2) {
-        return { ra: mra, dec: mdec, data: moonSrc.data, catalog: { name: 'Moon and planets' }, layer: 'planets', outline: null };
+        return { ra: mra, dec: mdec, data: moonSrc.data, catalog: { name: 'Moon and planets' }, layer: 'solar', outline: null };
       }
     }
     // Not on a mark: the smallest outline the click is inside.

@@ -104,8 +104,10 @@ html.night .confirm-foot button.danger:not(.ghost) { color: #000; }
 .settings .row-label { align-self: start; padding-top: 4px; }
 .survey { font-size: 12px; color: var(--muted); }
 .survey select { padding: 4px 6px; }
+.settings-head { grid-column: 1 / -1; margin: 6px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .moon-keep-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
 .moon-keep-row input { width: 4.2em; padding: 3px 5px; }
+.moon-keep-row > span { white-space: nowrap; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .chip { font-size: 12px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
 .chip:hover { color: var(--text); border-color: var(--muted); }

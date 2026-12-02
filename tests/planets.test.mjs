@@ -77,3 +77,15 @@ test('moon keep-away: the whole distance at full Moon, half of it width days awa
   // The circle's points are all the radius from its centre.
   for (const [ra, dec] of skyCircle(170, 60, 40, 24)) assert.ok(Math.abs(sep(ra, dec, 170, 60) - 40) < 1e-6);
 });
+
+test('the old Moon & planets layer becomes the four Moon and planets choices', async () => {
+  const { upgradeLayers } = await import('../src/layers.js');
+  assert.deepEqual(
+    (({ moon, planets, moonglow, moonkeep }) => ({ moon, planets, moonglow, moonkeep }))(upgradeLayers({ planets: true })),
+    { moon: true, planets: true, moonglow: true, moonkeep: true });
+  const off = upgradeLayers({ planets: false });
+  assert.equal(off.moon, false);
+  assert.equal(off.moonkeep, false);
+  // Choices made since are kept.
+  assert.equal(upgradeLayers({ moon: true, planets: false, moonglow: false, moonkeep: true }).moonglow, false);
+});
