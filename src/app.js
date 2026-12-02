@@ -1,6 +1,6 @@
 import A from 'https://cdn.jsdelivr.net/npm/aladin-lite@3.8.2/dist/aladin.js';
 import {
-  rigFov, cameraFov, mosaicPanels, mosaicExtent, asiairPlanText,
+  rigFov, rigScale, cameraFov, mosaicPanels, mosaicExtent, asiairPlanText,
   sequenceSeconds, formatDuration, formatRa, formatDec, parseRa, parseDec,
   asiairToPa, paToAsiair, senderFile, targetSchedulerCsv, orderPanels, PANEL_ORDERS, rigPlanUrl, separation, fitMosaic, panelName, tsPanelName, bridgeUrl, bridgeRequest,
 } from './mosaic.js';
@@ -3667,8 +3667,12 @@ setupMyImages({
     aladin.gotoRaDec(ra, dec);
     aladin.setFoV(Math.min(180, Math.max(0.05, fov)));
   },
-  // The rigs' fields tell astrometry.net roughly how wide a picture can be.
+  // The rigs tell astrometry.net roughly how wide a picture can be and its scale per pixel.
   rigFields: () => state.rigs.map((r) => rigFov(r)),
+  rigScales: () => state.rigs.map((r) => rigScale(r)),
+  rigNames: () => state.rigs.map((r) => r.name),
+  // Where a picture's name says it is (the planner's own lists, then Sesame).
+  findPlace: async (name) => { const f = await findTarget(name); return f && { ra: f.ra, dec: f.dec }; },
 });
 changed();
 progressFromAddress();

@@ -36,6 +36,13 @@ export function rigFov(rig) {
   return cameraFov(rig);
 }
 
+/** A rig's arcsec per (binned) pixel; a measured field (from a plate solve) wins. */
+export function rigScale(rig) {
+  const cam = cameraFov(rig);
+  if (rig.fovWidth > 0 && cam.width > 0) return cam.scale * (rig.fovWidth / cam.width);
+  return cam.scale;
+}
+
 /**
  * Inverse gnomonic projection: a point on the tangent plane at (ra0, dec0)
  * back to the sky. xi points east, eta north; both in degrees (as tangents,

@@ -165,11 +165,13 @@ there. It stores the panels and the first Light line; nothing moves until you st
   picture's edge and name, as a map of what you've shot. Pictures are kept in this browser, not in the saved file.
 - **Solving pictures with astrometry.net:** a picture without a plate solution (a finished JPEG, or an unsolved
   stack) can be solved by [astrometry.net](https://nova.astrometry.net) with your own free API key (from your profile
-  page there, entered under Your images › Manage), usually in under a minute. The planner tells it roughly how
-  wide the picture can be, from half your smallest rig's field to five times your largest (a crop up to a mosaic),
-  which makes wide fields much quicker; a picture not found that way is sent again over every scale. One that takes
-  more than ten minutes stays in the list as "solving" and goes on the sky by itself when it's found, even after a
-  reload. **The picture is sent to astrometry.net** (a copy at most 2048 pixels
+  page there, entered under Your images › Manage), usually in under a minute. astrometry.net gives up after ten
+  minutes of searching, so the planner narrows the search: **where** the picture is, from the first object named in
+  its file name ("NGC 7000 - North America - SQA55.jpg") or the mount position in a FITS header, and **its scale**,
+  from your rigs' arcsec per pixel (a stack or a stitched mosaic keeps the camera's pixels; drizzled or binned
+  pictures are allowed for). A rig named in the file name is tried first. A picture not found that way is sent
+  again with looser hints, and last of all over the whole sky. One that takes more than ten minutes stays in the
+  list as "solving" and goes on the sky by itself when it's found, even after a reload. **The picture is sent to astrometry.net** (a copy at most 2048 pixels
   across) and kept in your account there, marked not public; that means unlisted, not private. With the same key in
   another browser, every picture solved in your account shows as an outline; add the file again to see the picture,
   without solving it again. astrometry.net doesn't let web pages call it, so requests go through a small relay

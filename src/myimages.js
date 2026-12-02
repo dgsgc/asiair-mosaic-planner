@@ -11,6 +11,7 @@
 // Pictures are kept in this browser's IndexedDB (not in the planner's save file).
 
 import { readFits, readXisf, readFitsHeader, wcsFromHeader, wcsForPicture, wcsFootprint, pixelToSky, stretchToRgba } from './fits.js';
+import { solveHints, namesFromFile, headerPlace, rigsNamed, joinSearches } from './solvehints.js';
 
 const DB_NAME = 'astro-mosaic-planner-images';
 const STORE = 'images';
@@ -29,6 +30,9 @@ let A = null;
 let aladin = null;
 let goTo = () => {};
 let rigFields = () => [];
+let rigScales = () => [];
+let rigNames = () => [];
+let findPlace = async () => null;
 let images = [];
 const urls = new Map();
 const onSky = new Set(); // ids of pictures drawn just now
@@ -107,6 +111,7 @@ export async function readImageFile(file) {
       name: object && !base.toLowerCase().includes(object.toLowerCase()) ? `${object} (${base})` : base,
       fileName: file.name, blob, format: 'png', w: img.width, h: img.height, wcs,
       size: `${img.fullWidth}×${img.fullHeight}`, pcl,
+      shrink: img.fullWidth / img.width, place: headerPlace(img.header),
       // What to send to astrometry.net if it isn't solved: the same picture as a JPEG.
       solveCopy: wcs ? null : () => canvasBlob(canvas, 'image/jpeg', 0.92),
     };
@@ -120,9 +125,11 @@ export async function readImageFile(file) {
     if (avm) return { name: base, fileName: file.name, blob: file, format: ext === 'png' ? 'png' : 'jpeg', wcs: null, avm, size: '' };
     // No coordinates in it: keep a copy at most 2048 pixels across, the copy astrometry.net solves.
     let bmp;
+    let shrunkOnOpening = false;
     try {
       bmp = await createImageBitmap(file);
     } catch {
+      shrunkOnOpening = true;
       // Very big pictures: have the browser decode it straight to the size we keep.
       try { bmp = await createImageBitmap(file, { resizeWidth: MAX_SIDE, resizeQuality: 'high' }); } catch {
         throw new Error(`${file.name} couldn’t be opened as a picture (it may be too big for this browser). Save a copy about 4000 pixels across.`);
@@ -137,6 +144,8 @@ export async function readImageFile(file) {
     return {
       name: base, fileName: file.name, blob, format: 'jpeg', w: canvas.width, h: canvas.height, wcs: null,
       size: `${bmp.width}×${bmp.height}`, solveCopy: async () => blob,
+      // How much the copy was shrunk (unknown when the browser had to shrink it while opening).
+      shrink: shrunkOnOpening ? null : bmp.width / canvas.width,
     };
   }
   throw new Error(`${file.name} isn’t a FITS, XISF, JPEG, PNG or WebP file.`);
@@ -244,17 +253,25 @@ async function jobSolution(jobId) {
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * The width range to tell astrometry.net, from the person's rigs: from half the
- * smallest rig's short side (a crop) to five times the largest rig's long side (a
- * mosaic). It searches every scale otherwise, which is what makes wide fields slow.
- * No rigs, no hint. If the picture isn't found with the hint, it's sent again without.
+ * The searches to try for a picture, best first (see solvehints.js): the rigs'
+ * pixel scale and where its name (or a FITS header) says it is, then looser.
  */
-function scaleHint() {
-  const fields = rigFields().filter((f) => f.width > 0 && f.height > 0);
-  if (!fields.length) return null;
-  const lower = 0.5 * Math.min(...fields.map((f) => Math.min(f.width, f.height)));
-  const upper = Math.min(180, 5 * Math.max(...fields.map((f) => Math.max(f.width, f.height))));
-  return { scale_units: 'degwidth', scale_type: 'ul', scale_lower: Number(lower.toFixed(3)), scale_upper: Number(upper.toFixed(2)) };
+async function searchesFor(read, fileName) {
+  let place = read.place || null;
+  if (!place) {
+    for (const name of namesFromFile(fileName)) {
+      try { place = await findPlace(name); } catch { place = null; }
+      if (place) break;
+    }
+  }
+  const scales = rigScales();
+  const fields = rigFields();
+  // A rig named in the file name goes first, on its own.
+  const named = rigsNamed(fileName, rigNames());
+  const own = named.length
+    ? solveHints({ scales: named.map((i) => scales[i]), fields: named.map((i) => fields[i]), shrink: read.shrink, place })
+    : [];
+  return joinSearches(own, solveHints({ scales, fields, shrink: read.shrink, place }));
 }
 
 /** Send a picture to astrometry.net: its submission number. */
@@ -270,7 +287,7 @@ const FOUND_NOWHERE = (name) => `astrometry.net couldn’t find where ${name} is
 
 /**
  * Look once at a picture being solved. 'waiting', 'done' (solution in place) or
- * 'failed'. A picture sent with a width hint that isn't found is sent again without.
+ * 'failed'. A picture that isn't found is sent again with the next search in its list.
  */
 async function checkSolving(rec) {
   const job = rec.solving;
@@ -282,11 +299,14 @@ async function checkSolving(rec) {
   const { status: state } = await relayJson(`/api/jobs/${jobId}`);
   if (state === 'success') { await placeSolved(rec, jobId); return 'done'; }
   if (state !== 'failure') return 'waiting';
-  if (job.hint && rec.solveBlob) {
-    // Perhaps it's wider or narrower than the rigs suggest: try again over every scale.
+  // Pictures sent before there was a list of searches had one hinted try, then a blind one.
+  const next = job.next || (job.hint ? [null] : []);
+  if (next.length && rec.solveBlob) {
+    // Not found with these hints: try the next, looser search.
     hiddenJob(jobId);
-    Object.assign(job, { subid: await submit(rec.solveBlob, rec.fileName, null), jobId: null, hint: false });
-    delete rec.solveBlob;
+    const hint = next[0];
+    Object.assign(job, { subid: await submit(rec.solveBlob, rec.fileName, hint), jobId: null, hint: !!hint, next: next.slice(1) });
+    if (!job.next.length) delete rec.solveBlob;
     await saveImage(rec);
     return 'waiting';
   }
@@ -753,6 +773,8 @@ async function addFile(file, count) {
     const base = { id: newId(), shown: true, opacity: 1, added: Date.now(), ...read };
     delete base.solveCopy;
     delete base.pcl;
+    delete base.shrink;
+    delete base.place;
     if (read.wcs || read.avm) {
       popStep(1, { thumb });
       await addRecord(read.wcs ? { ...base, ...placeOf(read.wcs, read.w, read.h) } : { ...base, ra: read.avm.ra, dec: read.avm.dec, fov: read.avm.fov });
@@ -780,10 +802,10 @@ async function addFile(file, count) {
     if (!prefs.key) throw new Error(`${file.name} ${NO_SOLUTION_NO_KEY}`);
     popStep(1, { solving: true, thumb });
     const copy = await read.solveCopy();
-    const hint = scaleHint();
+    const [hint, ...next] = await searchesFor(read, file.name);
     const subid = await submit(copy, file.name, hint);
     // Kept as "solving" from here on, so it isn't lost if the page is closed.
-    const rec = { ...base, wcs: null, solving: { subid, jobId: null, hint: !!hint, started: Date.now() }, ...(hint ? { solveBlob: copy } : {}) };
+    const rec = { ...base, wcs: null, solving: { subid, jobId: null, hint: !!hint, next, started: Date.now() }, ...(next.length ? { solveBlob: copy } : {}) };
     images.push(rec);
     await saveImage(rec);
     renderList();
@@ -859,10 +881,13 @@ function setupKey() {
 }
 
 /** Set up the Your images list. goTo(ra, dec, fov) moves the view without moving a target. */
-export async function setupMyImages({ aladinLib, goTo: go, rigFields: fields }) {
+export async function setupMyImages({ aladinLib, goTo: go, rigFields: fields, rigScales: scales, rigNames: names, findPlace: find }) {
   A = aladinLib;
   goTo = go;
   if (fields) rigFields = fields;
+  if (scales) rigScales = scales;
+  if (names) rigNames = names;
+  if (find) findPlace = find;
   loadPrefs();
   const input = $('#image-file');
   $('#image-add').addEventListener('click', () => input.click());
