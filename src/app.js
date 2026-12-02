@@ -12,7 +12,7 @@ import { nightSamples, nightSummary, darkness, moonIllumination, moonWaxing, moo
 import { nameIndex, findLocal, sesameQueries, squash } from './search.js';
 import { mapFilters } from './filters.js';
 import { encodeHand } from './handoff.js';
-import { setupMyImages, attachSky, restackImages, skyMoved } from './myimages.js';
+import { setupMyImages, attachSky, restackImages, skyMoved, isPictureLayer } from './myimages.js';
 import {
   CAMERAS, TELESCOPES, REDUCERS, GUIDE_SCOPES, GUIDE_CAMERAS,
   allCameras, cameraNamed, telescopeNamed, reducerNamed, guideScopeNamed, guideScale, currentCameraName,
@@ -249,6 +249,23 @@ const ALADIN_BACKGROUND = 'rgb(60, 60, 60)'; // Aladin's own, seen around the sk
 // each survey's layer once loaded and hands the same one back later, so the
 // hidden layer is made opaque again as soon as anything else is chosen.
 let hiddenBase = null;
+
+// The survey goes in the bottom layer, as Aladin's setBaseImageLayer does, except
+// when that layer is one of your pictures: Aladin drops a survey that fails to
+// load, and the bottom layer can then be a picture. The survey then gets a layer
+// of its own and your pictures are put back on top of it.
+const SURVEY_LAYER = 'sky-survey';
+function surveyLayerName() {
+  const bottom = aladin?.getStackLayers?.()?.[0];
+  return bottom && !isPictureLayer(bottom) ? bottom : SURVEY_LAYER;
+}
+function setSurveyLayer(layer, { restack = true } = {}) {
+  const name = surveyLayerName();
+  const onTop = !aladin.getStackLayers().includes(name);
+  aladin.setOverlayImageLayer(layer, name);
+  // (A mix puts the pictures back itself, once its other layers are in.)
+  if (restack && (onTop || name === SURVEY_LAYER)) restackImages();
+}
 function unhideBase() {
   try { hiddenBase?.setOpacity(1); } catch { /* already gone */ }
   hiddenBase = null;
@@ -267,7 +284,7 @@ async function showSurvey(id) {
     const hide = () => {
       if (request !== surveyRequest) return;
       try {
-        const base = aladin?.getBaseImageLayer();
+        const base = aladin?.getOverlayImageLayer(surveyLayerName());
         if (base && base !== hiddenBase) { unhideBase(); hiddenBase = base; }
         hiddenBase?.setOpacity(0);
         aladin?.setBackgroundColor(PLAIN_SKY);
@@ -294,7 +311,7 @@ async function showSurvey(id) {
   box.hidden = true;
   showCredits(id);
   clearMix();
-  aladin?.setBaseImageLayer(A.imageHiPS(url, { name: id, ...(SURVEY_LOOK[id] ?? {}) }));
+  if (aladin) setSurveyLayer(A.imageHiPS(url, { name: id, ...(SURVEY_LOOK[id] ?? {}) }));
 }
 
 // Credits under the sky for the surveys that ask for one.
@@ -331,7 +348,7 @@ async function showMix(id, request) {
     name: `${id}-${i}`, ...(SURVEY_LOOK[p.id] ?? {}), ...(p.colormap ? { colormap: p.colormap } : {}),
     ...(i ? { additive: true, opacity: p.opacity ?? 1 } : {}),
   });
-  aladin.setBaseImageLayer(layer(parts[0], urls[0], 0));
+  setSurveyLayer(layer(parts[0], urls[0], 0), { restack: false });
   parts.slice(1).forEach((p, j) => {
     const name = `${id}-${j + 1}`;
     aladin.setOverlayImageLayer(layer(p, urls[j + 1], j + 1), name);
@@ -438,7 +455,8 @@ async function initSky() {
   draw();
   setTimeout(() => { draw(); placeAddHere(); }, 400);
   showSurvey(state.survey).then(draw);
-  showLayer = skyLayers(A, aladin);
+  // Your images are redrawn as the view moves (see skyLayers: its handlers are the ones Aladin keeps).
+  showLayer = skyLayers(A, aladin, { onMove: skyMoved });
   for (const l of LAYERS) if (state.layers?.[l.id]) applyLayer(l.id, true);
   updateSolar();
   // Now moves on: the sky and the When chart's marker keep up.

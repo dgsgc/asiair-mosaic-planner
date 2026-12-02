@@ -398,9 +398,13 @@ async function syncAccount() {
 // ---- on the sky ----------------------------------------------------------------
 
 const layerName = (id) => `mine-${id}`;
+/** Whether an Aladin layer name is one of these pictures (so the app never puts a survey in its place). */
+export const isPictureLayer = (name) => typeof name === 'string' && name.startsWith('mine-');
+const drawn = new Map(); // id → the Aladin layer drawing it
+const failed = new Set(); // ids Aladin couldn't draw (not tried again until the page is reloaded)
 
 function addLayer(rec) {
-  if (!aladin || !A || !rec.blob || rec.solving || onSky.has(rec.id)) return;
+  if (!aladin || !A || !rec.blob || rec.solving || onSky.has(rec.id) || failed.has(rec.id)) return;
   if (!urls.has(rec.id)) urls.set(rec.id, URL.createObjectURL(rec.blob));
   onSky.add(rec.id);
   const layer = A.image(urls.get(rec.id), {
@@ -412,13 +416,15 @@ function addLayer(rec) {
       // A JPEG/PNG's AVM is read by Aladin: keep its centre for Go to.
       if (!rec.wcs && Number.isFinite(layer.ra)) { rec.ra = layer.ra; rec.dec = layer.dec; rec.fov = layer.fov || rec.fov; saveImage(rec); }
     },
-    errorCallback: () => message(`${rec.name} couldn’t be put on the sky.`),
+    errorCallback: () => { failed.add(rec.id); message(`${rec.name} couldn’t be put on the sky.`); },
   });
+  drawn.set(rec.id, layer);
   aladin.setOverlayImageLayer(layer, layerName(rec.id));
 }
 
 function removeLayer(rec) {
   onSky.delete(rec.id);
+  drawn.delete(rec.id);
   try { aladin?.removeImageLayer(layerName(rec.id)); } catch { /* not there */ }
 }
 
@@ -433,9 +439,29 @@ function separation(ra1, dec1, ra2, dec2) {
   return Math.acos(Math.max(-1, Math.min(1, c))) / R;
 }
 
+/**
+ * Pictures Aladin has let go of: it drops a layer that fails to load, and a
+ * survey set as "the base" takes whatever layer is at the bottom. Those are
+ * forgotten here, so refreshVisible draws them again.
+ */
+function dropLost() {
+  let stack;
+  try { stack = aladin.getStackLayers(); } catch { return; }
+  for (const id of [...onSky]) {
+    const name = layerName(id);
+    let now;
+    try { now = aladin.getOverlayImageLayer(name); } catch { now = undefined; }
+    // Still loading: the name is in the stack but no layer is in place yet.
+    if (stack.includes(name) && (!now || now === drawn.get(id))) continue;
+    onSky.delete(id);
+    drawn.delete(id);
+  }
+}
+
 /** Draw the pictures near the view and drop the others, so many pictures stay quick. */
 function refreshVisible() {
   if (!aladin) return;
+  dropLost();
   let ra;
   let dec;
   let fov;

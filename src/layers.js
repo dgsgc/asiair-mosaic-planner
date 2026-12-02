@@ -314,7 +314,12 @@ function load(file) {
  * Sets up the layers on an Aladin view. Returns show(id, on), which loads a
  * layer the first time it's needed.
  */
-export function skyLayers(A, aladin) {
+/**
+ * onMove is called whenever the view moves or zooms. Aladin keeps one handler
+ * per event, and these are the ones that stay, so others who need to know go
+ * through it.
+ */
+export function skyLayers(A, aladin, { onMove = () => {} } = {}) {
   const made = new Map();
 
   // Drawings that are only there to look at: Aladin redraws any shape the
@@ -455,6 +460,7 @@ export function skyLayers(A, aladin) {
     if (layer) (visible(id) ? layer.show() : layer.hide());
   }
   aladin.on('zoomChanged', (f) => {
+    onMove();
     fov = Array.isArray(f) ? f[0] : f;
     for (const l of LAYERS) if (l.zoomed) refresh(l.id);
     turnSoon();
@@ -463,7 +469,7 @@ export function skyLayers(A, aladin) {
     sdssSoon();
     if (made.has('sdss') && (fov <= SDSS_LABEL_FOV) !== sdssLabelled) fillSdss();
   });
-  aladin.on('positionChanged', () => { drawSoon(); pgcSoon(); sdssSoon(); turnSoon(); });
+  aladin.on('positionChanged', () => { onMove(); drawSoon(); pgcSoon(); sdssSoon(); turnSoon(); });
 
   // PGC galaxies: looked up for a circle a little bigger than the view, and
   // kept, so moving about nearby asks again only past the circles already got.
