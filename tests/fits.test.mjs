@@ -33,8 +33,8 @@ const buf = (b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
 const solved = [['CTYPE1', 'RA---TAN'], ['CTYPE2', 'DEC--TAN'], ['CRVAL1', 83.82], ['CRVAL2', -5.39], ['CRPIX1', 400], ['CRPIX2', 300],
   ['CD1_1', -0.0010825592354035], ['CD1_2', -0.00062501586597391], ['CD2_1', -0.00062501586597391], ['CD2_2', 0.0010825592354035]];
 
-test('reads FITS pixels in the file’s order, with BZERO', () => {
-  const img = readFits(buf(fitsFile([], 6, 4)));
+test('reads FITS pixels in the file’s order, with BZERO', async () => {
+  const img = await readFits(buf(fitsFile([], 6, 4)));
   assert.equal(img.width, 6);
   assert.equal(img.height, 4);
   assert.equal(img.channels.length, 1);
@@ -42,8 +42,8 @@ test('reads FITS pixels in the file’s order, with BZERO', () => {
   assert.equal(img.channels[0][5 + 2 * 6], 603); // x 6, y 3
 });
 
-test('shrinks a big picture by averaging blocks', () => {
-  const img = readFits(buf(fitsFile([], 10, 8)), 4);
+test('shrinks a big picture by averaging blocks', async () => {
+  const img = await readFits(buf(fitsFile([], 10, 8)), 4);
   assert.equal(img.scale, 3);
   assert.equal(img.width, 3);
   assert.equal(img.height, 2);
@@ -51,11 +51,11 @@ test('shrinks a big picture by averaging blocks', () => {
   assert.equal(img.channels[0][0], 202);
 });
 
-test('colour FITS, float pixels, and a picture in an extension', () => {
-  const rgb = readFits(buf(fitsFile([], 4, 3, { c: 3, bitpix: -32 })));
+test('colour FITS, float pixels, and a picture in an extension', async () => {
+  const rgb = await readFits(buf(fitsFile([], 4, 3, { c: 3, bitpix: -32 })));
   assert.equal(rgb.channels.length, 3);
   assert.equal(rgb.channels[2][0], 20101);
-  const ext = readFits(buf(fitsFile(solved, 4, 3, { empty: true })));
+  const ext = await readFits(buf(fitsFile(solved, 4, 3, { empty: true })));
   assert.equal(ext.channels[0][1], 201);
   assert.equal(ext.header.CRVAL1, 83.82);
 });

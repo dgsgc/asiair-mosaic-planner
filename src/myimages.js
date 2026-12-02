@@ -86,8 +86,8 @@ export async function readImageFile(file) {
   const ext = file.name.toLowerCase().split('.').pop();
   const base = baseName(file.name);
   if (['fit', 'fits', 'fts', 'xisf'].includes(ext)) {
-    const buf = await file.arrayBuffer();
-    const img = ext === 'xisf' ? await readXisf(buf) : readFits(buf);
+    // Read straight from the file, in pieces: a stack of hundreds of MB is fine.
+    const img = ext === 'xisf' ? await readXisf(file) : await readFits(file);
     const wcs = wcsFromHeader(img.header, img.scale);
     const rgba = stretchToRgba(img);
     const canvas = document.createElement('canvas');
@@ -107,12 +107,22 @@ export async function readImageFile(file) {
     };
   }
   if (['jpg', 'jpeg', 'png', 'webp'].includes(ext)) {
-    if (file.size > MAX_PICTURE_BYTES) throw new Error(`${file.name} is too big to show (over 60 MB). Save a smaller copy.`);
-    const avm = ext !== 'webp' && readAvm(new TextDecoder('latin1').decode(await file.arrayBuffer()));
+    // AVM coordinates sit near the start of a file (a PNG may keep them at the end).
+    const look = async (a, b) => new TextDecoder('latin1').decode(await file.slice(a, b).arrayBuffer());
+    const avm = ext !== 'webp' && (readAvm(await look(0, 4e6)) || (file.size > 4e6 && readAvm(await look(file.size - 1e6, file.size))));
+    // A picture with AVM is shown as it is, so it has to be of a size the sky view can take.
+    if (avm && file.size > MAX_PICTURE_BYTES) throw new Error(`${file.name} is too big to show as it is (over 60 MB). Save a smaller copy with its AVM coordinates, or one without them to have it solved.`);
     if (avm) return { name: base, fileName: file.name, blob: file, format: ext === 'png' ? 'png' : 'jpeg', wcs: null, avm, size: '' };
     // No coordinates in it: keep a copy at most 2048 pixels across, the copy astrometry.net solves.
     let bmp;
-    try { bmp = await createImageBitmap(file); } catch { throw new Error(`${file.name} couldn’t be opened as a picture.`); }
+    try {
+      bmp = await createImageBitmap(file);
+    } catch {
+      // Very big pictures: have the browser decode it straight to the size we keep.
+      try { bmp = await createImageBitmap(file, { resizeWidth: MAX_SIDE, resizeQuality: 'high' }); } catch {
+        throw new Error(`${file.name} couldn’t be opened as a picture (it may be too big for this browser). Save a copy about 4000 pixels across.`);
+      }
+    }
     const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(bmp.width * scale);

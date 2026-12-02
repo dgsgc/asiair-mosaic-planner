@@ -50,17 +50,45 @@ function parseCardValue(s) {
   return Number.isFinite(n) ? n : v;
 }
 
+// Files are read in pieces (Blob.slice), so a stack of several hundred MB never
+// has to fit in memory at once: only the shrunk picture does.
+
+const asBlob = (source) => (source instanceof Blob ? source : new Blob([source]));
+async function readRange(blob, start, end) {
+  return new Uint8Array(await blob.slice(start, end).arrayBuffer());
+}
+
+/** A FITS header starting at a byte offset of a file: { cards, dataStart }. */
+async function readHeaderAt(blob, offset) {
+  let bytes = new Uint8Array(0);
+  while (bytes.length < 200 * BLOCK) {
+    const more = await readRange(blob, offset + bytes.length, offset + bytes.length + 8 * BLOCK);
+    if (!more.length) break;
+    const joined = new Uint8Array(bytes.length + more.length);
+    joined.set(bytes);
+    joined.set(more, bytes.length);
+    bytes = joined;
+    try {
+      const { cards, dataStart } = readFitsHeader(bytes, 0);
+      return { cards, dataStart: offset + dataStart };
+    } catch { /* no END yet: read on */ }
+  }
+  throw new Error('This isn’t a complete FITS file (no END to its header).');
+}
+
 /**
- * Read a FITS file's image: { width, height, channels: [Float32Array…], header, scale }.
+ * Read a FITS file's image (a File, Blob or ArrayBuffer): { width, height, channels: [Float32Array…], header, scale }.
  * The image is shrunk by averaging blocks of pixels until its longest side is at most maxSide.
  */
-export function readFits(buffer, maxSide = MAX_SIDE) {
-  const bytes = new Uint8Array(buffer);
-  if (new TextDecoder('latin1').decode(bytes.subarray(0, 6)) !== 'SIMPLE') throw new Error('This isn’t a FITS file.');
+export async function readFits(source, maxSide = MAX_SIDE) {
+  const blob = asBlob(source);
+  if (new TextDecoder('latin1').decode(await readRange(blob, 0, 6)) !== 'SIMPLE') throw new Error('This isn’t a FITS file.');
   let offset = 0;
+  let primary = null;
   // The image is in the first part with pixels (the first may be empty).
-  for (let hdu = 0; hdu < 8 && offset < bytes.length; hdu++) {
-    const { cards, dataStart } = readFitsHeader(bytes, offset);
+  for (let hdu = 0; hdu < 8 && offset < blob.size; hdu++) {
+    const { cards, dataStart } = await readHeaderAt(blob, offset);
+    if (!primary) primary = cards;
     const naxis = cards.NAXIS | 0;
     const dims = [];
     for (let i = 1; i <= naxis; i++) dims.push(cards[`NAXIS${i}`] | 0);
@@ -69,8 +97,8 @@ export function readFits(buffer, maxSide = MAX_SIDE) {
     if (cards.ZIMAGE === true) throw new Error('Compressed FITS (.fz) can’t be read here. Save it uncompressed.');
     if (naxis >= 2 && (cards.XTENSION === undefined || cards.XTENSION === 'IMAGE') && count) {
       const [w, h, c = 1] = dims;
-      const header = hdu === 0 ? cards : { ...readFitsHeader(bytes, 0).cards, ...cards };
-      return readPixels(bytes, dataStart, { w, h, c: Math.min(c, 3), bitpix, bzero: cards.BZERO ?? 0, bscale: cards.BSCALE ?? 1, littleEndian: false, planar: true }, header, maxSide);
+      const header = hdu === 0 ? cards : { ...primary, ...cards };
+      return readPixels(blob, dataStart, { w, h, c: Math.min(c, 3), bitpix, bzero: cards.BZERO ?? 0, bscale: cards.BSCALE ?? 1, littleEndian: false, planar: true }, header, maxSide);
     }
     offset = dataStart + Math.ceil((count * Math.abs(bitpix) / 8 + (cards.PCOUNT | 0)) / BLOCK) * BLOCK;
   }
@@ -79,13 +107,14 @@ export function readFits(buffer, maxSide = MAX_SIDE) {
 
 // ---- XISF (PixInsight) ------------------------------------------------------
 
-/** Read an XISF file (uncompressed or zlib): same result as readFits. Async because zlib is. */
-export async function readXisf(buffer, maxSide = MAX_SIDE) {
-  const bytes = new Uint8Array(buffer);
+/** Read an XISF file (uncompressed or zlib): same result as readFits. */
+export async function readXisf(source, maxSide = MAX_SIDE) {
+  const blob = asBlob(source);
   const dec = new TextDecoder('utf-8');
-  if (dec.decode(bytes.subarray(0, 8)) !== 'XISF0100') throw new Error('This isn’t an XISF file.');
-  const len = new DataView(buffer, 8, 4).getUint32(0, true);
-  const xml = dec.decode(bytes.subarray(16, 16 + len));
+  const head = await readRange(blob, 0, 16);
+  if (dec.decode(head.subarray(0, 8)) !== 'XISF0100') throw new Error('This isn’t an XISF file.');
+  const len = new DataView(head.buffer, head.byteOffset + 8, 4).getUint32(0, true);
+  const xml = dec.decode(await readRange(blob, 16, 16 + len));
   const img = /<Image\b([^>]*)>([\s\S]*?)<\/Image>|<Image\b([^>]*)\/>/.exec(xml);
   if (!img) throw new Error('No picture found in this XISF file.');
   const attrs = attrMap(img[1] ?? img[3]);
@@ -106,17 +135,20 @@ export async function readXisf(buffer, maxSide = MAX_SIDE) {
   const format = attrs.sampleFormat || 'UInt16';
   const bitpix = { UInt8: 8, UInt16: 16, UInt32: 32, Float32: -32, Float64: -64 }[format];
   if (!bitpix) throw new Error(`XISF samples of type ${format} can’t be read here. Save it as FITS.`);
-  let data = bytes.subarray(+loc[1], +loc[1] + +loc[2]);
+  let data = blob;
+  let start = +loc[1];
   if (attrs.compression) {
     const [kind, , itemSize] = attrs.compression.split(':');
     if (kind !== 'zlib' && kind !== 'zlib+sh') throw new Error(`XISF ${kind} compression can’t be read here. Save it uncompressed, with zlib, or as FITS.`);
-    data = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
-    if (kind === 'zlib+sh') data = unshuffle(data, +itemSize || Math.abs(bitpix) / 8);
+    let raw = new Uint8Array(await new Response(blob.slice(start, start + +loc[2]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+    if (kind === 'zlib+sh') raw = unshuffle(raw, +itemSize || Math.abs(bitpix) / 8);
+    data = new Blob([raw]);
+    start = 0;
   }
   const planar = (attrs.pixelStorage || 'Planar') === 'Planar';
   const littleEndian = (attrs.byteOrder || 'little') === 'little';
   // Unsigned integers in XISF are plain unsigned: no BZERO trick as in FITS.
-  return readPixels(data, 0, { w, h, c: Math.min(c, 3), bitpix, bzero: 0, bscale: 1, littleEndian, planar, unsigned: bitpix > 0 }, header, maxSide);
+  return readPixels(data, start, { w, h, c: Math.min(c, 3), bitpix, bzero: 0, bscale: 1, littleEndian, planar, unsigned: bitpix > 0, allChannels: c }, header, maxSide);
 }
 
 function attrMap(s) {
@@ -135,39 +167,51 @@ function unshuffle(data, size) {
 
 // ---- pixels -------------------------------------------------------------------
 
-function readPixels(bytes, start, f, header, maxSide) {
+// About this much of the file is read at a time.
+const CHUNK = 16 * 1024 * 1024;
+
+async function readPixels(blob, start, f, header, maxSide) {
   const { w, h, c, bitpix, bzero, bscale, littleEndian, planar, unsigned } = f;
+  const stored = f.allChannels ?? c; // channels in the file (interleaved rows hold them all)
   const size = Math.abs(bitpix) / 8;
-  if (start + w * h * c * size > bytes.length) throw new Error('This file is shorter than its header says: it may be cut off.');
-  const dv = new DataView(bytes.buffer, bytes.byteOffset + start);
+  if (start + w * h * (planar ? c : stored) * size > blob.size) throw new Error('This file is shorter than its header says: it may be cut off.');
   const get = {
-    8: (o) => dv.getUint8(o),
-    16: unsigned ? (o) => dv.getUint16(o, littleEndian) : (o) => dv.getInt16(o, littleEndian),
-    32: unsigned ? (o) => dv.getUint32(o, littleEndian) : (o) => dv.getInt32(o, littleEndian),
-    '-32': (o) => dv.getFloat32(o, littleEndian),
-    '-64': (o) => dv.getFloat64(o, littleEndian),
+    8: (dv, o) => dv.getUint8(o),
+    16: unsigned ? (dv, o) => dv.getUint16(o, littleEndian) : (dv, o) => dv.getInt16(o, littleEndian),
+    32: unsigned ? (dv, o) => dv.getUint32(o, littleEndian) : (dv, o) => dv.getInt32(o, littleEndian),
+    '-32': (dv, o) => dv.getFloat32(o, littleEndian),
+    '-64': (dv, o) => dv.getFloat64(o, littleEndian),
   }[bitpix];
   if (!get) throw new Error(`Pixels with BITPIX ${bitpix} can’t be read here.`);
   const scale = Math.max(1, Math.ceil(Math.max(w, h) / maxSide));
   const ow = Math.floor(w / scale);
   const oh = Math.floor(h / scale);
+  const rowBytes = w * (planar ? 1 : stored) * size; // one row of one plane (planar) or of all channels
+  const bandBytes = scale * rowBytes; // the rows that make one output row
+  const perRead = Math.max(1, Math.floor(CHUNK / bandBytes));
   const channels = [];
   for (let ch = 0; ch < c; ch++) {
     const out = new Float32Array(ow * oh);
-    for (let oy = 0; oy < oh; oy++) {
-      for (let ox = 0; ox < ow; ox++) {
-        let sum = 0;
-        let n = 0;
-        for (let dy = 0; dy < scale; dy++) {
-          const y = oy * scale + dy;
-          for (let dx = 0; dx < scale; dx++) {
-            const x = ox * scale + dx;
-            const i = planar ? (ch * h + y) * w + x : (y * w + x) * c + ch;
-            const v = get(i * size);
-            if (Number.isFinite(v)) { sum += v; n++; }
+    const planeStart = start + (planar ? ch * h * rowBytes : 0);
+    for (let oy = 0; oy < oh; oy += perRead) {
+      const n = Math.min(perRead, oh - oy);
+      const from = planeStart + oy * bandBytes;
+      const bytes = await readRange(blob, from, from + n * bandBytes);
+      const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      for (let k = 0; k < n; k++) {
+        for (let ox = 0; ox < ow; ox++) {
+          let sum = 0;
+          let cnt = 0;
+          for (let dy = 0; dy < scale; dy++) {
+            const row = (k * scale + dy) * rowBytes;
+            for (let dx = 0; dx < scale; dx++) {
+              const x = ox * scale + dx;
+              const v = get(dv, row + (planar ? x : x * stored + ch) * size);
+              if (Number.isFinite(v)) { sum += v; cnt++; }
+            }
           }
+          out[(oy + k) * ow + ox] = cnt ? bzero + bscale * (sum / cnt) : NaN;
         }
-        out[oy * ow + ox] = n ? bzero + bscale * (sum / n) : NaN;
       }
     }
     channels.push(out);
