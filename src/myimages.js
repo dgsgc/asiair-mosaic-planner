@@ -88,6 +88,33 @@ const NO_SOLUTION_NO_KEY = 'has no plate solution in it. Add your astrometry.net
 const canvasBlob = (canvas, type, quality) => new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 
 /**
+ * A picture shrunk to w × h, halving it step by step. Shrunk in one go, a
+ * browser picks pixels rather than averaging them, so faint stars vanish
+ * (Safari kept 202 of a mosaic's 662) and astrometry.net can't find the field.
+ */
+function shrinkPicture(source, w, h) {
+  let cur = source;
+  let cw = source.width;
+  let ch = source.height;
+  const step = (nw, nh) => {
+    const c = document.createElement('canvas');
+    c.width = nw;
+    c.height = nh;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(cur, 0, 0, cw, ch, 0, 0, nw, nh);
+    if (cur !== source) { cur.width = 0; cur.height = 0; } // free the step's memory
+    cur = c;
+    cw = nw;
+    ch = nh;
+  };
+  while (cw / 2 >= w * 1.0001 && ch / 2 >= h) step(Math.ceil(cw / 2), Math.ceil(ch / 2));
+  if (cw !== w || ch !== h || cur === source) step(w, h);
+  return cur;
+}
+
+/**
  * Read a chosen file: { name, fileName, blob, format, w, h, wcs | null, size, avm? }.
  * wcs is null when the picture has no plate solution of its own.
  */
@@ -136,10 +163,7 @@ export async function readImageFile(file) {
       }
     }
     const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(bmp.width * scale);
-    canvas.height = Math.round(bmp.height * scale);
-    canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    const canvas = shrinkPicture(bmp, Math.round(bmp.width * scale), Math.round(bmp.height * scale));
     const blob = await canvasBlob(canvas, 'image/jpeg', 0.92);
     return {
       name: base, fileName: file.name, blob, format: 'jpeg', w: canvas.width, h: canvas.height, wcs: null,
