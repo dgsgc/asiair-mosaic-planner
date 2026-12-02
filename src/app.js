@@ -479,6 +479,38 @@ function setupFastDrag(box) {
       if (o) objectClicked(o);
     }
   }, true);
+
+  // Touch in the turned view (as seen from the rig): a one-finger drag moves in
+  // altitude and azimuth with the horizon kept level, as the mouse does. Two
+  // fingers (pinch to zoom) are left to the sky view, which levels it after.
+  let touch = null;
+  box.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) { touch = null; return; }
+    if (!showLayer?.isTurned?.() || !(e.target instanceof HTMLCanvasElement)) return;
+    const t = e.touches[0];
+    touch = { id: t.identifier, x: t.clientX, y: t.clientY, startX: t.clientX, startY: t.clientY, moved: false };
+    e.stopPropagation();   // the sky view doesn't start its own drag
+  }, { capture: true, passive: true });
+  window.addEventListener('touchmove', (e) => {
+    if (!touch) return;
+    if (e.touches.length !== 1) { touch = null; return; }
+    const t = e.touches[0];
+    if (t.identifier !== touch.id) return;
+    e.stopPropagation();
+    if (e.cancelable) e.preventDefault();   // no page scroll under the finger
+    if (!touch.moved && Math.hypot(t.clientX - touch.startX, t.clientY - touch.startY) < 4) return;
+    touch.moved = true;
+    const dx = t.clientX - touch.x;
+    const dy = t.clientY - touch.y;
+    touch.x = t.clientX;
+    touch.y = t.clientY;
+    ignoreMovesUntil = Date.now() + 100;
+    const c = showLayer?.dragTurned?.(dx, dy);
+    if (c) viewMoved(c[0], c[1]);
+  }, { capture: true, passive: false });
+  const touchDone = () => { touch = null; };
+  window.addEventListener('touchend', touchDone, true);
+  window.addEventListener('touchcancel', touchDone, true);
 }
 
 function frameTarget(t) {
