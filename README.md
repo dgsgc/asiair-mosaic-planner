@@ -17,8 +17,10 @@ focal length and sensor size fill in by themselves. Set **Sends to** to how the 
 Target Scheduler or Star Tracker Controller. Each rig gets its own colour.
 
 **2. Find a target.** Type a name or catalogue number (Soul Nebula, M31, Sh2-155, NGC 7000) and press **Find**,
-or click a labelled object on the sky. Your rig's frame is drawn on it. Pick the size and press **Add as target**
-or **Add as 2×2 mosaic** (or whatever size you chose).
+or click a labelled object on the sky. Your rig's frame is drawn on it. The card under it gives the object's type,
+brightness, size, distance and other names, with links to Wikipedia (when it has a page), SIMBAD, NED for galaxies
+and SDSS for its faint galaxies. Pick the size and press **Add as target** or **Add as 2×2 mosaic** (or whatever
+size you chose).
 
 **3. Frame it.** The target's settings open beside the sky. Drag the sky underneath to frame the shot, set the
 camera angle, the number of panels and the overlap, or press **Fit to object** to cover the whole object with the
@@ -183,6 +185,7 @@ published by `.github/workflows/pages.yml` (the project page from `site/` at the
 - `src/equipment.js`: the equipment lists (add a line to add a camera or telescope).
 - `src/app.js`: the page: rigs, targets, the sky view, copying and sending.
 - `src/search.js`: finding targets: common names, catalogue numbers, then Sesame.
+- `src/info.js`: the facts and links on a found object's card (SIMBAD, SDSS, Wikipedia).
 - `src/filters.js`: matching the planner's filter names to a rig's own.
 - `src/layers.js`: the sky overlays. `src/sky.js`: sun and moon positions for the altitude chart.
 - `helper/`: the ASIAIR Plan Sender (Mac) and the command-line `asiair-send`; also the retired planner Mac app. See
@@ -205,6 +208,8 @@ published by `.github/workflows/pages.yml` (the project page from `site/` at the
   Mattia Verga (`tools/build_sizes.py`), under OpenNGC's licence, CC BY-SA 4.0.
 - PGC galaxies: HyperLEDA (Paturel et al. 2003, VizieR VII/237), asked for the view from VizieR at Harvard, or
   CDS when Harvard doesn't answer. SDSS galaxies: SDSS DR16 (Ahumada et al. 2020, VizieR V/154), the same way.
+- Object facts on the card: [SIMBAD](https://simbad.cds.unistra.fr/) (Wenger et al. 2000), asked at Harvard or CDS;
+  whether a [Wikipedia](https://en.wikipedia.org/) page exists, from its page summaries.
 - Narrowband sky: the Northern Sky Narrowband Survey by Stefan Ziegenbalg (CC BY-NC-SA 4.0). Hydrogen-alpha:
   Finkbeiner's (2003) whole-sky composite. Both as CDS HiPS.
 

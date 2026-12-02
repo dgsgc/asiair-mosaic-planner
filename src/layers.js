@@ -215,6 +215,23 @@ export function parseSdss(text) {
   return out;
 }
 
+/**
+ * What the planner's own lists know about a designation ("M 31", "NGC 7000",
+ * "IC 1396"): d3-celestial's type code, magnitude and Hubble type, and the
+ * size [major, minor] in arcminutes. Null when none of them has it.
+ */
+export async function catalogueFacts(desig) {
+  const key = sizeKey(desig);
+  if (!key) return null;
+  const [messier, dsos, sizes] = await Promise.all([load('messier.json').catch(() => null), load('dsos.14.json').catch(() => null), loadNgcSizes()]);
+  const m = messier?.features.find((f) => sizeKey(f.properties.name) === key || sizeKey(f.properties.desig) === key);
+  const d = dsos?.features.find((f) => sizeKey(f.properties.desig) === key);
+  const p = m?.properties ?? d?.properties;
+  const size = sizes.get(key) ?? (p ? (sizes.get(sizeKey(p.desig)) ?? parseDim(p.dim)) : null);
+  if (!p && !size) return null;
+  return { code: p?.type || null, mag: p?.mag ?? null, morph: (m ? p.cl : p?.morph) || null, size: size ? [size[0], size[1]] : null };
+}
+
 const rad = Math.PI / 180;
 // d3-celestial gives RA from −180° to 180°.
 const normRa = (ra) => ((ra % 360) + 360) % 360;
@@ -312,7 +329,7 @@ export function skyLayers(A, aladin) {
         const [ra, dec] = f.geometry.coordinates;
         const p = f.properties;
         const size = sizes.get(sizeKey(p.desig)) ?? sizes.get(sizeKey(p.name.replace(/^M/, 'M '))) ?? parseDim(p.dim);
-        return sized(A.source(normRa(ra), dec, { name: p.name, alt: p.alt || '', ngc: p.desig || '' }), size);
+        return sized(A.source(normRa(ra), dec, { name: p.name, alt: p.alt || '', ngc: p.desig || '', type: p.type || '', mag: p.mag ?? '', morph: p.cl || '' }), size);
       }));
       return cat;
     }
@@ -348,7 +365,7 @@ export function skyLayers(A, aladin) {
           .map((f) => {
             const [ra, dec] = f.geometry.coordinates;
             const p = f.properties;
-            return sized(A.source(normRa(ra), dec, { name: p.desig, type: p.type || '', mag: p.mag || '' }), sizes.get(sizeKey(p.desig)) ?? parseDim(p.dim));
+            return sized(A.source(normRa(ra), dec, { name: p.desig, type: p.type || '', mag: p.mag || '', morph: p.morph || '' }), sizes.get(sizeKey(p.desig)) ?? parseDim(p.dim));
           }));
       } else {
         const own = await loadOwn();
@@ -535,7 +552,7 @@ export function skyLayers(A, aladin) {
         const p = aladin.world2pix(src.ra, src.dec);
         const rPx = r * pxPerDeg;
         if (!p || p[0] < -rPx || p[1] < -rPx || p[0] > w + rPx || p[1] > h + rPx) continue;
-        list.push({ src, cat, colour, o, rPx, x: p[0], y: p[1] });
+        list.push({ src, cat, id, colour, o, rPx, x: p[0], y: p[1] });
       }
     }
     list.sort((a, b) => b.rPx - a.rPx);
@@ -589,7 +606,7 @@ export function skyLayers(A, aladin) {
         const p = aladin.world2pix(src.ra, src.dec);
         if (!p) continue;
         const d = (p[0] - x) ** 2 + (p[1] - y) ** 2;
-        if (d < bestD) { bestD = d; best = { ra: src.ra, dec: src.dec, data: src.data, catalog: cat }; }
+        if (d < bestD) { bestD = d; best = { ra: src.ra, dec: src.dec, data: src.data, catalog: cat, layer: id, outline: src.outline ?? null }; }
       }
     }
     if (best) return best;
@@ -598,7 +615,7 @@ export function skyLayers(A, aladin) {
     for (const d of drawn) {
       if ((d.x - x) ** 2 + (d.y - y) ** 2 <= d.rPx ** 2 && (!inside || d.rPx < inside.rPx)) inside = d;
     }
-    return inside && { ra: inside.src.ra, dec: inside.src.dec, data: inside.src.data, catalog: inside.cat };
+    return inside && { ra: inside.src.ra, dec: inside.src.dec, data: inside.src.data, catalog: inside.cat, layer: inside.id, outline: inside.src.outline ?? null };
   };
   return show;
 }

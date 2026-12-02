@@ -4,7 +4,8 @@ import {
   sequenceSeconds, formatDuration, formatRa, formatDec, parseRa, parseDec,
   asiairToPa, paToAsiair, senderFile, targetSchedulerCsv, orderPanels, PANEL_ORDERS, rigPlanUrl, separation, fitMosaic, panelName, tsPanelName, bridgeUrl, bridgeRequest,
 } from './mosaic.js';
-import { LAYERS, skyLayers, upgradeLayers } from './layers.js';
+import { LAYERS, skyLayers, upgradeLayers, catalogueFacts } from './layers.js';
+import { typeText, sizeText, distanceText, otherNames, wikiTitles, infoLinks, simbadLookup, sdssLookup, wikiPage } from './info.js';
 import { nightSamples, nightSummary, nightNoon, darkness, moonIllumination, moonWaxing, moonPosition, crossings } from './sky.js';
 import { nameIndex, findLocal, sesameQueries, squash } from './search.js';
 import { mapFilters } from './filters.js';
@@ -954,7 +955,13 @@ async function objectClicked(o) {
   const common = (await commonNameFor(label)) || o.data.alt || null;
   $('#search').value = '';
   $('#search-status').textContent = '';
-  showFound({ name: common || String(label), desig: String(label), ra: ((o.ra % 360) + 360) % 360, dec: o.dec });
+  const d = o.data;
+  const local = {
+    layer: o.layer, code: d.type && !['pgc', 'sdss'].includes(o.layer) ? d.type : null,
+    morph: o.layer === 'pgc' ? d.type : d.morph || null,
+    mag: o.layer === 'sdss' ? null : d.mag || null, size: o.outline ? [o.outline[0], o.outline[1]] : null,
+  };
+  showFound({ name: common || String(label), desig: String(label), ra: ((o.ra % 360) + 360) % 360, dec: o.dec, local });
   // On a phone the sidebar is below the sky: bring the card into view.
   if (isPhone()) $('#found').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
@@ -1044,13 +1051,77 @@ function renderFound() {
   if (!found) return;
   const rig = activeRig();
   $('#found-name').textContent = found.name;
-  const about = [found.desig && found.desig !== found.name ? found.desig : '', `${formatRa(found.ra)}, ${formatDec(found.dec)}`].filter(Boolean);
+  const about = [found.desig && found.desig !== found.name ? found.desig : '', ...(found.info?.aka ?? []), `${formatRa(found.ra)}, ${formatDec(found.dec)}`].filter(Boolean);
   $('#found-about').textContent = about.join(' · ');
+  renderFacts();
+  if (!found.info && !found.typed) loadInfo(found);
   const { cols, rows } = foundSize();
   const btn = $('#found-add-btn');
   btn.textContent = cols * rows > 1 ? `Add as ${cols}×${rows} mosaic` : 'Add as target';
   btn.disabled = !rig;
   $('#found-rig').replaceChildren(rig ? el('strong', {}, rig.name) : 'a rig (add one first)');
+}
+
+// ---- facts about the found object ------------------------------------------
+// Type from the planner's own lists, then SIMBAD (other names, size, magnitude,
+// distance), SDSS for its faint galaxies, and a Wikipedia page if there is one.
+// The card shows what's known straight away and fills in as answers come.
+async function loadInfo(hit) {
+  hit.info = { loading: true };
+  const isSdss = hit.local?.layer === 'sdss' || /^SDSS J/.test(hit.desig || hit.name);
+  const names = [hit.desig, hit.name].filter((n) => n && !/^SDSS J/.test(n));
+  const local = hit.local ?? (await catalogueFacts(hit.desig || hit.name).catch(() => null)) ?? {};
+  hit.local = local;
+  if (found === hit) renderFacts();
+  const [simbad, sdss] = await Promise.all([
+    simbadLookup(names, hit.ra, hit.dec).catch(() => null),
+    isSdss ? sdssLookup(hit.ra, hit.dec).catch(() => null) : null,
+  ]);
+  const s = simbad?.found ? simbad : null;
+  const wiki = isSdss ? null : await wikiPage(wikiTitles(hit.name, [...names, ...(s?.ids ?? [])])).catch(() => null);
+  const type = typeText(isSdss ? { ...local, layer: 'sdss' } : local, s);
+  const galaxy = /galax/i.test(type || '');
+  const mag = local.mag != null && local.mag !== '' ? `Magnitude ${Number(local.mag).toFixed(1)}`
+    : s?.mag ? `Magnitude ${s.mag.value.toFixed(1)} (${s.mag.band})`
+      : sdss?.mag ? `Magnitude ${sdss.mag.toFixed(1)} (r)` : null;
+  const size = local.size ? sizeText(...local.size) : s?.size ? sizeText(...s.size) : null;
+  const distance = s?.ly ? distanceText({ ly: s.ly })
+    : sdss?.z ? distanceText({ z: sdss.z, photometric: sdss.photometric })
+      : distanceText({ z: s?.z });
+  const nedName = [hit.desig, hit.name, s?.mainId].find((n) => /^(M|NGC|IC|UGC|PGC|LEDA) ?\d/.test(n || '')) ?? null;
+  hit.info = {
+    type, mag, size, distance,
+    aka: otherNames(s?.ids ?? [], [hit.name, hit.desig]),
+    links: infoLinks({ wiki, simbadId: s?.mainId ?? null, galaxy, nedName, sdss: isSdss, ra: hit.ra, dec: hit.dec }),
+    unknown: !s && !sdss,
+  };
+  if (found === hit) renderFound();
+}
+
+function renderFacts() {
+  const box = $('#found-facts');
+  const info = found?.info;
+  const local = found?.local;
+  if (!found || found.typed || (!info && !local)) { box.hidden = true; return; }
+  const rows = [];
+  const row = (label, ...value) => { if (value[0]) rows.push(el('dt', {}, label), el('dd', {}, ...value.filter(Boolean))); };
+  const ready = info && !info.loading;
+  // While SIMBAD is being asked, show what the planner's own lists know.
+  const type = ready ? info.type : typeText(local ?? {}, null);
+  row('Type', type);
+  row('Brightness', ready ? info.mag : local?.mag != null && local.mag !== '' ? `Magnitude ${Number(local.mag).toFixed(1)}` : null);
+  row('Size', ready ? info.size : local?.size ? sizeText(...local.size) : null);
+  if (ready && info.distance) {
+    const [main, est] = info.distance.split(/ (?=\(estimated)/);
+    row('Distance', main, est ? el('span', { class: 'est' }, ` ${est}`) : null);
+  }
+  if (ready && info.links.length) {
+    rows.push(el('dt', {}, 'More info'), el('dd', { class: 'links' },
+      ...info.links.map((l) => el('a', { href: l.href, target: '_blank', rel: 'noopener' }, `${l.label} ↗`))));
+  }
+  if (!ready) rows.push(el('dt', {}, ''), el('dd', { class: 'est' }, 'Looking it up…'));
+  box.replaceChildren(...rows);
+  box.hidden = !rows.length;
 }
 
 function frameFound() {
