@@ -3769,6 +3769,16 @@ function setNight(on) {
   $('#night-mode').setAttribute('aria-pressed', String(on));
   try { localStorage.setItem(NIGHT_KEY, on ? '1' : ''); } catch { /* fine */ }
 }
+// The note at the foot of the side panel can be folded away; the browser remembers it.
+const FOOT_KEY = 'asiair-mosaic-planner.foot-hidden';
+function setupFootInfo() {
+  const box = $('#foot-info');
+  if (!box) return;
+  try { if (localStorage.getItem(FOOT_KEY) === '1') box.open = false; } catch { /* fine */ }
+  box.addEventListener('toggle', () => {
+    try { localStorage.setItem(FOOT_KEY, box.open ? '' : '1'); } catch { /* fine */ }
+  });
+}
 function setupNight() {
   let on = false;
   try { on = localStorage.getItem(NIGHT_KEY) === '1'; } catch { /* fine */ }
@@ -3924,6 +3934,7 @@ setupSend();
 setupLater();
 setupPlanFiles();
 setupNight();
+setupFootInfo();
 setupNightChart();
 // Going to one of your images looks there without moving a target.
 setupMyImages({
