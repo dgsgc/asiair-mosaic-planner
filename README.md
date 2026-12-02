@@ -161,8 +161,8 @@ there. It stores the panels and the first Light line; nothing moves until you st
   PixInsight's ImageSolver and ASTAP can write one), or a JPEG or PNG with AVM sky coordinates, is read on your
   computer and never leaves it. Linear data is stretched automatically and big files are shrunk to 2048 pixels across.
   **Manage** opens the list, where each picture can be shown or hidden, made fainter, gone to or removed, and the
-  astrometry.net key; the panel itself keeps one line however many pictures you add. **Pictures** shows or hides
-  them all at once (each keeps its own setting in Manage). **Outlines** draws every picture's edge and name, as a
+  astrometry.net key; the panel itself keeps one line however many pictures you add. **Your images** under Sky
+  view › Show shows or hides them all at once (each keeps its own setting in Manage). **Outlines** draws every picture's edge and name, as a
   map of what you've shot. Pictures are kept in this browser, not in the saved file.
 - **Solving pictures with astrometry.net:** a picture without a plate solution (a finished JPEG, or an unsolved
   stack) can be solved by [astrometry.net](https://nova.astrometry.net) with your own free API key (from your profile

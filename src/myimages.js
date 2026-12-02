@@ -39,7 +39,8 @@ const onSky = new Set(); // ids of pictures drawn just now
 let outlines = null;
 let outlineNames = null;
 let session = null;
-let prefs = { key: '', outlines: true, pictures: true, hiddenJobs: [] };
+let prefs = { key: '', outlines: true, hiddenJobs: [] };
+let picturesOn = true; // Sky view › Show › Your images
 const $ = (sel) => document.querySelector(sel);
 
 // ---- storage ------------------------------------------------------------------
@@ -505,9 +506,15 @@ function refreshVisible() {
   dropLost();
   for (const rec of images) {
     if (!rec.blob || rec.solving) continue;
-    if (rec.shown && prefs.pictures) addLayer(rec);
+    if (rec.shown && picturesOn) addLayer(rec);
     else if (onSky.has(rec.id)) removeLayer(rec);
   }
+}
+
+/** All the pictures on or off at once (each keeps its own Show setting in Manage). */
+export function showPictures(on) {
+  picturesOn = on;
+  refreshVisible();
 }
 
 let moveTimer = 0;
@@ -899,17 +906,14 @@ function setupKey() {
     if (prefs.key) syncAccount();
     else status('Key removed. Pictures already added stay.');
   });
-  // Pictures: all of them on or off at once (each keeps its own Show setting in Manage).
-  const picturesBox = $('#image-pictures');
-  picturesBox.checked = prefs.pictures;
-  picturesBox.addEventListener('change', () => { prefs.pictures = picturesBox.checked; savePrefs(); refreshVisible(); });
   const outlinesBox = $('#image-outlines');
   outlinesBox.checked = prefs.outlines;
   outlinesBox.addEventListener('change', () => { prefs.outlines = outlinesBox.checked; savePrefs(); drawOutlines(); });
 }
 
 /** Set up the Your images list. goTo(ra, dec, fov) moves the view without moving a target. */
-export async function setupMyImages({ aladinLib, goTo: go, rigFields: fields, rigScales: scales, rigNames: names, findPlace: find }) {
+export async function setupMyImages({ aladinLib, goTo: go, rigFields: fields, rigScales: scales, rigNames: names, findPlace: find, picturesOn: on = true }) {
+  picturesOn = on;
   A = aladinLib;
   goTo = go;
   if (fields) rigFields = fields;

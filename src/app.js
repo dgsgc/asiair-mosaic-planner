@@ -12,7 +12,7 @@ import { nightSamples, nightSummary, darkness, moonIllumination, moonWaxing, moo
 import { nameIndex, findLocal, sesameQueries, squash } from './search.js';
 import { mapFilters } from './filters.js';
 import { encodeHand } from './handoff.js';
-import { setupMyImages, attachSky, restackImages, skyMoved, isPictureLayer } from './myimages.js';
+import { setupMyImages, attachSky, restackImages, skyMoved, isPictureLayer, showPictures } from './myimages.js';
 import {
   CAMERAS, TELESCOPES, REDUCERS, GUIDE_SCOPES, GUIDE_CAMERAS,
   allCameras, cameraNamed, telescopeNamed, reducerNamed, guideScopeNamed, guideScale, currentCameraName,
@@ -645,6 +645,8 @@ const isDeepSky = (id) => /DESI-Legacy/.test(String(id || ''));
 const DEEP_LAYERS = ['pgc', 'sdss'];
 
 function applyLayer(id, on) {
+  // Your own pictures are drawn by myimages.js.
+  if (LAYERS.find((l) => l.id === id)?.mine) { showPictures(on); return; }
   if (!showLayer) return;
   if (SOLAR_LAYERS.includes(id) || LOCAL_LAYERS.includes(id)) setTimeout(() => { solarKey = ''; updateSolar(); });
   const err = $('#layer-error');
@@ -3671,6 +3673,7 @@ setupMyImages({
   rigFields: () => state.rigs.map((r) => rigFov(r)),
   rigScales: () => state.rigs.map((r) => rigScale(r)),
   rigNames: () => state.rigs.map((r) => r.name),
+  picturesOn: state.layers?.pictures !== false,
   // Where a picture's name says it is (the planner's own lists, then Sesame).
   findPlace: async (name) => { const f = await findTarget(name); return f && { ra: f.ra, dec: f.dec }; },
 });

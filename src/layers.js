@@ -39,6 +39,8 @@ export const LAYERS = [
   { id: 'altaz', short: 'Alt-az grid', label: 'Altitude and azimuth lines for the rig’s site: altitude every 15°, azimuth every 30°. Needs the rig’s latitude and longitude', group: 'sky', colour: '#9fd8c8', local: true },
   { id: 'upright', short: 'As seen from the rig', label: 'Turn the sky as it looks from the rig’s site: the overhead point up and the horizon level, with the sky below the horizon darkened. Off: north is up, as on a star chart. Needs the rig’s latitude and longitude', group: 'sky', colour: '#c8d6a0', local: true, view: true },
   { id: 'outlines', short: 'Outlines', label: 'Object outlines: each object drawn at its catalogue size, once it’s big enough to see', group: 'sky', colour: '#c9d1dc' },
+  // Drawn by myimages.js, not here: the app passes this one there.
+  { id: 'pictures', short: 'Your images', label: 'Your own pictures on the sky (added under Your images; each can also be hidden there)', group: 'sky', colour: '#3bb3a1', mine: true },
   { id: 'messier', short: 'Messier', label: 'Messier objects (110)', group: 'objects', colour: '#ff9f6b' },
   { id: 'ngc', short: 'NGC', label: 'NGC objects to magnitude 14', group: 'objects', colour: '#c79bff', d3: 'NGC', zoomed: true },
   { id: 'ic', short: 'IC', label: 'IC objects to magnitude 14', group: 'objects', colour: '#a8b4ff', d3: 'IC', zoomed: true },
@@ -63,6 +65,7 @@ const COLOURS = Object.fromEntries(LAYERS.map((l) => [l.id, l.colour]));
 export function upgradeLayers(layers = {}) {
   const out = { ...layers };
   if (out.outlines === undefined) out.outlines = true;   // new in December 2026: on unless turned off
+  if (out.pictures === undefined) out.pictures = true;   // your own pictures: on unless turned off
   // The Moon and planets (December 2026) were one layer, 'planets'; now the
   // Moon, the planets, its glow and its keep-away ring each have their own.
   if (out.moon === undefined) {
