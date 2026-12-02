@@ -149,12 +149,27 @@ footer a { color: var(--text2); }
 .feat .cap { font-size: 16px; margin: 0; }
 .feat h3 { margin-bottom: 4px; }
 h3.sub { font-size: 21px; margin: 44px 0 0; }
-.more-feats { margin: 30px 0 0; padding-left: 20px; color: var(--text2); display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 34px; }
-.more-feats b { color: var(--text); }
-@media (max-width: 820px) { .feats, .more-feats { grid-template-columns: 1fr; } }
+@media (max-width: 820px) { .feats { grid-template-columns: 1fr; } }
 .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
 .install.two { grid-template-columns: repeat(2, 1fr); }
 @media (max-width: 820px) { .grid2, .install.two { grid-template-columns: 1fr; } }
+.more-btn { margin-top: 10px; background: none; border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 7px 12px; font: inherit; font-size: 15px; cursor: pointer; }
+.more-btn::after { content: " →"; color: var(--accent); }
+.more-btn:hover { border-color: var(--accent); }
+.minis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 16px; }
+.mini { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; }
+.mini h4 { margin: 0 0 6px; font-size: 16.5px; }
+.mini p { margin: 0; font-size: 15px; color: var(--text2); }
+@media (max-width: 1000px) { .minis { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 520px) { .minis { grid-template-columns: 1fr; } }
+dialog.info { width: min(94vw, 980px); max-height: 92vh; padding: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); color: var(--text); overflow: auto; }
+dialog.info::backdrop { background: rgba(5,7,9,.82); backdrop-filter: blur(2px); }
+dialog.info .ihead { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; background: var(--bg); border-bottom: 1px solid var(--line); z-index: 1; }
+dialog.info .ihead h3 { margin: 0; }
+dialog.info .ibody { padding: 4px 18px 18px; }
+dialog.info .ilist { color: var(--text2); padding-left: 20px; margin: 18px 0 10px; }
+dialog.info .ilist li { margin-bottom: 8px; }
+dialog.info .iclose { background: none; border: 1px solid var(--line); color: var(--text2); border-radius: 8px; width: 34px; height: 34px; font-size: 22px; line-height: 1; cursor: pointer; }
 /* the two ASIAIR routes: the Plan Sender on a Mac, and the copy page on a phone */
 .routes { display: grid; grid-template-columns: 1.75fr 1fr; gap: 16px; margin-top: 16px; align-items: start; }
 .routes .handpic { border-radius: 22px; }
@@ -266,18 +281,15 @@ header .wrap { min-height: 72px; }
       <article class="feat"><a class="shot zoom" href="img/features/large/pictures.jpg" aria-label="Show larger: A Heart Nebula picture laid over the sky survey in place, beside the Soul Nebula targets"><img src="img/features/pictures.jpg" width="1200" height="833" alt="A Heart Nebula picture laid over the sky survey in place, beside the Soul Nebula targets" loading="lazy"></a><div><h3>Your pictures on the sky</h3><p class="cap">Add your finished images and they sit on the sky in place, to plan the next panel or the next season. Pictures without a plate solution are solved through astrometry.net with your own free key: the planner starts it near the object named in the file, at your rigs' scale, so even dense 20-panel Milky Way mosaics solve.</p></div></article>
       <article class="feat"><a class="shot zoom" href="img/large/target-settings.jpg" aria-label="Show larger: A target's settings: exposure lines with filters"><img src="img/target-settings.jpg" width="1600" height="964" alt="A target's settings: exposure lines with filters" loading="lazy"></a><div><h3>Exposures for every panel</h3><p class="cap">Exposure lines with filters for mono cameras, the time per panel and for the whole mosaic, and, with the Astro Rig Monitor, how many frames each panel has so far.</p></div></article>
       <article class="feat"><a class="shot zoom" href="img/features/large/share.jpg" aria-label="Show larger: A shared link opening in the planner: Add Heart Nebula?"><img src="img/features/share.jpg" width="1200" height="750" alt="A shared link opening in the planner: Add Heart Nebula?" loading="lazy"></a><div><h3>Share a target</h3><p class="cap"><b>Share</b> copies a link with the target, its mosaic and angle. Whoever opens it is asked to add it, refitted to their own rig's frame. Your rigs, exposures and notes stay with you.</p></div></article>
+      <article class="feat"><a class="shot zoom" href="img/send-panel.jpg" aria-label="Show larger: The ASIAIR Plan Sender with a 6-panel Soul Nebula plan, its filters, and Send to ASIAIR"><img src="img/send-panel.jpg" width="1100" height="772" alt="The ASIAIR Plan Sender with a 6-panel Soul Nebula plan, its filters, and Send to ASIAIR" loading="lazy"></a><div><h3>Straight to your rig</h3><p class="cap">Send plans to an ASIAIR, to N.I.N.A.'s Target Scheduler or to a Star Tracker Controller, every panel with its exposures and filters. <b>Send later</b> keeps them until the rig is on.</p><button type="button" class="more-btn" data-info="info-send">How sending works</button></div></article>
     </div>
-    <h3 class="sub">Straight to your rig</h3>
-    <div class="routes">
-      <div><div class="shot"><img src="img/send-panel.jpg" width="1100" height="772" alt="The ASIAIR Plan Sender with a 6-panel Soul Nebula plan, its filters, and Send to ASIAIR" loading="lazy"></div><p class="cap"><b>On a Mac:</b> the ASIAIR Plan Sender enters each plan into the ASIAIR app, every panel with its exposures and filters.</p></div>
-      <div><div class="shot handpic"><img src="img/copy-page.jpg" width="585" height="1080" alt="The copy page on a phone: a Copy 6 panels button, then the exposure lines to add in the ASIAIR app" loading="lazy"></div><p class="cap"><b>No Mac:</b> scan the Send window's QR code and this opens on the phone or tablet with the ASIAIR app. One tap copies the panels; the lines to add are listed.</p></div>
+    <h3 class="sub">And also</h3>
+    <div class="minis">
+      <div class="mini"><h4>The Moon and planets</h4><p>At their true size for any night, with a glow and a keep-away ring for the Moon.</p></div>
+      <div class="mini"><h4>Sky surveys</h4><p>DSS and Pan-STARRS to deep DESI Legacy and hydrogen-alpha skies, with object outlines at catalogue size.</p></div>
+      <div class="mini"><h4>Search</h4><p>Over 10,000 objects by common name or catalogue number, each with a facts card and AstroBin pictures.</p></div>
+      <div class="mini"><h4>Night mode</h4><p>Turns the whole page red at the scope, so your eyes stay dark-adapted.</p></div>
     </div>
-    <ul class="more-feats">
-      <li><b>The Moon and planets</b> at their true size for any night, with a glow and a keep-away ring for the Moon.</li>
-      <li><b>Sky surveys</b> from DSS and Pan-STARRS to deep DESI Legacy and narrowband hydrogen skies, with object outlines at their catalogue size.</li>
-      <li><b>Search</b> over 10,000 objects by common name or catalogue number, with a facts card and AstroBin pictures for each.</li>
-      <li><b>Night mode</b> turns the whole page red at the scope; <b>Send later</b> keeps plans until the rig is on.</li>
-    </ul>
   </div>
 </section>
 
@@ -325,6 +337,21 @@ header .wrap { min-height: 72px; }
 </section>
 </main>
 
+<dialog id="info-send" class="info" aria-labelledby="info-send-h">
+  <div class="ihead"><h3 id="info-send-h">How sending works</h3><button type="button" class="iclose" aria-label="Close">×</button></div>
+  <div class="ibody">
+    <div class="routes">
+      <div><div class="shot"><img src="img/send-panel.jpg" width="1100" height="772" alt="The ASIAIR Plan Sender with a 6-panel Soul Nebula plan, its filters, and Send to ASIAIR" loading="lazy"></div><p class="cap"><b>ASIAIR, on a Mac:</b> the free ASIAIR Plan Sender enters each plan into ZWO's ASIAIR app for Mac, every panel with its exposures and filters. Nothing is written to the ASIAIR any other way.</p></div>
+      <div><div class="shot handpic"><img src="img/copy-page.jpg" width="585" height="1052" alt="The copy page on a phone: a Copy 6 panels button, then the exposure lines to add in the ASIAIR app" loading="lazy"></div><p class="cap"><b>ASIAIR, no Mac:</b> scan the Send window's QR code and this page opens on the phone or tablet with the ASIAIR app. One tap copies the panels to paste with Import; the exposure lines to add are listed.</p></div>
+    </div>
+    <ul class="ilist">
+      <li><b>N.I.N.A.:</b> the free Mosaic Planner Bridge plugin on the N.I.N.A. PC. Send opens a tab to confirm, and the targets go into Target Scheduler with their exposures.</li>
+      <li><b>Star Tracker Controller:</b> nothing to add. Send opens the controller's page to confirm.</li>
+      <li><b>Send later:</b> plan ahead with the rig switched off. The planner keeps the plans and reminds you when the rig is back.</li>
+    </ul>
+    <p class="small"><a href="#get">Get the helpers</a></p>
+  </div>
+</dialog>
 <dialog id="zoom" aria-label="Larger picture"><img alt=""><div class="zbar"><span id="zoomCap"></span><button type="button" id="zoomClose" aria-label="Close">×</button></div></dialog>
 
 <footer>
@@ -368,6 +395,19 @@ header .wrap { min-height: 72px; }
   document.getElementById("zoomClose").addEventListener("click", close);
   img.addEventListener("click", close);
   d.addEventListener("click", e => { if (e.target === d) close(); });
+})();
+// Feature details in a pop-up (without JavaScript the button does nothing; the Get it section has the same).
+(() => {
+  document.querySelectorAll("[data-info]").forEach(b => {
+    const d = document.getElementById(b.dataset.info);
+    if (!d || typeof d.showModal !== "function") { b.hidden = true; return; }
+    b.addEventListener("click", () => d.showModal());
+  });
+  document.querySelectorAll("dialog.info").forEach(d => {
+    d.querySelector(".iclose").addEventListener("click", () => d.close());
+    d.addEventListener("click", e => { if (e.target === d) d.close(); });
+    d.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener("click", () => d.close()));
+  });
 })();
 </script>
 <script>
