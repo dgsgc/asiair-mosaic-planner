@@ -471,6 +471,7 @@ a:hover { text-decoration-thickness: 2px; }
 .image-list li { display: flex; align-items: center; gap: 8px; }
 .image-list li.off .image-name span { color: var(--muted); }
 .image-name { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; cursor: pointer; }
+.image-name input { flex: none; } /* long names mustn't squash the tick box */
 .image-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .image-list input[type="range"] { flex: 0 1 90px; min-width: 50px; }
 .image-list button { flex: none; }
