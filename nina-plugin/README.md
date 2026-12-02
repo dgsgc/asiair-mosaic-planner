@@ -1,6 +1,6 @@
 # Mosaic Planner Bridge (N.I.N.A. plugin)
 
-**Plan your targets and mosaics in the [Astro Target Planner](https://dgsgc.github.io/astro-target-planner/)
+**Plan your targets and mosaics in the [Astro Target Planner](https://astroimagingtools.com/astro-target-planner/)
 during the day, then send them straight into N.I.N.A.'s Target Scheduler when the rig is on.**
 
 This small N.I.N.A. plugin receives what you send from the planner. Each target becomes a Target Scheduler

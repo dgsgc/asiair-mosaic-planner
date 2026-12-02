@@ -12,7 +12,7 @@ You don't need to handle any files: in the planner (in your browser on the Mac),
 
 - A Mac with Apple silicon (M1 or later), macOS 13 or later. The ASIAIR app only runs on these.
 - The ASIAIR app for Mac, from the App Store, connected to your ASIAIR. Tested with ASIAIR app 3.0.0 and ASIAIR firmware 14.39 (2-panel plans with exposure lines at gain 100 and gain 0, sent to an ASIAIR Mini on 26 Nov 2026, from Plan Sender and from the planner app).
-- The [planner](https://dgsgc.github.io/astro-target-planner/app/) open in a browser on the same Mac.
+- The [planner](https://astroimagingtools.com/astro-target-planner/app/) open in a browser on the same Mac.
 
 ## Install
 

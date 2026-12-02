@@ -15,6 +15,6 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyMetadata("License", "MIT")]
 [assembly: AssemblyMetadata("LicenseURL", "https://github.com/dgsgc/astro-target-planner/blob/main/LICENSE")]
 [assembly: AssemblyMetadata("Repository", "https://github.com/dgsgc/astro-target-planner")]
-[assembly: AssemblyMetadata("Homepage", "https://dgsgc.github.io/astro-target-planner/")]
+[assembly: AssemblyMetadata("Homepage", "https://astroimagingtools.com/astro-target-planner/")]
 [assembly: AssemblyMetadata("Tags", "Target Scheduler,Mosaic,Planner")]
 [assembly: AssemblyMetadata("LongDescription", "Adds what you plan in the Astro Target Planner (single targets and mosaics, with their exposures by filter) to the Target Scheduler plugin, as extra projects and targets. It only ever adds: nothing already in Target Scheduler is changed, and the database is backed up before every send. It listens on port 1891 and answers only computers on your local network or Tailscale. Needs the Target Scheduler plugin.")]

@@ -8,8 +8,11 @@
 
 const NOVA = 'https://nova.astrometry.net';
 
-// Pages allowed to use it: the planner, and a local copy for development.
+// Pages allowed to use it: the planner (its address since 3 Dec 2026, and the old
+// github.io one), and a local copy for development.
 const ORIGINS = new Set([
+  'https://astroimagingtools.com',
+  'https://www.astroimagingtools.com',
   'https://dgsgc.github.io',
   'http://localhost:8765',
   'http://127.0.0.1:8765',
