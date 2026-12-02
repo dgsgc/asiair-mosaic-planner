@@ -286,22 +286,38 @@ export function panelName(name, panel, count) {
  *                itself). `pa` is the frame top's position angle: near 0°/180°
  *                that sweeps down the columns, near 90°/270° along the rows.
  */
-export const PANEL_ORDERS = ['rows', 'serpentine'];
+export const PANEL_ORDERS = ['rows', 'serpentine', 'west'];
 
+/**
+ * Panels in shooting order: row by row; back and forth in DEC (a column at a
+ * time, then one step in RA); or west first, the setting order: the same back
+ * and forth, but starting with the most westerly column (lowest RA, which
+ * sets first) and moving east, each column starting from its southern end.
+ */
 export function orderPanels(panels, order = 'rows', pa = 0) {
-  if (order !== 'serpentine') return panels;
+  if (order !== 'serpentine' && order !== 'west') return panels;
   // The grid's columns run along the frame's "up", which points to `pa`.
   const t = (pa * Math.PI) / 180;
   const columnsAreNorthSouth = Math.abs(Math.cos(t)) >= Math.abs(Math.sin(t));
   const group = columnsAreNorthSouth ? 'col' : 'row';
   const along = columnsAreNorthSouth ? 'row' : 'col';
   const n = Math.max(...panels.map((p) => p[group]));
-  const out = [];
-  for (let g = 1; g <= n; g++) {
-    const line = panels.filter((p) => p[group] === g).sort((a, b) => a[along] - b[along]);
-    out.push(...(g % 2 ? line : line.reverse()));
+  const lines = [];
+  for (let g = 1; g <= n; g++) lines.push(panels.filter((p) => p[group] === g).sort((a, b) => a[along] - b[along]));
+  if (order === 'west') {
+    // RA measured from the first panel, so a mosaic across 0h sorts right.
+    const ra0 = panels[0].ra;
+    const east = (p) => ((p.ra - ra0 + 540) % 360) - 180;
+    const mean = (line) => line.reduce((s, p) => s + east(p), 0) / line.length;
+    lines.sort((a, b) => mean(a) - mean(b));
+    const out = [];
+    lines.forEach((line, i) => {
+      const southFirst = [...line].sort((a, b) => a.dec - b.dec);
+      out.push(...(i % 2 ? southFirst.reverse() : southFirst));
+    });
+    return out;
   }
-  return out;
+  return lines.flatMap((line, g) => (g % 2 ? line.reverse() : line));
 }
 
 /** The panels of a target in its shooting order. */

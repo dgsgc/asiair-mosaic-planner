@@ -326,8 +326,13 @@ h3 .hint { font-weight: 400; margin-left: 4px; }
 .sub-head { display: flex; justify-content: space-between; align-items: center; }
 /* When: the night's altitude chart */
 .night-nav { display: flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600; }
+/* With Tonight showing there may not be room for both: the night buttons then go under the heading. */
+.sub-head:has(.night-nav) { flex-wrap: wrap; gap: 4px 8px; }
+#night-zone { white-space: nowrap; }
+.night-nav { margin-left: auto; }
 .night-nav #night-date { min-width: 86px; text-align: center; }
 .night-nav button { padding: 2px 9px; line-height: 1.2; }
+.night-nav .night-tonight { margin-right: 6px; }
 .night-chart { margin: 2px 0 0; }
 .night-svg { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--sky) 55%, var(--panel)); touch-action: pan-y; }
 .night-svg .band { fill: #9fb4d6; }
@@ -343,9 +348,12 @@ h3 .hint { font-weight: 400; margin-left: 4px; }
 .night-svg .sky-time { stroke: var(--accent); stroke-width: 1.4; }
 .night-svg .sky-time.simulated { stroke: var(--warn); stroke-dasharray: 3 2; }
 .night-svg { cursor: pointer; }
-.night-key { display: flex; gap: 14px; margin-top: 6px; font-size: 11.5px; color: var(--muted); }
+.night-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 11.5px; color: var(--muted); }
+.night-key span { white-space: nowrap; }
 .night-key span::before { content: ""; display: inline-block; width: 14px; height: 0; margin-right: 5px; vertical-align: middle; border-top: 2.5px solid var(--accent); }
 .night-key .k-moon::before { border-top: 1.5px dashed #b9bec7; }
+.night-key .k-panel::before { border-top: 1px solid var(--accent); opacity: 0.6; }
+.night-svg .panel-line { fill: none; stroke: var(--accent); stroke-opacity: 0.35; stroke-width: 0.7; }
 .night-key .k-min::before { border-top: 1.5px dashed var(--warn); }
 #night-summary { font-size: 12.5px; line-height: 1.55; margin-top: 6px; }
 #night-nosite button { margin-left: 6px; }

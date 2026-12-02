@@ -284,3 +284,21 @@ test('Mosaic Planner Bridge request and address', async () => {
   assert.equal(into.mosaic, false);
   assert.deepEqual(into.targets.map((t) => t.name), ['M31']);
 });
+
+test('panel order: west first, the order the panels set', () => {
+  const fov = { width: 1, height: 0.7 };
+  for (const [asiair, centreRa] of [[0, 80], [90, 80], [180, 0.3], [30, 200]]) {
+    const pa = asiairToPa(asiair);
+    const panels = mosaicPanels({ centre: { ra: centreRa, dec: 20 }, pa, cols: 3, rows: 3, overlap: 0.2, fov });
+    const w = orderPanels(panels, 'west', pa);
+    assert.equal(w.length, 9);
+    assert.equal(new Set(w.map((p) => p.index)).size, 9, 'every panel once');
+    // Columns of panels go from west to east: the RA (from the centre, across 0h) never goes far back.
+    const east = (p) => ((p.ra - centreRa + 540) % 360) - 180;
+    const groupOf = (i) => Math.floor(i / 3);
+    const means = [0, 1, 2].map((g) => w.filter((_, i) => groupOf(i) === g).reduce((s, p) => s + east(p), 0) / 3);
+    assert.ok(means[0] < means[1] && means[1] < means[2], `ASIAIR ${asiair}: ${means}`);
+    // The first column starts at its southern end; the next goes back north.
+    assert.ok(w[0].dec < w[2].dec && w[3].dec > w[5].dec, `ASIAIR ${asiair}: back and forth`);
+  }
+});

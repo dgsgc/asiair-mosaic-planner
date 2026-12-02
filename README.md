@@ -33,7 +33,10 @@ fewest panels. Plan as many rigs as you like side by side: here a 1370 mm RC nee
 **4. Add the exposures.** Each exposure line has a type, exposure time, gain, count and binning, plus a filter on a
 mono camera. The planner adds up the time per panel and for the whole mosaic. Give the rig a site and the **When**
 chart shows when the target is up tonight, with darkness, the moon and the meridian, and how many nights the
-exposures need.
+exposures need. For a mosaic it draws a thin line for each panel (the low ones drop first) and says whether the
+meridian would pass part-way through a panel, shooting them in order from the sky time (or from when the target is
+first high enough in the dark), so you can avoid a flip mid-panel. **Panel order** can be row by row, back and forth
+in DEC, or **West first** (the order they set: the most westerly column first, back and forth along each).
 
 ![A target's settings: exposure lines with filters, and when it's up tonight](docs/screenshots/target-settings.jpg)
 
@@ -126,8 +129,8 @@ there. It stores the panels and the first Light line; nothing moves until you st
   the night on like a time-lapse (15 min, 1 h or 3 h of sky time a second) until an hour after sunrise, with the view
   staying on the same stars so you can watch targets rise and set past the horizon. While another
   time is picked the button turns amber, with **Now** beside it to go back. The Moon and planets, the horizon views
-  and every target's When chart follow it; a When chart's ‹ › step the sky time by a night, hovering it previews a
-  time on the sky, and clicking it picks that time. The planner always opens on now.
+  and every target's When chart follow it; a When chart's ‹ › step the sky time by a night (**Tonight** beside them
+  goes straight back), hovering it previews a time on the sky, and clicking it picks that time. The planner always opens on now.
 - **The Moon and planets** on the sky for the sky time (their own section under Sky view: **Moon**, **Planets**,
   **Glow** and **Keep-away ring**, each on or off). The Moon is drawn at its
   size with its lit part, inside a soft glow as strong as it is bright, so you can see at a glance whether it sits

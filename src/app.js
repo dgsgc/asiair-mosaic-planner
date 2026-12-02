@@ -2936,8 +2936,10 @@ function setSkyTime(date, fromPlay = false) {
   updateSolar();
   if (timeSorted()) renderTargets();
   // The When chart moves to another night, or just moves its marker.
-  if (editorOpen && selected()) {
-    if (nightKey() !== wasNight) renderEditor();
+  // (A mosaic's meridian note depends on the time too: redrawn unless playing.)
+  const t = editorOpen && selected();
+  if (t) {
+    if (nightKey() !== wasNight || (!fromPlay && t.cols * t.rows > 1)) renderEditor();
     else moveNightMarker();
   }
 }
@@ -3036,6 +3038,7 @@ function playStop() {
   if (!playing) return;
   cancelAnimationFrame(playing.raf);
   playing = null;
+  if (editorOpen && selected()) renderEditor();
   $('#time-play').classList.remove('playing');
   $('#time-play').setAttribute('aria-label', 'Play the night');
 }
@@ -3209,7 +3212,9 @@ function renderNight(t, rig) {
   if (!site) return;
   // The night holding the sky time (now, or the time bar's).
   const noon = siteNoon(skyNow(), tz);
-  $('#night-date').textContent = noon.getTime() === siteNoon(new Date(), tz).getTime() ? 'Tonight' : dayText(noon, tz);
+  const tonight = noon.getTime() === siteNoon(new Date(), tz).getTime();
+  $('#night-date').textContent = tonight ? 'Tonight' : dayText(noon, tz);
+  $('#night-tonight').hidden = tonight;
   const minAlt = Number.isFinite(rig.minAlt) ? rig.minAlt : DEFAULT_MIN_ALT;
   const samples = nightSamples({ ra: t.ra, dec: t.dec, lat: rig.lat, lon: rig.lon, noon, step: 5 });
   const n = nightSummary(samples, { minAlt });
@@ -3256,6 +3261,15 @@ function renderNight(t, rig) {
   }
   const path = (pts, key) => pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.time).toFixed(1)},${y(p[key]).toFixed(1)}`).join('');
   root.append(svg('path', { d: path(shown, 'moon'), class: 'moon-line' }));
+  // A mosaic: a thin line for each panel, so the ones that drop first show.
+  const nPanels = t.cols * t.rows;
+  const panels = nPanels > 1
+    ? orderPanels(mosaicPanels({ centre: t, pa: targetPa(t), cols: t.cols, rows: t.rows, overlap: t.overlap, fov: rigFov(rig) }), t.order, targetPa(t))
+    : [];
+  for (const p of panels) {
+    const pts = shown.map((s) => ({ time: s.time, alt: altAz(p.ra, p.dec, rig.lat, rig.lon, s.time).alt }));
+    root.append(svg('path', { d: path(pts, 'alt'), class: 'panel-line' }));
+  }
   root.append(svg('path', { d: path(shown, 'alt'), class: 'alt-line' }));
   // The part of the curve that counts: above the lowest altitude, in the dark.
   const limit = n.neverDark ? -12 : -18;
@@ -3297,7 +3311,8 @@ function renderNight(t, rig) {
   });
   root.setAttribute('aria-label', `Altitude of ${t.name} through the night`);
   chart.replaceChildren(root, el('div', { class: 'night-key' },
-    el('span', { class: 'k-alt' }, t.name), el('span', { class: 'k-moon' }, 'Moon'), el('span', { class: 'k-min' }, `Lowest ${minAlt}°`)));
+    el('span', { class: 'k-alt' }, t.name), panels.length ? el('span', { class: 'k-panel' }, 'Each panel') : '',
+    el('span', { class: 'k-moon' }, 'Moon'), el('span', { class: 'k-min' }, `Lowest ${minAlt}°`)));
 
   // In words.
   const lines = [];
@@ -3331,7 +3346,47 @@ function renderNight(t, rig) {
     const nights = Math.ceil(need / n.usableHours - 0.05);
     lines.push(`The exposures take ${fmtHours(need)}: ${nights <= 1 ? 'one night like this' : `about ${nights} nights like this`}.`);
   }
+  // A mosaic shot panel after panel: does any panel cross the meridian part-way
+  // through (a meridian flip in the middle of it)? Target Scheduler picks its
+  // own panels, so this is for the other rigs.
+  if (panels.length && need > 0 && !isNina(rig)) {
+    const meridianNote = panelMeridianNote({ t, rig, panels, noon, n, t0, t1, tz });
+    if (meridianNote) lines.push(meridianNote);
+  }
   $('#night-summary').replaceChildren(...lines.flatMap((l, i) => (i ? [el('br'), l] : [l])));
+}
+
+/**
+ * The panels shot one after another from a start time (the sky time if picked
+ * in this night, else when the target is first above its lowest altitude in the
+ * dark), for this night only: which would have the meridian pass part-way through.
+ */
+function panelMeridianNote({ t, rig, panels, noon, n, t0, t1, tz }) {
+  const perPanel = (targetSeconds(t, rig) / panels.length) * 1000;
+  if (!(perPanel > 0)) return null;
+  const picked = simTime && simTime.getTime() >= t0 && simTime.getTime() <= t1;
+  const start = picked ? simTime.getTime() : n.usableStart?.getTime();
+  if (!start) return null;
+  const end = n.usableEnd && !picked ? n.usableEnd.getTime() : t1;
+  const crossing = [];
+  let shot = 0;
+  for (const [i, p] of panels.entries()) {
+    const from = start + i * perPanel;
+    if (from >= end) break;
+    shot++;
+    const to = from + perPanel;
+    // This panel's transit in the night.
+    const ha = hourAngle(p.ra, rig.lon, noon);
+    const transit = noon.getTime() + ((((-ha % 360) + 360) % 360) / 15.0411) * 3600000;
+    if (transit > from + 60000 && transit < to - 60000) crossing.push({ i, p, transit, into: transit - from });
+  }
+  const name = (i, p) => `${i + 1} (${p.row}-${p.col})`;
+  const from = `shooting the panels in order from ${hhmm(new Date(start), tz)}${picked ? ', the sky time' : ''}`;
+  if (!crossing.length) return `No panel has the meridian pass part-way through it, ${from}${shot < panels.length ? ` (${shot} of ${panels.length} panels fit this night)` : ''}.`;
+  const each = crossing.map((c) => `${name(c.i, c.p)} at ${hhmm(new Date(c.transit), tz)}, ${Math.round(c.into / 60000)} min in`);
+  const list = each.length > 1 ? `panels ${each.slice(0, -1).join('; ')} and ${each.at(-1)}` : `panel ${each[0]}`;
+  const tip = t.order === 'west' ? 'a different start time may avoid it' : 'a different start time or the West first order may avoid it';
+  return `⚠ The meridian passes part-way through ${list}, ${from}. A flip mid-panel costs time: ${tip}.`;
 }
 
 function moveNightMarker() {
@@ -3348,6 +3403,7 @@ function setupNightChart() {
   $('#fit-object').addEventListener('click', fitToObject);
   // A night back or on: the sky time moves with it.
   $('#night-prev').addEventListener('click', () => stepSkyTime(-1440));
+  $('#night-tonight').addEventListener('click', () => setSkyTime(null));
   $('#night-next').addEventListener('click', () => stepSkyTime(1440));
   $('#night-set-site').addEventListener('click', () => {
     const t = selected();
