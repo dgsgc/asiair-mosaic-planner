@@ -6,7 +6,7 @@ import {
 } from './mosaic.js';
 import { LAYERS, skyLayers, upgradeLayers, catalogueFacts } from './layers.js';
 import { moonOnSky, planetPosition, magText, keepAway } from './planets.js';
-import { nearestZone, validZone, siteNoon, zoneLabel, zoneParts, utcText } from './zone.js';
+import { nearestZone, validZone, siteNoon, zoneLabel, zoneParts, zonedTime, utcText } from './zone.js';
 import { typeText, sizeText, distanceText, otherNames, wikiTitles, infoLinks, simbadLookup, sdssLookup, wikiPage } from './info.js';
 import { nightSamples, nightSummary, darkness, moonIllumination, moonWaxing, moonPosition, crossings } from './sky.js';
 import { nameIndex, findLocal, sesameQueries, squash } from './search.js';
@@ -399,7 +399,8 @@ async function initSky() {
   showLayer = skyLayers(A, aladin);
   for (const l of LAYERS) if (state.layers?.[l.id]) applyLayer(l.id, true);
   updateSolar();
-  setInterval(updateSolar, 60000);
+  // Now moves on: the sky and the When chart's marker keep up.
+  setInterval(() => { if (!simTime) { updateSolar(); moveNightMarker(); } }, 60000);
 }
 
 // The view's centre moved (by dragging): the selected target follows it.
@@ -1491,7 +1492,7 @@ function renderEditor() {
   box.hidden = !t || !editorOpen;
   if (wasHidden && !box.hidden) { placeEditor(box); slideIn(box); }
   $('.side').classList.toggle('covered', !box.hidden);
-  if (!t || box.hidden) { shownNight = null; updateSolar(); }
+  if (!t || box.hidden) { nightMarker = null; updateSolar(); }
   if (!t) return;
   const form = $('#target-form');
   const rigSel = form.elements.rigId;
@@ -2800,20 +2801,19 @@ function undoFit() {
 }
 
 // ---- the Moon and planets on the sky -----------------------------------------
-// Drawn for now, or for the night shown on a target's When chart (the middle
-// of its darkness), or for the time under the pointer while hovering that chart.
+// Drawn for the sky time (now, or a time picked on the time bar), or for the
+// time under the pointer while hovering a When chart.
 // The Moon is placed as the rig's site sees it, when the rig has one.
 let solarHover = null;   // a time picked by hovering the When chart
-let shownNight = null;   // { offset, mid, site } of the When chart on show
 let solarKey = '';
 function solarTime() {
-  if (solarHover) return { date: solarHover, picked: true };
-  if (shownNight && shownNight.offset !== 0 && selected()) return { date: shownNight.mid, picked: true };
-  return { date: new Date(), picked: false };
+  if (solarHover) return { date: solarHover, picked: true, hover: true };
+  return { date: skyNow(), picked: !!simTime };
 }
 function updateSolar() {
+  renderTimeBar();
   if (!showLayer?.solarTime) return;
-  const { date, picked } = solarTime();
+  const { date, picked, hover } = solarTime();
   const rig = activeRig();
   const site = hasSite(rig) ? { lat: rig.lat, lon: rig.lon } : null;
   const keep = moonKeep();
@@ -2825,14 +2825,150 @@ function updateSolar() {
   const note = $('#solar-time');
   const when = whenText(date);
   if (local && !site) note.textContent = `The horizon views need ${rig?.name ?? 'the rig'}’s latitude and longitude (rig settings)`;
-  else if (picked) note.textContent = `${local ? 'Sky' : 'Moon and planets'} at ${when}`;
-  note.hidden = !((local && !site) || (picked && (local || SOLAR_LAYERS.some((id) => state.layers?.[id]))));
+  else if (hover) note.textContent = `${local ? 'Sky' : 'Moon and planets'} at ${when}`;
+  note.hidden = !((local && !site) || (hover && (local || SOLAR_LAYERS.some((id) => state.layers?.[id]))));
   if (key === solarKey) return;
   solarKey = key;
   showLayer.solarTime(date, site, keep);
   showLayer.localSky(date, site, minAlt);
 }
 const LOCAL_LAYERS = ['horizon', 'meridian', 'altaz', 'upright'];
+
+// ---- the sky time -------------------------------------------------------------
+// One time for the whole planner: now (moving on by itself), or a moment picked
+// on the time bar to see another night. The Moon and planets, the horizon views
+// and every When chart follow it. Never saved: the planner always opens on now.
+let simTime = null;      // a picked moment, or null for now
+const skyNow = () => simTime ?? new Date();
+function setSkyTime(date) {
+  const wasNight = nightKey();
+  simTime = date && Number.isFinite(date.getTime()) ? date : null;
+  solarKey = '';
+  updateSolar();
+  // The When chart moves to another night, or just moves its marker.
+  if (editorOpen && selected()) {
+    if (nightKey() !== wasNight) renderEditor();
+    else moveNightMarker();
+  }
+}
+// The night (its starting noon, in the rig's zone) holding a moment at the active rig.
+const nightOf = (date, rig = activeRig()) => siteNoon(date, rigZone(rig));
+const nightKey = () => `${nightOf(skyNow()).getTime()}|${activeRig()?.id}`;
+// Step by minutes. Leaving now by a whole day in daylight jumps to the middle of
+// that night's darkness, since a daytime sky is rarely what's wanted.
+function stepSkyTime(minutes) {
+  let d = new Date(skyNow().getTime() + minutes * 60000);
+  if (!simTime && Math.abs(minutes) >= 1440) {
+    const n = barNight(d);
+    if (n?.sunset && n?.sunrise && (d < n.sunset || d > n.sunrise)) d = n.mid;
+  }
+  setSkyTime(d);
+}
+// The night of a moment for the time bar: sunset and sunrise at the active
+// rig's site, darkness for shading, and the middle of the dark (cached).
+const barNights = new Map();
+function barNight(date) {
+  const rig = activeRig();
+  const noon = nightOf(date, rig);
+  const site = hasSite(rig);
+  const key = `${noon.getTime()}|${site ? `${rig.lat},${rig.lon}` : ''}`;
+  if (!barNights.has(key)) {
+    if (barNights.size > 40) barNights.clear();
+    let night = { noon, t0: noon.getTime(), t1: noon.getTime() + 86400000, samples: null };
+    if (site) {
+      const samples = nightSamples({ ra: 0, dec: 0, lat: rig.lat, lon: rig.lon, noon, step: 10 });
+      const n = nightSummary(samples);
+      const t0 = n.sunset ? n.sunset.getTime() - 3600000 : night.t0;
+      const t1 = n.sunrise ? n.sunrise.getTime() + 3600000 : night.t1;
+      const mid = n.darkStart && n.darkEnd ? new Date((n.darkStart.getTime() + n.darkEnd.getTime()) / 2)
+        : n.sunset && n.sunrise ? new Date((n.sunset.getTime() + n.sunrise.getTime()) / 2) : new Date(noon.getTime() + 12 * 3600000);
+      night = { noon, t0, t1, samples: samples.filter((p) => p.time >= t0 && p.time <= t1), sunset: n.sunset, sunrise: n.sunrise, mid };
+    }
+    barNights.set(key, night);
+  }
+  return barNights.get(key);
+}
+let barShadeKey = '';
+function renderTimeBar() {
+  const pill = $('#time-pill');
+  if (!pill) return;
+  const now = skyNow();
+  const tz = viewZone();
+  const rig = activeRig();
+  pill.classList.toggle('simulated', !!simTime);
+  $('#time-back').hidden = !simTime;
+  pill.querySelector('.time-label').textContent = simTime ? `${hhmm(now, tz)}, ${dayText(now, tz)}` : `Now ${hhmm(now, tz)}`;
+  pill.title = simTime
+    ? `The sky, the Moon and planets and the When charts are shown for ${whenText(now)}, not now. Click to change it.`
+    : `The sky is shown for now. Click to pick another time or night.`;
+  if ($('#time-panel').hidden) return;
+  const p = zoneParts(now, tz);
+  const pad = (v) => String(v).padStart(2, '0');
+  const dateIn = $('#time-date');
+  const timeIn = $('#time-time');
+  if (document.activeElement !== dateIn) dateIn.value = `${p.y}-${pad(p.m)}-${pad(p.d)}`;
+  if (document.activeElement !== timeIn) timeIn.value = `${pad(p.h)}:${pad(p.min)}`;
+  $('#time-zone').textContent = tz === HOME_ZONE ? '' : `${rig?.name ?? 'The rig'}’s time: ${zoneLabel(tz)}`;
+  const night = barNight(now);
+  const slider = $('#time-slider');
+  if (document.activeElement !== slider || !slider.dataset.t0) {
+    slider.dataset.t0 = night.t0;
+    slider.dataset.t1 = night.t1;
+  }
+  const f = (now.getTime() - night.t0) / (night.t1 - night.t0);
+  slider.value = String(Math.round(Math.max(0, Math.min(1, f)) * 1000));
+  $('#time-night-label').textContent = hasSite(rig)
+    ? `Night of ${dayText(night.noon, tz)}${night.sunset ? `: sunset ${hhmm(night.sunset, tz)}` : ''}${night.sunrise ? `, sunrise ${hhmm(night.sunrise, tz)}` : ''}`
+    : `${dayText(night.noon, tz)}, noon to noon (add ${rig?.name ?? 'the rig'}’s site for sunset and darkness)`;
+  // Darkness under the slider, and every other hour, redrawn only for a new night.
+  const key = `${night.t0}|${night.t1}|${tz}`;
+  if (key === barShadeKey) return;
+  barShadeKey = key;
+  const span = night.t1 - night.t0;
+  const shade = { day: 0.34, civil: 0.24, nautical: 0.15, astro: 0.07, night: 0 };
+  const stops = (night.samples ?? []).map((s) => `rgb(150 175 220 / ${shade[darkness(s.sun)]}) ${(((s.time - night.t0) / span) * 100).toFixed(1)}%`);
+  $('#time-shade').style.background = stops.length > 1 ? `linear-gradient(to right, ${stops.join(', ')})` : '';
+  const ticks = [];
+  for (let h = Math.ceil(night.t0 / 900000) * 900000; h <= night.t1; h += 900000) {
+    const q = zoneParts(new Date(h), tz);
+    if (q.min !== 0 || q.h % 2) continue;
+    ticks.push(el('span', { style: `left:${(((h - night.t0) / span) * 100).toFixed(1)}%` }, pad(q.h)));
+  }
+  $('#time-ticks').replaceChildren(...ticks);
+}
+function setupTimeBar() {
+  const pill = $('#time-pill');
+  const panel = $('#time-panel');
+  const open = (on) => {
+    panel.hidden = !on;
+    pill.setAttribute('aria-expanded', String(on));
+    barShadeKey = '';
+    renderTimeBar();
+  };
+  pill.addEventListener('click', () => open(panel.hidden));
+  $('#time-close').addEventListener('click', () => open(false));
+  $('#time-back').addEventListener('click', () => setSkyTime(null));
+  $('#time-now').addEventListener('click', () => setSkyTime(null));
+  for (const b of panel.querySelectorAll('[data-step]')) b.addEventListener('click', () => stepSkyTime(Number(b.dataset.step)));
+  const fromInputs = () => {
+    const [y, m, d] = $('#time-date').value.split('-').map(Number);
+    const [h, min] = $('#time-time').value.split(':').map(Number);
+    if (![y, m, d, h, min].every(Number.isFinite)) return;
+    setSkyTime(zonedTime(y, m, d, h, min, viewZone()));
+  };
+  $('#time-date').addEventListener('change', fromInputs);
+  $('#time-time').addEventListener('change', fromInputs);
+  const slider = $('#time-slider');
+  slider.addEventListener('input', () => {
+    const t0 = Number(slider.dataset.t0);
+    const t1 = Number(slider.dataset.t1);
+    // To the nearest five minutes.
+    const t = Math.round((t0 + (Number(slider.value) / 1000) * (t1 - t0)) / 300000) * 300000;
+    setSkyTime(new Date(t));
+  });
+  slider.addEventListener('change', () => { barShadeKey = ''; renderTimeBar(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) open(false); });
+}
 
 // How far to keep targets from the Moon (Sky view setting): degrees at full
 // Moon, and days either side of full when that has halved. 0 degrees: off.
@@ -2898,7 +3034,7 @@ function solarCard(id) {
 // ---- when to shoot ---------------------------------------------------------
 // The target's altitude through a night at its rig's site, with darkness, the
 // moon and the meridian, and how many such nights the exposures need.
-let nightOffset = 0; // 0 = tonight; the ‹ › buttons step a night at a time
+let nightMarker = null; // the When chart's sky-time marker: { line, x, t0, t1 }
 const DEFAULT_MIN_ALT = 30;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 function svg(tag, attrs = {}, text) {
@@ -2927,15 +3063,16 @@ function renderNight(t, rig) {
   $('#night-nosite').hidden = site;
   if (!site) $('#night-nosite-text').textContent = `${rig?.name ?? 'This target’s rig'} has no site yet: add its latitude and longitude to see when this target is up, with darkness and the moon.`;
   chart.hidden = !site;
-  shownNight = null;
+  nightMarker = null;
   $('#night-summary').hidden = !site;
   $('.night-nav').hidden = !site;
   const tz = rigZone(rig);
   $('#night-zone').textContent = site ? (tz === HOME_ZONE ? zoneName() || 'your time' : zoneLabel(tz)) : '';
   $('#night-zone').title = site ? `${tz.replace(/_/g, ' ')}, ${utcText(tz)}${validZone(rig.tz) ? '' : ' (from the rig’s site; change it in the rig’s settings)'}` : '';
   if (!site) return;
-  const noon = siteNoon(new Date(), tz, nightOffset);
-  $('#night-date').textContent = nightOffset === 0 ? 'Tonight' : dayText(noon, tz);
+  // The night holding the sky time (now, or the time bar's).
+  const noon = siteNoon(skyNow(), tz);
+  $('#night-date').textContent = noon.getTime() === siteNoon(new Date(), tz).getTime() ? 'Tonight' : dayText(noon, tz);
   const minAlt = Number.isFinite(rig.minAlt) ? rig.minAlt : DEFAULT_MIN_ALT;
   const samples = nightSamples({ ra: t.ra, dec: t.dec, lat: rig.lat, lon: rig.lon, noon, step: 5 });
   const n = nightSummary(samples, { minAlt });
@@ -2989,15 +3126,24 @@ function renderNight(t, rig) {
   const flush = () => { if (seg.length > 1) root.append(svg('path', { d: path(seg, 'alt'), class: 'alt-usable' })); seg = []; };
   for (const p of shown) { if (p.sun < limit && p.alt >= minAlt) seg.push(p); else flush(); }
   flush();
-  // Hover: time and altitude under the pointer.
+  // The sky time (now, or the time bar's), when it falls in what's shown.
+  const mark = svg('line', { y1: T, y2: H - B, class: 'sky-time' });
+  root.append(mark);
+  nightMarker = { line: mark, x, t0, t1 };
+  moveNightMarker();
+  // Hover: time and altitude under the pointer (the sky follows); a click keeps that time.
   const cursor = svg('line', { y1: T, y2: H - B, class: 'cursor', visibility: 'hidden' });
   const readout = svg('text', { y: T + 9, class: 'axis readout', visibility: 'hidden' });
   root.append(cursor, readout);
-  root.addEventListener('pointermove', (e) => {
+  const under = (e) => {
     const box = root.getBoundingClientRect();
     const px = ((e.clientX - box.left) / box.width) * W;
     const time = t0 + ((px - L) / (W - L - R)) * (t1 - t0);
-    const p = shown.reduce((a, b) => (Math.abs(b.time - time) < Math.abs(a.time - time) ? b : a));
+    return shown.reduce((a, b) => (Math.abs(b.time - time) < Math.abs(a.time - time) ? b : a));
+  };
+  root.addEventListener('click', (e) => { solarHover = null; setSkyTime(under(e).time); });
+  root.addEventListener('pointermove', (e) => {
+    const p = under(e);
     const cx = x(p.time);
     cursor.setAttribute('x1', cx); cursor.setAttribute('x2', cx); cursor.setAttribute('visibility', 'visible');
     readout.textContent = `${hhmm(p.time)} · ${Math.round(p.alt)}°${p.moon > 0 ? ` · moon ${Math.round(p.moon)}°` : ''}`;
@@ -3030,7 +3176,6 @@ function renderNight(t, rig) {
   const lit = Math.round(moonIllumination(mid) * 100);
   const m = moonPosition(mid);
   const away = Math.round(separation(m.ra, m.dec, t.ra, t.dec));
-  shownNight = { offset: nightOffset, mid, site: { lat: rig.lat, lon: rig.lon } };
   updateSolar();
   const moonUp = crossings(shown, 'moon', 0);
   const darkMoon = shown.filter((p) => p.sun < limit);
@@ -3052,11 +3197,21 @@ function renderNight(t, rig) {
   $('#night-summary').replaceChildren(...lines.flatMap((l, i) => (i ? [el('br'), l] : [l])));
 }
 
+function moveNightMarker() {
+  if (!nightMarker) return;
+  const { line, x, t0, t1 } = nightMarker;
+  const t = skyNow().getTime();
+  const inside = t >= t0 && t <= t1;
+  line.setAttribute('visibility', inside ? 'visible' : 'hidden');
+  if (inside) { line.setAttribute('x1', x(t)); line.setAttribute('x2', x(t)); }
+  line.classList.toggle('simulated', !!simTime);
+}
+
 function setupNightChart() {
   $('#fit-object').addEventListener('click', fitToObject);
-  const step = (d) => { nightOffset = Math.max(-1, Math.min(366, nightOffset + d)); renderEditor(); };
-  $('#night-prev').addEventListener('click', () => step(-1));
-  $('#night-next').addEventListener('click', () => step(1));
+  // A night back or on: the sky time moves with it.
+  $('#night-prev').addEventListener('click', () => stepSkyTime(-1440));
+  $('#night-next').addEventListener('click', () => stepSkyTime(1440));
   $('#night-set-site').addEventListener('click', () => {
     const t = selected();
     if (!t) return;
@@ -3159,6 +3314,7 @@ function setupPlanFiles() {
   });
   renderLayerChips();
   setupMoonKeep();
+  setupTimeBar();
   // Rigs' time zones are guessed from their sites once the zone list is in.
   loadZones().then(() => { solarKey = ''; renderEditor(); updateSolar(); });
   const speed = $('#drag-speed');

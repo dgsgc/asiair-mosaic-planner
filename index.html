@@ -138,6 +138,31 @@
 
     <main class="sky">
       <div id="aladin"></div>
+      <div class="time-bar">
+        <div class="time-top">
+          <button type="button" id="time-back" class="time-back" title="Back to now" hidden>Now</button>
+          <button type="button" id="time-pill" class="time-pill" aria-expanded="false" aria-controls="time-panel"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.5V8l2.4 1.6"/></svg><span class="time-label">Now</span></button>
+        </div>
+        <div id="time-panel" class="time-panel" role="group" aria-label="Sky time" hidden>
+          <div class="time-row">
+            <input type="date" id="time-date" aria-label="Date">
+            <input type="time" id="time-time" aria-label="Time">
+            <button type="button" id="time-now" class="small">Now</button>
+            <button type="button" id="time-close" class="ghost small time-close" aria-label="Close">×</button>
+          </div>
+          <div class="time-hint" id="time-zone"></div>
+          <div class="time-night-label" id="time-night-label"></div>
+          <div class="time-track"><div id="time-shade" class="time-shade"></div><input type="range" id="time-slider" min="0" max="1000" step="1" aria-label="Time through the night"></div>
+          <div class="time-ticks" id="time-ticks" aria-hidden="true"></div>
+          <div class="time-row time-steps">
+            <button type="button" class="ghost small" data-step="-1440" title="The same time the night before">−1 day</button>
+            <button type="button" class="ghost small" data-step="-60">−1 h</button>
+            <button type="button" class="ghost small" data-step="60">+1 h</button>
+            <button type="button" class="ghost small" data-step="1440" title="The same time the night after">+1 day</button>
+          </div>
+          <div class="time-hint">The Moon and planets, horizon views and When charts follow this time. Click a When chart to pick a time from it.</div>
+        </div>
+      </div>
       <div id="solar-time" class="sky-note" hidden></div>
       <button id="add-here-sky" class="sky-add" type="button" title="Add the frame in the middle of the sky view as a new target" hidden>Add this target</button>
       <div id="sky-error" class="sky-error" hidden></div>

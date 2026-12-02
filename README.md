@@ -114,19 +114,24 @@ there. It stores the panels and the first Light line; nothing moves until you st
   still, with galaxies from the Sloan Digital Sky Survey (northern sky, away from the Milky Way): small marks to
   magnitude 19 once the view is about 30′ across, labelled with their magnitude to magnitude 20 under about 15′.
   It comes on with DESI Legacy too. Click any mark to see its name.
-- **The Moon and planets** on the sky where they are now (their own section under Sky view: **Moon**, **Planets**,
+- **Sky time:** the clock button at the top right of the sky shows the time everything is drawn for: **Now**
+  (moving on by itself), or any date and time you pick. Its bar has the date and time (in the rig's own time), steps
+  of an hour or a day, and a slider across the night from sunset to sunrise, shaded by how dark it is. While another
+  time is picked the button turns amber, with **Now** beside it to go back. The Moon and planets, the horizon views
+  and every target's When chart follow it; a When chart's ‹ › step the sky time by a night, hovering it previews a
+  time on the sky, and clicking it picks that time. The planner always opens on now.
+- **The Moon and planets** on the sky for the sky time (their own section under Sky view: **Moon**, **Planets**,
   **Glow** and **Keep-away ring**, each on or off). The Moon is drawn at its
   size with its lit part, inside a soft glow as strong as it is bright, so you can see at a glance whether it sits
-  next to a target. Open a target and they move to the night on its When chart; hover the chart to move them
-  through that night. Click one for its phase, brightness, size and distance. Positions come from JPL's approximate
+  next to a target. Click one for its phase, brightness, size and distance. Positions come from JPL's approximate
   orbital elements and agree with JPL Horizons to a few arcminutes. A dashed, lightly shaded **keep-away ring** shows how far to keep
   targets from the Moon, by the classic moon-avoidance rule N.I.N.A.'s Target Scheduler and ACP use: the distance you
   set in that section (120° by default) at full Moon, half of it the number of days you set (14) before or after. A target's When chart says whether the target is inside or outside it.
 - **Horizon, meridian and alt-az grid** for the rig's site (**Horizon**, **Meridian** and **Alt-az grid** under
   Show; they need the rig's latitude and longitude). The horizon has N, E, S and W marked and the rig's lowest
   altitude dashed; the meridian runs from north through the overhead point to south, where targets are highest
-  and mounts flip; the grid has altitude every 15° and azimuth every 30°. They follow the same time as the Moon and
-  planets: now, or the When chart's night, or the time under the pointer on that chart.
+  and mounts flip; the grid has altitude every 15° and azimuth every 30°. They follow the sky time, as the Moon and
+  planets do.
 - **As seen from the rig** (under Show) turns the sky the way it looks from the rig's site: the point overhead up,
   the horizon level, and the sky below the horizon darkened. Dragging with the mouse then moves like a planetarium:
   left and right swing round in azimuth, up and down change altitude, and the horizon stays level as you go. One-finger
