@@ -111,7 +111,7 @@ there. It stores the panels and the first Light line; nothing moves until you st
   hydrogen-alpha map for faint nebulae. For the southern sky: Hα of the southern Milky Way (SHS, sharp; not the
   Magellanic Clouds), Hα of the whole south (SHASSA, coarse, for wide fields such as the Gum Nebula), and two mixes
   made in the browser, since there's no southern OIII or SII survey: Hα in red with the DSS blue plates in cyan
-  (HOO-like; the blue plates' band takes in OIII but also the stars' blue light), and DSS colour with Hα added in red. **Plain** shows no survey at all, just a dark sky, so your own pictures, their outlines and your frames stand out. **Show** adds a coordinate grid and constellations; **Objects** labels
+  (HOO-like; the blue plates' band takes in OIII but also the stars' blue light), and DSS colour with Hα added in red. **Plain** shows no survey at all, just a dark sky, so your own pictures and your frames stand out. **Show** adds a coordinate grid and constellations; **Objects** labels
   Messier, NGC, IC, Sharpless, LBN, LDN, Barnard and other catalogues. Zoomed in, each labelled object is
   outlined at its catalogue size (galaxies as ellipses at their angle), so you can see how much of the frame it
   fills; **Outlines** turns them off. **PGC** labels the smaller galaxies too (HyperLEDA's PGC catalogue, about a
@@ -162,8 +162,9 @@ there. It stores the panels and the first Light line; nothing moves until you st
   computer and never leaves it. Linear data is stretched automatically and big files are shrunk to 2048 pixels across.
   **Manage** opens the list, where each picture can be shown or hidden, made fainter, gone to or removed, and the
   astrometry.net key; the panel itself keeps one line however many pictures you add. **Your images** under Sky
-  view › Show shows or hides them all at once (each keeps its own setting in Manage). **Outlines** draws every picture's edge and name, as a
-  map of what you've shot. Pictures are kept in this browser, not in the saved file.
+  view › Show shows or hides them all at once, with their names (each keeps its own setting in Manage). A picture
+  solved in your account but not added in this browser shows as a faint outline, so you can see what you've shot.
+  Pictures are kept in this browser, not in the saved file.
 - **Solving pictures with astrometry.net:** a picture without a plate solution (a finished JPEG, or an unsolved
   stack) can be solved by [astrometry.net](https://nova.astrometry.net) with your own free API key (from your profile
   page there, entered under Your images › Manage), usually in under a minute. astrometry.net gives up after ten

@@ -39,7 +39,7 @@ const onSky = new Set(); // ids of pictures drawn just now
 let outlines = null;
 let outlineNames = null;
 let session = null;
-let prefs = { key: '', outlines: true, hiddenJobs: [] };
+let prefs = { key: '', hiddenJobs: [] };
 let picturesOn = true; // Sky view › Show › Your images
 const $ = (sel) => document.querySelector(sel);
 
@@ -515,6 +515,7 @@ function refreshVisible() {
 export function showPictures(on) {
   picturesOn = on;
   refreshVisible();
+  drawOutlines();
 }
 
 let moveTimer = 0;
@@ -532,19 +533,25 @@ function setOpacity(rec, v) {
 function drawOutlines() {
   if (!aladin || !A) return;
   if (!outlines) {
-    outlines = A.graphicOverlay({ name: 'Your images', color: OUTLINE, lineWidth: 1.5 });
+    // Faint: an edge is only drawn for a picture that isn't in this browser.
+    outlines = A.graphicOverlay({ name: 'Your images', color: OUTLINE, lineWidth: 1, opacity: 0.5 });
     aladin.addOverlay(outlines);
     outlineNames = A.catalog({ name: 'Your images', sourceSize: 0, displayLabel: true, labelColumn: 'name', labelColor: '#8fe0d3', labelFont: '11px sans-serif' });
     aladin.addCatalog(outlineNames);
   }
   outlines.removeAll();
   outlineNames.removeAll();
-  if (!prefs.outlines) return;
+  // Sky view › Show › Your images off: no pictures, edges or names.
+  if (!picturesOn) return;
   for (const rec of images) {
     if (!rec.corners) continue;
-    const shape = A.polygon(rec.corners, { color: OUTLINE, lineWidth: 1.5 });
-    shape.isInStroke = () => false; // no hover highlight
-    outlines.add(shape);
+    // Pictures here are drawn themselves; one solved only in the account (or
+    // whose file wasn't added in this browser) gets an edge to show where it is.
+    if (!rec.blob) {
+      const shape = A.polygon(rec.corners, { color: OUTLINE, lineWidth: 1 });
+      shape.isInStroke = () => false; // no hover highlight
+      outlines.add(shape);
+    }
     // The name just inside the picture's top-left corner.
     const [c0, , , c3] = rec.corners;
     outlineNames.addSources([A.source(c0[0] + (c3[0] - c0[0]) * 0.04, c0[1] + (c3[1] - c0[1]) * 0.04, { name: rec.name })]);
@@ -906,9 +913,6 @@ function setupKey() {
     if (prefs.key) syncAccount();
     else status('Key removed. Pictures already added stay.');
   });
-  const outlinesBox = $('#image-outlines');
-  outlinesBox.checked = prefs.outlines;
-  outlinesBox.addEventListener('change', () => { prefs.outlines = outlinesBox.checked; savePrefs(); drawOutlines(); });
 }
 
 /** Set up the Your images list. goTo(ra, dec, fov) moves the view without moving a target. */
