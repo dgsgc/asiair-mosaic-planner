@@ -43,7 +43,8 @@ export function finishPlan({ ra, dec, lat, lon, noon, minAlt, horizon = null, ke
   let nights = 0;
   let moonSkipped = 0;
   let last = null;
-  for (let i = 0; i < maxNights && got < needHours - 1e-6; i++) {
+  let done = false;
+  for (let i = 0; i < maxNights && !done; i++) {
     const night = new Date(noon.getTime() + i * DAY);
     const u = nightUse({ ra, dec, lat, lon, noon: night, minAlt, horizon, keep });
     if (u.hours < SHORT_NIGHT) continue;
@@ -51,8 +52,10 @@ export function finishPlan({ ra, dec, lat, lon, noon, minAlt, horizon = null, ke
     got += u.hours;
     nights++;
     last = night;
+    // Within a few minutes of the last night counts as done, as "about N nights like this" does.
+    done = got >= needHours - 0.05 * u.hours;
   }
-  return { done: got >= needHours - 1e-6, nights, moonSkipped, last, got };
+  return { done, nights, moonSkipped, last, got };
 }
 
 /**
