@@ -160,10 +160,11 @@ const SURVEY_MIRRORS = {
   // amateur survey (about 6″ per pixel), Finkbeiner a coarse whole-sky H-alpha map.
   'simg.de/P/NSNS/DR0_2/ohs8': ['https://alasky.cds.unistra.fr/simg.de/simg.de_P_NSNS_DR0_2_ohs8', 'https://alaskybis.cds.unistra.fr/simg.de/simg.de_P_NSNS_DR0_2_ohs8'],
   'CDS/P/Finkbeiner': ['https://skies.esac.esa.int/FinkbeinerHa', 'https://alasky.cds.unistra.fr/FinkbeinerHalpha'],
-  // Southern H-alpha: SHS (UK Schmidt, the southern Milky Way and Magellanic
-  // Clouds, about 1″) and SHASSA (the whole south, coarse). SHASSA also at Toulouse.
+  // Southern H-alpha: SHS (UK Schmidt, the southern Milky Way; this copy has no
+  // Magellanic Cloud fields; about 1″) and SHASSA (the whole south, coarse). Toulouse's SHASSA copy
+  // doesn't let other sites read its data tiles, so it can't stand in.
   'CDS/P/SHS': ['https://alasky.cds.unistra.fr/SHS', 'https://alaskybis.cds.unistra.fr/SHS'],
-  'CDS/P/SHASSA/H': ['https://alasky.cds.unistra.fr/SHASSA-H3', 'https://alaskybis.cds.unistra.fr/SHASSA-H3', 'https://cade.irap.omp.eu/documents/Ancillary/4Aladin/SHASSA_HA'],
+  'CDS/P/SHASSA/H': ['https://alasky.cds.unistra.fr/SHASSA-H3', 'https://alaskybis.cds.unistra.fr/SHASSA-H3'],
   // DSS blue plates, used in the southern mixes below.
   'CDS/P/DSS2/blue': ['https://alasky.cds.unistra.fr/DSS/DSS2-blue-XJ-S', 'https://alaskybis.cds.unistra.fr/DSS/DSS2-blue-XJ-S'],
 };

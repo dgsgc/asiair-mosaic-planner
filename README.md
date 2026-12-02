@@ -216,7 +216,7 @@ published by `.github/workflows/pages.yml` (the project page from `site/` at the
 - Narrowband sky: the Northern Sky Narrowband Survey by Stefan Ziegenbalg (CC BY-NC-SA 4.0). Hydrogen-alpha:
   Finkbeiner's (2003) whole-sky composite. Both as CDS HiPS.
 - Southern hydrogen-alpha: the SuperCOSMOS H-alpha Survey (Parker et al. 2005; courtesy of WFAU, AAO/UKST and STFC)
-  and SHASSA (Gaustad et al. 2001; courtesy of Swarthmore College), both as CDS HiPS; SHASSA also from IRAP.
+  and SHASSA (Gaustad et al. 2001; courtesy of Swarthmore College), both as CDS HiPS.
 
 ## Licence
 
