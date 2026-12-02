@@ -177,6 +177,24 @@ dialog.info p { color: var(--text2); }
 dialog.info code { font-size: .9em; color: var(--text); word-break: break-word; }
 dialog.info .ilist li { margin-bottom: 8px; }
 dialog.info .iclose { background: none; border: 1px solid var(--line); color: var(--text2); border-radius: 8px; width: 34px; height: 34px; font-size: 22px; line-height: 1; cursor: pointer; }
+/* Get it: step 1 the planner, step 2 a card per rig type */
+h3.step { display: flex; align-items: center; gap: 10px; margin: 30px 0 12px; }
+h3.step span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; color: var(--accent); background: rgba(59,179,161,.14); border: 1px solid rgba(59,179,161,.35); flex: none; }
+.get-app { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.get-app p { margin: 0 0 8px; }
+.get-app .tips { margin: 0; padding-left: 20px; color: var(--text2); font-size: 15.5px; }
+.get-app .tips li { margin-bottom: 4px; }
+.get-app .btn { flex: none; }
+.get-routes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.route { display: flex; flex-direction: column; }
+.route h4 { margin: 0 0 8px; font-size: 17px; }
+.route p { margin: 0 0 8px; color: var(--text2); font-size: 15.5px; }
+.route b { color: var(--text); }
+.route .small { margin-bottom: 14px; }
+.route .btn { margin-top: auto; justify-content: center; }
+@media (max-width: 1000px) { .get-routes { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 680px) { .get-app { flex-direction: column; align-items: stretch; } .get-app .btn { justify-content: center; } }
+@media (max-width: 560px) { .get-routes { grid-template-columns: 1fr; } }
 /* the two ASIAIR routes: the Plan Sender on a Mac, and the copy page on a phone */
 .routes { display: grid; grid-template-columns: 1.75fr 1fr; gap: 16px; margin-top: 16px; align-items: start; }
 .routes .handpic { border-radius: 22px; }
@@ -303,35 +321,45 @@ header .wrap { min-height: 72px; }
 <section id="get">
   <div class="wrap">
     <h2>Get it</h2>
-    <p class="muted">The planner runs in your browser. No account or cloud: your rigs and targets stay on your device. To send to a rig, add the free helper for it.</p>
-    <div class="install two">
-      <div class="card">
-        <h3>The planner</h3>
-        <span class="small">Any modern browser: Mac, Windows, Linux, iPad</span>
-        <ol>
-          <li>Open it. Nothing to install.</li>
-          <li>Want it in the Dock or on the Home Screen? Safari: <b>File → Add to Dock</b> (or <b>Share → Add to Home Screen</b> on an iPad). Chrome and Edge: the install button in the address bar.</li>
-          <li>Press <b>Save rigs &amp; targets</b> now and then to keep a copy, and to move them to another device.</li>
-        </ol>
-        <div class="btns"><a class="btn primary" href="app/">Open the planner</a></div>
+    <p class="muted">Free, with no account or cloud: your rigs and targets stay on your device.</p>
+    <h3 class="sub step"><span>1</span>Open the planner</h3>
+    <div class="card get-app">
+      <div>
+        <p>It runs in any modern browser on a Mac, Windows, Linux or an iPad. Nothing to install.</p>
+        <ul class="tips">
+          <li>Keep it in the Dock or on the Home Screen: in Safari, <b>File → Add to Dock</b> (<b>Share → Add to Home Screen</b> on an iPad); in Chrome or Edge, the install button in the address bar.</li>
+          <li>Press <b>Save rigs &amp; targets</b> now and then for a copy, or to move them to another device.</li>
+        </ul>
       </div>
-      <div class="card">
-        <h3>Sending to your rig</h3>
-        <span class="small">Pick your rig's helper</span>
-        <ol>
-          <li><b>ASIAIR</b> (on a Mac with the ASIAIR app): the free <b>ASIAIR Plan Sender</b>. <b>Send to ASIAIR</b> opens it with your plans; press Send there and it enters every panel, exposures and filters included. On Windows, an iPad or a phone: scan the Send window's QR code with the phone or tablet that runs the ASIAIR app, tap <b>Copy</b> there and paste with <b>Import</b>; the page lists the exposure lines to add.</li>
-          <li><b>N.I.N.A.</b>: the free <a href="https://github.com/dgsgc/astro-mosaic-planner/tree/main/nina-plugin">Mosaic Planner Bridge</a> plugin on the N.I.N.A. PC. <b>Send to N.I.N.A.</b> opens a tab to confirm, and the targets go into Target Scheduler with their exposures.</li>
-          <li><b>Star Tracker Controller</b>: nothing to add. <b>Send</b> opens the controller's page to confirm.</li>
-        </ol>
-        <div class="btns routes-btns">
-          <a class="btn" data-asset="sender" href="https://github.com/dgsgc/astro-mosaic-planner/releases/download/sender-v0.1.7/ASIAIR-Plan-Sender.zip">ASIAIR: Plan Sender (Mac)</a>
-          <button type="button" class="btn" data-info="info-qr">ASIAIR: no Mac (QR code)</button>
-          <a class="btn" href="https://github.com/dgsgc/astro-mosaic-planner/tree/main/nina-plugin#readme">N.I.N.A. plugin</a>
-          <a class="btn" href="https://dgsgc.github.io/star-tracker-controller/">Star Tracker Controller</a>
-        </div>
+      <a class="btn primary" href="app/">Open the planner</a>
+    </div>
+    <h3 class="sub step"><span>2</span>To send plans, add your rig's helper</h3>
+    <div class="get-routes">
+      <div class="card route">
+        <h4>ASIAIR, with a Mac</h4>
+        <p>The free <b>ASIAIR Plan Sender</b> enters every panel into the ASIAIR app for Mac, exposures and filters included.</p>
+        <p class="small" id="ver">Apple silicon, macOS 13 or later. The first time, right-click it and choose Open.</p>
+        <a class="btn" data-asset="sender" href="https://github.com/dgsgc/astro-mosaic-planner/releases/download/sender-v0.1.7/ASIAIR-Plan-Sender.zip">Download for Mac</a>
+      </div>
+      <div class="card route">
+        <h4>ASIAIR, without a Mac</h4>
+        <p>On Windows, Linux or an iPad: scan a QR code with the phone or tablet that runs the ASIAIR app, then copy and paste the panels there.</p>
+        <p class="small">Nothing to install.</p>
+        <button type="button" class="btn" data-info="info-qr">How it works</button>
+      </div>
+      <div class="card route">
+        <h4>N.I.N.A.</h4>
+        <p>The free <b>Mosaic Planner Bridge</b> plugin on the N.I.N.A. PC puts targets into Target Scheduler with their exposures.</p>
+        <p class="small">A test version for now.</p>
+        <a class="btn" href="https://github.com/dgsgc/astro-mosaic-planner/tree/main/nina-plugin#readme">Get the plugin</a>
+      </div>
+      <div class="card route">
+        <h4>Star Tracker Controller</h4>
+        <p>Nothing to add: <b>Send</b> opens the controller's page on the rig to confirm.</p>
+        <p class="small">For star trackers with ST-4.</p>
+        <a class="btn" href="https://dgsgc.github.io/star-tracker-controller/">About the controller</a>
       </div>
     </div>
-    <p class="small" style="margin-top:20px"><span id="ver"></span></p>
   </div>
 </section>
 
@@ -436,7 +464,7 @@ header .wrap { min-height: 72px; }
     const rel = (await r.json()).find(x => !x.draft && !x.prerelease && x.tag_name.startsWith("sender-v"));
     const url = rel && (rel.assets.find(a => a.name === "ASIAIR-Plan-Sender.zip") || {}).browser_download_url;
     if (url) document.querySelectorAll('[data-asset="sender"]').forEach(a => a.href = url);
-    if (rel) document.getElementById("ver").textContent = "Newest Plan Sender: " + rel.tag_name.slice(8) + ". Mac with Apple silicon, macOS 13 or later; the first time, right-click it and choose Open.";
+    if (rel) document.getElementById("ver").textContent = "Version " + rel.tag_name.slice(8) + ". Apple silicon, macOS 13 or later. The first time, right-click it and choose Open.";
   } catch (e) { /* keep the link in the page */ }
 })();
 
