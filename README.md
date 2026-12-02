@@ -18,8 +18,10 @@ Target Scheduler or Star Tracker Controller. Each rig gets its own colour.
 
 **2. Find a target.** Type a name or catalogue number (Soul Nebula, M31, Sh2-155, NGC 7000) and press **Find**,
 or click a labelled object on the sky. Your rig's frame is drawn on it. The card under it gives the object's type,
-brightness, size, distance and other names, with links to Wikipedia (when it has a page), SIMBAD, NED for galaxies
-and the Legacy Survey viewer for faint SDSS galaxies. Pick the size and press **Add as target** or **Add as 2×2 mosaic** (or whatever
+brightness, size, distance and other names, with links to Wikipedia (when it has a page), **AstroBin images** (other
+people's pictures of it, to see what it looks like with real kit), SIMBAD, NED for galaxies and the Legacy Survey
+viewer for faint SDSS galaxies. A target's editor has an AstroBin link too, by its catalogue name (or the object a
+"Field" target is centred on). Pick the size and press **Add as target** or **Add as 2×2 mosaic** (or whatever
 size you chose).
 
 **3. Frame it.** The target's settings open beside the sky. Drag the sky underneath to frame the shot, set the

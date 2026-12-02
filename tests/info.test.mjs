@@ -76,3 +76,11 @@ test('links: Wikipedia when found, SIMBAD, SDSS, and NED for galaxies', () => {
   assert.match(sdss[1].href, /objsearch\?.*lon=206\.53013d&lat=23\.14164d&radius=0\.1$/);
   assert.deepEqual(infoLinks({ simbadId: 'NGC 7000', galaxy: false, ra: 1, dec: 2 }).map((l) => l.label), ['SIMBAD']);
 });
+
+test('AstroBin: a search for the object by name', async () => {
+  const { astrobinUrl } = await import('../src/info.js');
+  assert.equal(astrobinUrl('NGC 7000'), 'https://www.astrobin.com/search/?q=NGC%207000');
+  assert.equal(astrobinUrl(' Sh2-155 '), 'https://www.astrobin.com/search/?q=Sh2-155');
+  const links = infoLinks({ wiki: 'https://en.wikipedia.org/wiki/X', simbadId: 'NGC 7000', astrobin: 'NGC 7000', ra: 1, dec: 2 });
+  assert.deepEqual(links.map((l) => l.label), ['Wikipedia', 'AstroBin images', 'SIMBAD']);
+});

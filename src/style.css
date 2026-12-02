@@ -347,6 +347,8 @@ table.panels tr.finished td { color: var(--accent); }
 .fit-row { display: flex; align-items: baseline; gap: 10px; }
 .fit-row button { flex: none; }
 .fit-row .hint { line-height: 1.45; }
+.fit-row { flex-wrap: wrap; }
+.astrobin-link { margin-left: auto; font-size: 12.5px; color: var(--accent); white-space: nowrap; }
 button.link { all: unset; cursor: pointer; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 button.link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
 .seqs { display: flex; flex-direction: column; gap: 6px; }

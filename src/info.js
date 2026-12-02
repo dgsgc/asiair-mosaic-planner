@@ -179,9 +179,16 @@ export function wikiTitles(name, names = []) {
 const SKY_WORDS = /nebula|galax|cluster|constellation|star|remnant|light[- ]years?|astronom|parsec/i;
 
 /** Links for the card: Wikipedia (if a page was found), SIMBAD, the Legacy viewer for SDSS galaxies, NED for galaxies. */
-export function infoLinks({ wiki = null, simbadId = null, galaxy = false, nedName = null, sdss = false, ra, dec }) {
+/** Others' pictures of an object on AstroBin: its search by name (the older address, which
+ * AstroBin keeps and turns into a search for that object). No account needed. */
+export function astrobinUrl(name) {
+  return `https://www.astrobin.com/search/?q=${encodeURIComponent(String(name).trim())}`;
+}
+
+export function infoLinks({ wiki = null, simbadId = null, galaxy = false, nedName = null, sdss = false, astrobin = null, ra, dec }) {
   const links = [];
   if (wiki) links.push({ label: 'Wikipedia', href: wiki });
+  if (astrobin) links.push({ label: 'AstroBin images', href: astrobinUrl(astrobin) });
   // SIMBAD at Harvard: the same database as Strasbourg's, and up when Strasbourg isn't.
   if (simbadId) links.push({ label: 'SIMBAD', href: `https://simbad.cfa.harvard.edu/simbad/sim-id?Ident=${encodeURIComponent(simbadId)}` });
   // SDSS SkyServer's object pages failed too often (error 500): the DESI Legacy
