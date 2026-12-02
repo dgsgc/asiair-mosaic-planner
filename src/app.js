@@ -436,7 +436,8 @@ function setupFastDrag(box) {
   box.addEventListener('mousedown', (e) => {
     if (e.button !== 0 || !(e.target instanceof HTMLCanvasElement)) return;
     start = { x: e.clientX, y: e.clientY, moved: false };
-    if (dragSpeed() === 1) return; // the sky view drags by itself
+    // The sky view drags by itself at 1×, except when turned as seen from the rig.
+    if (dragSpeed() === 1 && !showLayer?.isTurned?.()) return;
     e.stopPropagation();
     e.preventDefault();
     last = { x: e.clientX, y: e.clientY };
@@ -452,10 +453,13 @@ function setupFastDrag(box) {
     const dx = (e.clientX - last.x) * k;
     const dy = (e.clientY - last.y) * k;
     last = { x: e.clientX, y: e.clientY };
+    ignoreMovesUntil = Date.now() + 100;
+    // Turned as seen from the rig: move in altitude and azimuth, horizon kept level.
+    const turned = showLayer?.dragTurned?.(dx, dy);
+    if (turned) { viewMoved(turned[0], turned[1]); return; }
     const [w, h] = aladin.getSize();
     const c = aladin.pix2world(w / 2 - dx, h / 2 - dy);
     if (!c || !Number.isFinite(c[0]) || !Number.isFinite(c[1])) return;
-    ignoreMovesUntil = Date.now() + 100;
     aladin.gotoRaDec(c[0], c[1]);
     viewMoved(c[0], c[1]);
   }, true);

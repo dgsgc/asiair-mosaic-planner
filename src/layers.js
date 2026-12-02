@@ -869,6 +869,28 @@ export function skyLayers(A, aladin) {
   }
 
   /** Draw the horizon, meridian and alt-az grid for a site ({lat, lon} or null) at a time, with the rig's lowest altitude. */
+  // A drag in the turned view, taken over by the app: left and right swing
+  // round in azimuth, up and down change altitude, and the horizon is levelled
+  // on every step, the way a planetarium moves. Returns the new centre, or null
+  // when the view isn't turned (the usual drag then applies).
+  show.isTurned = () => upright();
+  show.dragTurned = (dx, dy) => {
+    if (!upright()) return null;
+    const { date, site } = localAt;
+    const [ra, dec] = aladin.getRaDec();
+    const { alt, az } = altAzJ2000(ra, dec, site, date);
+    const pxPerDeg = aladin.getSize()[0] / fov;
+    // An azimuth step is shorter on the sky the higher you look: cos(alt) of it.
+    const across = Math.max(0.15, Math.cos(alt * rad));
+    const newAlt = Math.max(-89, Math.min(89, alt + dy / pxPerDeg));
+    const newAz = (((az - dx / (pxPerDeg * across)) % 360) + 360) % 360;
+    const c = raDecJ2000(newAlt, newAz, site, date);
+    cancelAnimationFrame(easing);
+    aladin.gotoRaDec(c[0], c[1]);
+    turnView();
+    waiting = false;
+    return c;
+  };
   show.localSky = (date, site, minAlt = null) => {
     localAt = { date, site, minAlt };
     for (const id of localParts.keys()) drawLocal(id);

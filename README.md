@@ -128,7 +128,9 @@ there. It stores the panels and the first Light line; nothing moves until you st
   and mounts flip; the grid has altitude every 15° and azimuth every 30°. They follow the same time as the Moon and
   planets: now, or the When chart's night, or the time under the pointer on that chart.
 - **As seen from the rig** (under Show) turns the sky the way it looks from the rig's site: the point overhead up,
-  the horizon level, and the sky below the horizon darkened. Off, north is up as on a star chart, which suits framing.
+  the horizon level, and the sky below the horizon darkened. Dragging with the mouse then moves like a planetarium:
+  left and right swing round in azimuth, up and down change altitude, and the horizon stays level as you go (touch
+  drags level it when you let go). Off, north is up as on a star chart, which suits framing.
 - **Each rig's own time:** a rig's When chart reads in its own time zone (Time zone in the rig's settings).
   Automatic picks the zone of the nearest main city in the IANA time zone list; near a border that can be the
   neighbouring country's, so it can be chosen by hand.
