@@ -187,7 +187,8 @@ there. It stores the panels and the first Light line; nothing moves until you st
   stack) can be solved by [astrometry.net](https://nova.astrometry.net) with your own free API key (from your profile
   page there, entered under Your images › Manage), usually in under a minute. astrometry.net gives up after ten
   minutes of searching, so the planner narrows the search: **where** the picture is, from the first object named in
-  its file name ("NGC 7000 - North America - SQA55.jpg") or the mount position in a FITS header, and **its scale**,
+  its file name ("NGC 7000 - North America - SQA55.jpg"; words after the name such as "20 panel", "mosaic", "Ha" or
+  "100h" are also tried without) or the mount position in a FITS header, and **its scale**,
   from your rigs' arcsec per pixel (a stack or a stitched mosaic keeps the camera's pixels; drizzled or binned
   pictures are allowed for). A rig named in the file name is tried first. A picture not found that way is sent
   again with looser hints, and last of all over the whole sky. One that takes more than ten minutes stays in the
@@ -196,6 +197,14 @@ there. It stores the panels and the first Light line; nothing moves until you st
   another browser, every picture solved in your account shows as an outline; add the file again to see the picture,
   without solving it again. astrometry.net doesn't let web pages call it, so requests go through a small relay
   (`relay/`, a Cloudflare Worker) that passes on only the planner's requests and keeps nothing.
+  astrometry.net has no way to delete a picture; you can only **Hide** it on its page there, signed in.
+- **Hard pictures:** dense Milky Way mosaics of 20 panels or so, deep narrowband with the stars reduced, and
+  batches of many pictures at once all solve this way. What helps:
+  - **The object's name in the file name**, so the search starts in the right place.
+  - **A smaller copy of a huge file:** the browser can't open a picture of hundreds of MB, and only a 2048-pixel copy
+    is kept anyway. Save a JPEG about 4000–6000 pixels across (quality about 90) from the full file.
+  - **Stars left in:** star-reduced pictures solve, starless ones can't (the solver goes by the stars).
+  - **The rig that took it in your rig list** (or its name in the file name), so the scale is known.
 - **Browse:** with no target open, drag around the sky with your rig's frame in the middle and press **Add this
   target** to start one there.
 - **Mosaics worked out on the sky:** panel centres and each panel's angle are computed on the sphere, not a flat
