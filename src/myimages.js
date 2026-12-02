@@ -380,7 +380,7 @@ async function syncAccount() {
         const fileName = info.original_filename || `astrometry.net job ${jobId}`;
         const rec = {
           id: newId(), name: baseName(fileName), fileName, blob: null, format: null, w, h, wcs, solution, jobId,
-          shown: true, opacity: 0.85, added: Date.now(), size: `${w}×${h}`, ...placeOf(wcs, w, h),
+          shown: true, opacity: 1, added: Date.now(), size: `${w}×${h}`, ...placeOf(wcs, w, h),
         };
         images.push(rec);
         await saveImage(rec);
@@ -750,7 +750,7 @@ async function addFile(file, count) {
   const read = await readImageFile(file);
   const thumb = URL.createObjectURL(read.blob);
   try {
-    const base = { id: newId(), shown: true, opacity: 0.85, added: Date.now(), ...read };
+    const base = { id: newId(), shown: true, opacity: 1, added: Date.now(), ...read };
     delete base.solveCopy;
     delete base.pcl;
     if (read.wcs || read.avm) {
@@ -874,6 +874,8 @@ export async function setupMyImages({ aladinLib, goTo: go, rigFields: fields }) 
     images.sort((a, b) => a.added - b.added);
     // Images added before outlines were kept: work out their corners now.
     for (const rec of images) if (rec.wcs && !rec.corners && rec.w) Object.assign(rec, placeOf(rec.wcs, rec.w, rec.h));
+    // The old default was 85 %: pictures still at it become fully opaque (the slider still sets any other).
+    for (const rec of images) if (rec.opacity === 0.85) { rec.opacity = 1; saveImage(rec); }
   } catch { images = []; }
   renderList();
   if (aladin) { drawOutlines(); refreshVisible(); }
