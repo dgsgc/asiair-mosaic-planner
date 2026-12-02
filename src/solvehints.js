@@ -85,13 +85,18 @@ export function namesFromFile(fileName) {
   const base = String(fileName).replace(/\.[^.]+$/, '');
   const parts = base.split(/\s+-\s*|\s*-\s+|_+|\(|\)|,/).map((s) => s.trim().replace(/\s+/g, ' ')).filter(Boolean);
   const kit = /^\d+(\.\d+)?$|\d{4}-\d\d-\d\d|\d+\s*x\s*\d+|\d+\s*s(ec)?$|\bsec\b|^(image|img|dsc|stack|final|edit|copy|crop|mosaic|panel)\s*\d*$/i;
+  // Words often added after the object's name: "Coal Sack 20 panel mosaic", "M31 Ha 100h".
+  const tail = /\s+(\d+\s*-?\s*panels?|panels?|mosaic|region|area|field|wide\s*field|final|edit|crop|stack|starless|stars?|ha|h-?alpha|oiii|sii|hoo|sho|lrgb|rgb|narrowband|broadband|\d+(\.\d+)?\s*h(ours?|rs?)?)$/i;
   const out = [];
+  const take = (p) => { if (p.length >= 2 && !kit.test(p) && !out.includes(p)) out.push(p); };
   for (const p of parts) {
-    if (p.length < 2 || kit.test(p) || out.includes(p)) continue;
-    out.push(p);
-    if (out.length === 3) break;
+    take(p);
+    let short = p;
+    while (tail.test(short)) short = short.replace(tail, '');
+    if (short !== p) take(short);
+    if (out.length >= 3) break;
   }
-  return out;
+  return out.slice(0, 3);
 }
 
 /** The mount's position from a FITS header (RA and DEC in degrees, as ASIAIR and N.I.N.A. write them), or null. */

@@ -9,6 +9,10 @@ test('names from a file name, kit and exposures left out', () => {
   assert.equal(namesFromFile('NGC 6888 - 2-2_174x300sec_52200s_2026-07-13_0931_og.jpg')[0], 'NGC 6888');
   assert.equal(namesFromFile('Sh 2-101 - Tulip Nebula - 102ed - 533mm pro.jpg')[0], 'Sh 2-101');
   assert.deepEqual(namesFromFile('Image08.jpg'), []);
+  // Words after the name (panels, mosaic, filters, hours) are tried without too.
+  assert.deepEqual(namesFromFile('Coal Sack 20 panel.jpg'), ['Coal Sack 20 panel', 'Coal Sack']);
+  assert.deepEqual(namesFromFile('M31 Ha 100h.jpg'), ['M31 Ha 100h', 'M31']);
+  assert.equal(namesFromFile('Eta Carina 19 panel mosaic HOO.jpg')[1], 'Eta Carina');
 });
 
 test('the mount position from a FITS header', () => {
