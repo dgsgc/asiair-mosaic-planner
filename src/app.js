@@ -8,7 +8,7 @@ import { LAYERS, skyLayers, upgradeLayers, catalogueFacts } from './layers.js';
 import { moonOnSky, planetPosition, magText, keepAway } from './planets.js';
 import { nearestZone, validZone, siteNoon, zoneLabel, zoneParts, zonedTime, utcText } from './zone.js';
 import { typeText, sizeText, distanceText, otherNames, wikiTitles, infoLinks, astrobinUrl, simbadLookup, sdssLookup, wikiPage } from './info.js';
-import { nightSamples, nightSummary, darkness, moonIllumination, moonWaxing, moonPosition, crossings, altAz, hourAngle, floorAt } from './sky.js';
+import { nightSamples, nightSummary, darkness, moonIllumination, moonWaxing, moonPosition, crossings, altAz, hourAngle, floorAt, raDecAt, toJ2000, fromJ2000 } from './sky.js';
 import { parseHorizon, stellariumOptions, horizonRange } from './horizon.js';
 import { nameIndex, findLocal, sesameQueries, squash } from './search.js';
 import { mapFilters } from './filters.js';
@@ -3074,7 +3074,9 @@ const skyNow = () => simTime ?? new Date();
 function setSkyTime(date, fromPlay = false) {
   if (!fromPlay) playStop();   // any other change of time stops the play
   const wasNight = nightKey();
+  const before = skyNow();
   simTime = date && Number.isFinite(date.getTime()) ? date : null;
+  if (state.lockView) holdView(before, skyNow());
   solarKey = '';
   updateSolar();
   if (timeSorted()) renderTargets();
@@ -3085,6 +3087,28 @@ function setSkyTime(date, fromPlay = false) {
     if (nightKey() !== wasNight || (!fromPlay && t.cols * t.rows > 1)) renderEditor();
     else moveNightMarker();
   }
+}
+// Lock the view (time bar): the view keeps pointing at the same altitude and
+// azimuth from the rig's site as the time changes, so the sky drifts across it
+// as it would past a fixed camera, instead of the view following the stars.
+function holdView(before, after) {
+  const rig = activeRig();
+  if (!aladin || !hasSite(rig) || before.getTime() === after.getTime()) return;
+  const [ra, dec] = aladin.getRaDec();
+  const p = fromJ2000(ra, dec, before);
+  const { alt, az } = altAz(p.ra, p.dec, rig.lat, rig.lon, before);
+  const q = raDecAt(alt, az, rig.lat, rig.lon, after);
+  const j = toJ2000(q.ra, q.dec, after);
+  aladin.gotoRaDec(j.ra, j.dec);
+}
+function showLockView() {
+  const b = $('#time-lock');
+  const on = !!state.lockView;
+  b.classList.toggle('on', on);
+  b.setAttribute('aria-pressed', String(on));
+  b.title = on
+    ? 'View locked: it stays pointing the same way from the rig’s site and the sky moves across it. Click to follow the stars instead'
+    : 'Lock the view: it stays pointing the same way from the rig’s site while the time changes, and the sky moves across it (best with As seen from the rig). Needs the rig’s latitude and longitude';
 }
 // The night (its starting noon, in the rig's zone) holding a moment at the active rig.
 const nightOf = (date, rig = activeRig()) => siteNoon(date, rigZone(rig));
@@ -3173,7 +3197,8 @@ function renderTimeBar() {
 }
 // Play: the sky time runs on through the night, at an hour of sky time a
 // second by default, until the night's end (an hour after sunrise). The view
-// stays on the same stars, so targets rise and set past the horizon views.
+// stays on the same stars, so targets rise and set past the horizon views;
+// with the view locked it stays on the same place in the rig's sky instead.
 const PLAY_SPEEDS = [0.25, 1, 3];   // hours of sky time per second
 let playSpeed = 1;
 let playing = null;                 // { last, raf } while playing
@@ -3215,6 +3240,8 @@ const speedText = (h) => (h < 1 ? `${Math.round(h * 60)} min/s` : `${h} h/s`);
 
 function setupTimeBar() {
   $('#time-play').addEventListener('click', () => (playing ? playStop() : playStart()));
+  $('#time-lock').addEventListener('click', () => { state.lockView = !state.lockView; save(); showLockView(); });
+  showLockView();
   const speed = $('#time-speed');
   speed.addEventListener('click', () => {
     playSpeed = PLAY_SPEEDS[(PLAY_SPEEDS.indexOf(playSpeed) + 1) % PLAY_SPEEDS.length];
