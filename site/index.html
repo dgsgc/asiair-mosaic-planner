@@ -169,6 +169,9 @@ dialog.info .ihead { position: sticky; top: 0; display: flex; align-items: cente
 dialog.info .ihead h3 { margin: 0; }
 dialog.info .ibody { padding: 4px 18px 18px; }
 dialog.info .ilist { color: var(--text2); padding-left: 20px; margin: 18px 0 10px; }
+.qr-route { display: grid; grid-template-columns: 230px 1fr; gap: 20px; align-items: start; margin-top: 14px; }
+.qr-route .ilist { margin-top: 0; }
+@media (max-width: 620px) { .qr-route { grid-template-columns: 1fr; } .qr-route .handpic { max-width: 220px; } }
 dialog.info h4 { margin: 18px 0 0; font-size: 16px; }
 dialog.info p { color: var(--text2); }
 dialog.info code { font-size: .9em; color: var(--text); word-break: break-word; }
@@ -321,8 +324,8 @@ header .wrap { min-height: 72px; }
           <li><b>Star Tracker Controller</b>: nothing to add. <b>Send</b> opens the controller's page to confirm.</li>
         </ol>
         <div class="btns routes-btns">
-          <a class="btn primary" data-asset="sender" href="https://github.com/dgsgc/astro-mosaic-planner/releases/download/sender-v0.1.7/ASIAIR-Plan-Sender.zip">ASIAIR: Plan Sender (Mac)</a>
-          <button type="button" class="btn" data-info="info-send">ASIAIR: phone or tablet</button>
+          <a class="btn" data-asset="sender" href="https://github.com/dgsgc/astro-mosaic-planner/releases/download/sender-v0.1.7/ASIAIR-Plan-Sender.zip">ASIAIR: Plan Sender (Mac)</a>
+          <button type="button" class="btn" data-info="info-qr">ASIAIR: no Mac (QR code)</button>
           <a class="btn" href="https://github.com/dgsgc/astro-mosaic-planner/tree/main/nina-plugin#readme">N.I.N.A. plugin</a>
           <a class="btn" href="https://dgsgc.github.io/star-tracker-controller/">Star Tracker Controller</a>
         </div>
@@ -376,6 +379,25 @@ header .wrap { min-height: 72px; }
       <li><b>Leave the stars in:</b> star-reduced pictures solve, starless ones can't.</li>
     </ul>
     <p class="small">The copy sent to astrometry.net is kept in your account there, marked not public (unlisted, not private). It can't be deleted, only hidden on its page there.</p>
+  </div>
+</dialog>
+<dialog id="info-qr" class="info" aria-labelledby="info-qr-h">
+  <div class="ihead"><h3 id="info-qr-h">ASIAIR without a Mac</h3><button type="button" class="iclose" aria-label="Close">×</button></div>
+  <div class="ibody">
+    <div class="qr-route">
+      <div><div class="shot handpic"><img src="img/copy-page.jpg" width="585" height="1052" alt="The copy page on a phone: a Copy 6 panels button, then the exposure lines to add in the ASIAIR app" loading="lazy"></div></div>
+      <div>
+        <p>On Windows, Linux or an iPad, the planner hands your plans to the phone or tablet that runs the ASIAIR app with a QR code. Nothing to install.</p>
+        <ol class="ilist">
+          <li>In the planner, press <b>Send these targets to your rig</b> and open <b>Paste into the ASIAIR app by hand</b>.</li>
+          <li>Scan the QR code with the phone or tablet's camera. The copy page opens there, with your plans in the link.</li>
+          <li>Tap <b>Copy</b> for a plan's panels.</li>
+          <li>In the ASIAIR app, open <b>Plan</b>, make a new plan, tap <b>Import</b> and paste. Each panel becomes a target.</li>
+          <li>Open one panel, add the exposure lines the copy page lists, then use its copy button and <b>Copy Schedule to All</b> so every panel gets them.</li>
+        </ol>
+        <p class="small">iPhone or iPad on the same Apple ID as a Mac? <b>Copy</b> in the planner and paste on the device: Universal Clipboard carries it across. With the ASIAIR app on a Mac, the free Plan Sender does all of this for you, exposures and filters included.</p>
+      </div>
+    </div>
   </div>
 </dialog>
 <dialog id="info-send" class="info" aria-labelledby="info-send-h">
