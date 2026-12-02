@@ -433,12 +433,6 @@ export function restackImages() {
   for (const rec of images) if (onSky.has(rec.id)) { removeLayer(rec); addLayer(rec); }
 }
 
-const R = Math.PI / 180;
-function separation(ra1, dec1, ra2, dec2) {
-  const c = Math.sin(dec1 * R) * Math.sin(dec2 * R) + Math.cos(dec1 * R) * Math.cos(dec2 * R) * Math.cos((ra1 - ra2) * R);
-  return Math.acos(Math.max(-1, Math.min(1, c))) / R;
-}
-
 /**
  * Pictures Aladin has let go of: it drops a layer that fails to load, and a
  * survey set as "the base" takes whatever layer is at the bottom. Those are
@@ -458,23 +452,16 @@ function dropLost() {
   }
 }
 
-/** Draw the pictures near the view and drop the others, so many pictures stay quick. */
+/**
+ * Draw every shown picture and keep it drawn, wherever the view is (pictures
+ * are at most 2048 px, so this stays quick). Hidden ones are taken off.
+ */
 function refreshVisible() {
   if (!aladin) return;
   dropLost();
-  let ra;
-  let dec;
-  let fov;
-  try {
-    [ra, dec] = aladin.getRaDec();
-    fov = Math.max(...aladin.getFov());
-  } catch { return; }
   for (const rec of images) {
     if (!rec.blob || rec.solving) continue;
-    const near = rec.shown && (!Number.isFinite(rec.ra) || separation(ra, dec, rec.ra, rec.dec) < fov * 0.8 + (rec.fov || 1) * 0.8 + 0.5);
-    // Pictures far smaller than the view would be specks: leave them as outlines.
-    const bigEnough = !Number.isFinite(rec.fov) || rec.fov > fov / 60;
-    if (near && bigEnough) addLayer(rec);
+    if (rec.shown) addLayer(rec);
     else if (onSky.has(rec.id)) removeLayer(rec);
   }
 }
