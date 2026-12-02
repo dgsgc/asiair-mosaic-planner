@@ -2311,7 +2311,7 @@ function bridgeItems(rig, sel, into = null) {
       label: t.name,
       request: bridgeRequest(plan, {
         exposures, projectId: into, minimumAltitude: Number.isFinite(rig.minAlt) ? rig.minAlt : null,
-        description: `From the Astro Mosaic Planner, ${new Date().toLocaleDateString()}`,
+        description: `From the Astro Target Planner, ${new Date().toLocaleDateString()}`,
       }),
     };
   });
@@ -2818,7 +2818,7 @@ function setupCsv() {
   });
 }
 
-// Inside the Astro Mosaic Planner Mac app the page asks the app to save
+// Inside the Astro Target Planner Mac app the page asks the app to save
 // files, copy text, send plans to the ASIAIR app and post to a controller.
 const host = window.webkit?.messageHandlers?.host;
 const inApp = !!host?.postMessage;
@@ -3956,7 +3956,7 @@ setupTour();
 function tourSteps() {
   const touch = matchMedia('(pointer: coarse)').matches;
   return [
-    { title: 'Welcome to the Astro Mosaic Planner',
+    { title: 'Welcome to the Astro Target Planner',
       text: '<p>Frame targets and mosaics on real sky images, see when they’re up from your garden, and send them to your rig: the ASIAIR app, N.I.N.A. or a Star Tracker Controller.</p><p>A quick look round takes under a minute.</p>' },
     { target: '#rigs-card', title: 'Start with your rig',
       text: '<p>Pick your telescope, reducer and camera from the lists, and say what runs it. Frames on the sky are then the right size.</p><p>Add the rig’s site too: it gives darkness, the Moon, the meridian and your own horizon for every target.</p>' },

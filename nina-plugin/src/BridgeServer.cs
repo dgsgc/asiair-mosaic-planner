@@ -291,7 +291,7 @@ namespace MosaicPlannerBridge {
                 string backup = MakeBackup(db);
                 var result = TsDatabase.Add(db, req, (int)NINA.Astrometry.Epoch.J2000, DateTime.Now);
                 Logger.Info($"Mosaic Planner Bridge: added {result.TargetNames.Count} target(s) to '{result.ProjectName}' (backup {backup})");
-                Notification.ShowSuccess($"Mosaic Planner: added {result.TargetNames.Count} target{(result.TargetNames.Count == 1 ? "" : "s")} to Target Scheduler project \"{result.ProjectName}\".");
+                Notification.ShowSuccess($"Target Planner: added {result.TargetNames.Count} target{(result.TargetNames.Count == 1 ? "" : "s")} to Target Scheduler project \"{result.ProjectName}\".");
                 object reply = new { ok = true, result, backup };
                 if (!string.IsNullOrEmpty(req.SendId)) {
                     sent[req.SendId] = new { ok = true, result, backup, repeat = true };

@@ -1,6 +1,6 @@
 {
-  "name": "Astro Mosaic Planner",
-  "short_name": "Mosaic Planner",
+  "name": "Astro Target Planner",
+  "short_name": "Target Planner",
   "description": "Plan targets and mosaics on real sky images, then send them to your rig.",
   "start_url": "../",
   "scope": "../",

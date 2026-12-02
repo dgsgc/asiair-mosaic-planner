@@ -1,4 +1,4 @@
-// The plate-solve relay for Astro Mosaic Planner.
+// The plate-solve relay for Astro Target Planner.
 //
 // astrometry.net's API sends no CORS headers, so a web page can't call it.
 // This Worker passes on exactly the requests the planner makes, and nothing

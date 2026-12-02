@@ -1,6 +1,6 @@
 # ASIAIR Plan Sender
 
-A small Mac app that puts complete plans from the [Astro Mosaic Planner](../README.md) into the ASIAIR app for Mac: every mosaic panel as a target, with its exposure lines. Each planner target becomes its own ASIAIR plan. You can do it in daylight with the ASIAIR on a desk; nothing is ever started.
+A small Mac app that puts complete plans from the [Astro Target Planner](../README.md) into the ASIAIR app for Mac: every mosaic panel as a target, with its exposure lines. Each planner target becomes its own ASIAIR plan. You can do it in daylight with the ASIAIR on a desk; nothing is ever started.
 
 It works the ASIAIR app the way you would, through macOS accessibility: it creates the plan, pastes the panels with the app's own Import, and adds the exposure lines to every panel (see [What it does](#what-it-does-and-doesnt-do)). ZWO's app does the actual saving to the ASIAIR.
 
@@ -12,11 +12,11 @@ You don't need to handle any files: in the planner (in your browser on the Mac),
 
 - A Mac with Apple silicon (M1 or later), macOS 13 or later. The ASIAIR app only runs on these.
 - The ASIAIR app for Mac, from the App Store, connected to your ASIAIR. Tested with ASIAIR app 3.0.0 and ASIAIR firmware 14.39 (2-panel plans with exposure lines at gain 100 and gain 0, sent to an ASIAIR Mini on 26 Nov 2026, from Plan Sender and from the planner app).
-- The [planner](https://dgsgc.github.io/astro-mosaic-planner/app/) open in a browser on the same Mac.
+- The [planner](https://dgsgc.github.io/astro-target-planner/app/) open in a browser on the same Mac.
 
 ## Install
 
-1. Download `ASIAIR-Plan-Sender.zip` from [its release](https://github.com/dgsgc/astro-mosaic-planner/releases/tag/sender-v0.1.7), unzip it, and move **ASIAIR Plan Sender** to Applications.
+1. Download `ASIAIR-Plan-Sender.zip` from [its release](https://github.com/dgsgc/astro-target-planner/releases/tag/sender-v0.1.7), unzip it, and move **ASIAIR Plan Sender** to Applications.
 2. **First opening:** the app isn't signed with a paid Apple developer certificate, so macOS warns about it. Right-click (or Control-click) the app and choose **Open**, then **Open** again. On recent macOS versions you may instead need System Settings → Privacy & Security → **Open Anyway**. You only do this once.
 3. **Allow it to operate other apps:** the first time, Plan Sender shows a button to open the right settings page. In System Settings → Privacy & Security → **Accessibility**, turn on **ASIAIR Plan Sender**. Updates keep this permission. If Plan Sender ever asks while it is switched on there, the setting belongs to an older copy: remove it with **−**, add the app again with **+** and switch it on.
 

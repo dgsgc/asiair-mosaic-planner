@@ -1,12 +1,14 @@
-# Astro Mosaic Planner
+# Astro Target Planner
 
 **Plan your targets and mosaics on real sky images during the day, then send them to your rig, exposures
 included.** It works with the ZWO ASIAIR, N.I.N.A.'s Target Scheduler and a Star Tracker Controller, and you
 can plan every rig side by side.
 
-**[Open the planner](https://dgsgc.github.io/astro-mosaic-planner/app/)** in any modern browser (Mac, Windows,
+**[Open the planner](https://dgsgc.github.io/astro-target-planner/app/)** in any modern browser (Mac, Windows,
 Linux, iPad). Free and open source (MIT). No account or cloud needed: your rigs and targets stay on your own device.
-([Project page](https://dgsgc.github.io/astro-mosaic-planner/))
+([Project page](https://dgsgc.github.io/astro-target-planner/))
+Formerly **Astro Mosaic Planner** (renamed 2 Dec 2026): old links forward here, and rigs, targets and pictures saved
+in your browser carry on as they were.
 
 ![A 2×2 mosaic of the North America and Pelican nebulae planned on DSS colour images, with NGC, IC and Sharpless labels](docs/screenshots/plan-a-mosaic.jpg)
 
@@ -53,7 +55,7 @@ The screenshots use example rigs and targets.
 
 | Your rig | What you need | Press |
 |---|---|---|
-| **ASIAIR** (Mac) | The ASIAIR app for Mac and the free [ASIAIR Plan Sender](https://github.com/dgsgc/astro-mosaic-planner/releases/tag/sender-v0.1.7) | **Send to ASIAIR**: the Plan Sender opens with your plans; press **Send to ASIAIR** there |
+| **ASIAIR** (Mac) | The ASIAIR app for Mac and the free [ASIAIR Plan Sender](https://github.com/dgsgc/astro-target-planner/releases/tag/sender-v0.1.7) | **Send to ASIAIR**: the Plan Sender opens with your plans; press **Send to ASIAIR** there |
 | **ASIAIR** (Windows, iPad, phone) | Nothing extra | **Paste into the ASIAIR app by hand**: scan the QR code with the phone or tablet running the ASIAIR app, tap **Copy** there and paste with **Import** |
 | **N.I.N.A. Target Scheduler** | The free [Mosaic Planner Bridge](nina-plugin/) plugin on the N.I.N.A. PC | **Send to N.I.N.A.**: a new tab opens in your browser to confirm; press **Add** |
 | **Star Tracker Controller** | Nothing extra | **Send**: a new tab opens on the controller's page to confirm; press **Save plan** |
