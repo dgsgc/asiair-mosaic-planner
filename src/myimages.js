@@ -18,12 +18,17 @@ const PREFS_KEY = 'asiair-mosaic-planner.images';
 const MAX_PICTURE_BYTES = 60e6;
 const MAX_SIDE = 2048;
 const RELAY = 'https://astro-plate-solve-relay.dgsgc.workers.dev';
+// The card waits this long; after that the picture stays in the list as
+// "solving" and is checked in the background until astrometry.net finishes.
 const SOLVE_TIMEOUT_MS = 10 * 60 * 1000;
+const PENDING_POLL_MS = 30 * 1000;
+const PENDING_GIVE_UP_MS = 24 * 3600 * 1000;
 const OUTLINE = '#3bb3a1';
 
 let A = null;
 let aladin = null;
 let goTo = () => {};
+let rigFields = () => [];
 let images = [];
 const urls = new Map();
 const onSky = new Set(); // ids of pictures drawn just now
@@ -238,25 +243,114 @@ async function jobSolution(jobId) {
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Send a picture to astrometry.net and wait for its plate solution: { jobId, solution }. */
-async function solve(blob, fileName, progress) {
+/**
+ * The width range to tell astrometry.net, from the person's rigs: from half the
+ * smallest rig's short side (a crop) to five times the largest rig's long side (a
+ * mosaic). It searches every scale otherwise, which is what makes wide fields slow.
+ * No rigs, no hint. If the picture isn't found with the hint, it's sent again without.
+ */
+function scaleHint() {
+  const fields = rigFields().filter((f) => f.width > 0 && f.height > 0);
+  if (!fields.length) return null;
+  const lower = 0.5 * Math.min(...fields.map((f) => Math.min(f.width, f.height)));
+  const upper = Math.min(180, 5 * Math.max(...fields.map((f) => Math.max(f.width, f.height))));
+  return { scale_units: 'degwidth', scale_type: 'ul', scale_lower: Number(lower.toFixed(3)), scale_upper: Number(upper.toFixed(2)) };
+}
+
+/** Send a picture to astrometry.net: its submission number. */
+async function submit(blob, fileName, hint) {
   const sub = await withSession('/api/upload', {
-    publicly_visible: 'n', allow_commercial_use: 'n', allow_modifications: 'n',
+    publicly_visible: 'n', allow_commercial_use: 'n', allow_modifications: 'n', ...(hint || {}),
   }, [['file', [blob, fileName]]]);
-  progress(0);
-  const start = Date.now();
-  while (Date.now() - start < SOLVE_TIMEOUT_MS) {
-    await wait(5000);
-    progress(Math.round((Date.now() - start) / 1000));
-    const s = await relayJson(`/api/submissions/${sub.subid}`);
-    const jobId = (s.jobs || []).find((j) => j);
-    if (s.error_message) throw new Error(`astrometry.net couldn’t take ${fileName}: ${s.error_message}`);
-    if (!jobId) continue;
-    const { status } = await relayJson(`/api/jobs/${jobId}`);
-    if (status === 'success') return { jobId, solution: await jobSolution(jobId) };
-    if (status === 'failure') throw new Error(`astrometry.net couldn’t find where ${fileName} is on the sky. Very small or very wide fields, or few stars, can do that.`);
+  if (!sub.subid) throw new Error('astrometry.net didn’t take the picture. Try again in a while.');
+  return sub.subid;
+}
+
+const FOUND_NOWHERE = (name) => `astrometry.net couldn’t find where ${name} is on the sky. Very small or very wide fields, or few stars, can do that.`;
+
+/**
+ * Look once at a picture being solved. 'waiting', 'done' (solution in place) or
+ * 'failed'. A picture sent with a width hint that isn't found is sent again without.
+ */
+async function checkSolving(rec) {
+  const job = rec.solving;
+  const s = await relayJson(`/api/submissions/${job.subid}`);
+  if (s.error_message) { job.failure = `astrometry.net couldn’t take ${rec.fileName}: ${s.error_message}`; return 'failed'; }
+  const jobId = (s.jobs || []).find((j) => j);
+  if (!jobId) return 'waiting';
+  if (job.jobId !== jobId) { job.jobId = jobId; saveImage(rec); }
+  const { status: state } = await relayJson(`/api/jobs/${jobId}`);
+  if (state === 'success') { await placeSolved(rec, jobId); return 'done'; }
+  if (state !== 'failure') return 'waiting';
+  if (job.hint && rec.solveBlob) {
+    // Perhaps it's wider or narrower than the rigs suggest: try again over every scale.
+    hiddenJob(jobId);
+    Object.assign(job, { subid: await submit(rec.solveBlob, rec.fileName, null), jobId: null, hint: false });
+    delete rec.solveBlob;
+    await saveImage(rec);
+    return 'waiting';
   }
-  throw new Error(`astrometry.net is taking a long time over ${fileName}. It may still finish: it will show here as an outline once it has (with the page reloaded).`);
+  job.failure = FOUND_NOWHERE(rec.fileName);
+  return 'failed';
+}
+
+/** The solution is in: put the picture on the sky. */
+async function placeSolved(rec, jobId) {
+  const solution = await jobSolution(jobId);
+  const wcs = wcsForPicture(solution, rec.w, rec.h);
+  if (!wcs) throw new Error('astrometry.net’s plate solution couldn’t be read.');
+  Object.assign(rec, { wcs, solution, jobId, ...placeOf(wcs, rec.w, rec.h) });
+  delete rec.solving;
+  delete rec.solveBlob;
+  await saveImage(rec);
+  renderList();
+  drawOutlines();
+}
+
+/** Forget a failed or abandoned picture being solved. */
+function dropSolving(rec) {
+  if (rec.solving?.jobId) hiddenJob(rec.solving.jobId);
+  images = images.filter((x) => x !== rec);
+  forgetImage(rec.id);
+  renderList();
+}
+
+/** A job of this browser's that the account sync should leave alone. */
+function hiddenJob(jobId) {
+  if (!jobId || prefs.hiddenJobs.includes(jobId)) return;
+  prefs.hiddenJobs = [...prefs.hiddenJobs, jobId];
+  savePrefs();
+}
+
+// Pictures still being solved after the card stopped waiting (or from an
+// earlier visit) are checked now and then while the page is open.
+const watched = new Set(); // ids the card is waiting on just now
+let pendingTimer = 0;
+function watchPending() {
+  clearTimeout(pendingTimer);
+  if (!images.some((r) => r.solving)) return;
+  pendingTimer = setTimeout(checkPending, PENDING_POLL_MS);
+}
+
+async function checkPending() {
+  for (const rec of images.filter((r) => r.solving && !watched.has(r.id))) {
+    if (Date.now() - rec.solving.started > PENDING_GIVE_UP_MS) {
+      dropSolving(rec);
+      message(`astrometry.net never finished ${rec.fileName}. Try adding it again.`);
+      continue;
+    }
+    try {
+      const result = await checkSolving(rec);
+      if (result === 'done') {
+        message(`${rec.name} is solved and on the sky.`);
+        refreshVisible();
+      } else if (result === 'failed') {
+        dropSolving(rec);
+        message(rec.solving.failure);
+      }
+    } catch { /* offline or busy: next time */ }
+  }
+  watchPending();
 }
 
 // ---- the account: solved pictures from other browsers ------------------------
@@ -268,7 +362,7 @@ async function syncAccount() {
   status('Checking your astrometry.net account…');
   try {
     const { jobs = [] } = await withSession('/api/myjobs/');
-    const known = new Set(images.map((r) => r.jobId).filter(Boolean));
+    const known = new Set(images.flatMap((r) => [r.jobId, r.solving?.jobId]).filter(Boolean));
     const hidden = new Set(prefs.hiddenJobs);
     const todo = jobs.filter((j) => !known.has(j) && !hidden.has(j));
     let added = 0;
@@ -276,6 +370,8 @@ async function syncAccount() {
       try {
         const info = await relayJson(`/api/jobs/${jobId}/info`);
         if (info.status !== 'success' || !info.calibration) continue;
+        // Being solved from this browser: it's placed by checkPending.
+        if (images.some((r) => r.solving && sameFile(r.fileName, info.original_filename))) continue;
         const solution = await jobSolution(jobId);
         const w = Number(solution.IMAGEW);
         const h = Number(solution.IMAGEH);
@@ -304,7 +400,7 @@ async function syncAccount() {
 const layerName = (id) => `mine-${id}`;
 
 function addLayer(rec) {
-  if (!aladin || !A || !rec.blob || onSky.has(rec.id)) return;
+  if (!aladin || !A || !rec.blob || rec.solving || onSky.has(rec.id)) return;
   if (!urls.has(rec.id)) urls.set(rec.id, URL.createObjectURL(rec.blob));
   onSky.add(rec.id);
   const layer = A.image(urls.get(rec.id), {
@@ -348,7 +444,7 @@ function refreshVisible() {
     fov = Math.max(...aladin.getFov());
   } catch { return; }
   for (const rec of images) {
-    if (!rec.blob) continue;
+    if (!rec.blob || rec.solving) continue;
     const near = rec.shown && (!Number.isFinite(rec.ra) || separation(ra, dec, rec.ra, rec.dec) < fov * 0.8 + (rec.fov || 1) * 0.8 + 0.5);
     // Pictures far smaller than the view would be specks: leave them as outlines.
     const bigEnough = !Number.isFinite(rec.fov) || rec.fov > fov / 60;
@@ -397,7 +493,7 @@ function drawOutlines() {
 
 const SOLVE_STEPS = ['Reading the picture', 'Sending it to astrometry.net', 'Finding where it is on the sky', 'Placing it on the sky'];
 const LOCAL_STEPS = ['Reading the picture', 'Placing it on the sky'];
-const pop = { steps: LOCAL_STEPS, step: 0, name: '', count: '', thumb: null, since: 0, clock: 0, showTimer: 0, hideTimer: 0, dismissed: false, error: '' };
+const pop = { steps: LOCAL_STEPS, step: 0, name: '', count: '', thumb: null, since: 0, clock: 0, showTimer: 0, hideTimer: 0, dismissed: false, error: '', later: false };
 
 function popRender() {
   const box = $('#solve-pop');
@@ -405,8 +501,8 @@ function popRender() {
   const solving = pop.steps === SOLVE_STEPS;
   const secs = pop.since ? Math.round((Date.now() - pop.since) / 1000) : 0;
   const done = pop.step >= pop.steps.length;
-  const title = pop.error ? `Couldn’t add ${pop.name}` : done ? `${pop.name} is on the sky` : solving ? `Solving ${pop.name}` : `Adding ${pop.name}`;
-  box.classList.toggle('is-error', !!pop.error);
+  const title = pop.later ? `Still solving ${pop.name}` : pop.error ? `Couldn’t add ${pop.name}` : done ? `${pop.name} is on the sky` : solving ? `Solving ${pop.name}` : `Adding ${pop.name}`;
+  box.classList.toggle('is-error', !!pop.error && !pop.later);
   box.classList.toggle('is-done', done && !pop.error);
   box.replaceChildren(...[
     el('div', { class: 'solve-pop-head' },
@@ -415,7 +511,7 @@ function popRender() {
         el('strong', {}, title),
         pop.count ? el('span', { class: 'solve-pop-count' }, pop.count) : null)),
     pop.error
-      ? el('p', { class: 'solve-pop-error' }, pop.error)
+      ? el('p', { class: pop.later ? 'solve-pop-note' : 'solve-pop-error' }, pop.error)
       : el('ol', { class: 'solve-pop-steps' }, ...pop.steps.map((text, i) => el('li', { class: i < pop.step ? 'done' : i === pop.step ? 'now' : '' },
         el('span', { class: 'solve-pop-mark', 'aria-hidden': 'true' }),
         el('span', {}, text, i === pop.step && solving && i === 2 ? el('span', { class: 'solve-pop-secs' }, ` · ${secs} s`) : null)))),
@@ -447,7 +543,7 @@ function popClose() {
 /** A new file: the card shows if reading takes a moment, or as soon as solving starts. */
 function popStart(name, count) {
   clearTimeout(pop.hideTimer);
-  Object.assign(pop, { steps: LOCAL_STEPS, step: 0, name, count, thumb: null, since: 0, dismissed: false, error: '' });
+  Object.assign(pop, { steps: LOCAL_STEPS, step: 0, name, count, thumb: null, since: 0, dismissed: false, error: '', later: false });
   if ($('#solve-pop')?.hidden === false) popRender();
   else pop.showTimer = setTimeout(popOpen, 400);
 }
@@ -472,6 +568,13 @@ function popDone() {
   if ($('#solve-pop')?.hidden !== false) return;
   popRender();
   pop.hideTimer = setTimeout(popClose, 2200);
+}
+
+/** The card stops waiting, but the picture is still being solved. */
+function popLater(text) {
+  popFail(text);
+  pop.later = true;
+  popRender();
 }
 
 function popFail(text) {
@@ -515,6 +618,7 @@ function removeImage(rec) {
   urls.delete(rec.id);
   images = images.filter((x) => x !== rec);
   forgetImage(rec.id);
+  if (rec.solving) { hiddenJob(rec.solving.jobId); renderList(); return; }
   if (rec.jobId) {
     // Don't bring it back from the account in this browser.
     prefs.hiddenJobs = [...new Set([...prefs.hiddenJobs, rec.jobId])];
@@ -532,7 +636,8 @@ function renderSummary() {
   if (!box) return;
   const n = images.length;
   const pictures = images.filter((r) => r.blob).length;
-  const shown = images.filter((r) => r.blob && r.shown).length;
+  const shown = images.filter((r) => r.blob && r.shown && !r.solving).length;
+  const solving = images.filter((r) => r.solving).length;
   const outlinesOnly = n - pictures;
   $('#image-manage').textContent = n ? `Manage (${n})…` : 'Manage…';
   $('#image-none').hidden = n > 0;
@@ -542,7 +647,9 @@ function renderSummary() {
       : 'Plate-solved FITS or XISF, or a JPEG or PNG with AVM coordinates. To have other pictures solved, add your astrometry.net key under Manage.';
     return;
   }
-  const parts = [`${pictures} picture${pictures === 1 ? '' : 's'}${pictures && shown < pictures ? `, ${shown} shown` : ''}`];
+  const placed = pictures - solving;
+  const parts = [`${placed} picture${placed === 1 ? '' : 's'}${placed && shown < placed ? `, ${shown} shown` : ''}`];
+  if (solving) parts.push(`${solving} being solved`);
   if (outlinesOnly) parts.push(`${outlinesOnly} outline${outlinesOnly === 1 ? '' : 's'} from your astrometry.net account`);
   box.textContent = `${parts.join(', ')}.`;
 }
@@ -582,6 +689,12 @@ function renderList() {
       type: 'button', class: 'ghost small', title: `Remove ${rec.name} from this browser`, 'aria-label': `Remove ${rec.name}`,
       onclick: () => removeImage(rec),
     }, '✕');
+    if (rec.solving) {
+      return el('li', { class: 'solving', title: `${rec.name}: astrometry.net is still working out where it is. It goes on the sky by itself once it’s found.` },
+        el('span', { class: 'image-name' }, el('span', { class: 'solving-mark', 'aria-hidden': 'true' }), el('span', {}, rec.name)),
+        el('span', { class: 'hint outline-note' }, 'solving…'),
+        removeButton);
+    }
     if (!rec.blob) {
       return el('li', { class: 'outline-only', title: `${rec.name}: solved in your astrometry.net account. Add the file (${rec.fileName}) to see the picture here.` },
         el('span', { class: 'image-name' }, el('span', { class: 'outline-mark', 'aria-hidden': 'true' }), el('span', {}, rec.name)),
@@ -654,13 +767,43 @@ async function addFile(file, count) {
     if (!prefs.key) throw new Error(`${file.name} ${NO_SOLUTION_NO_KEY}`);
     popStep(1, { solving: true, thumb });
     const copy = await read.solveCopy();
-    const { jobId, solution } = await solve(copy, file.name, () => {
-      popStep(2, { solving: true });
-    });
+    const hint = scaleHint();
+    const subid = await submit(copy, file.name, hint);
+    // Kept as "solving" from here on, so it isn't lost if the page is closed.
+    const rec = { ...base, wcs: null, solving: { subid, jobId: null, hint: !!hint, started: Date.now() }, ...(hint ? { solveBlob: copy } : {}) };
+    images.push(rec);
+    await saveImage(rec);
+    renderList();
+    popStep(2, { solving: true });
+    watched.add(rec.id);
+    try {
+      const start = Date.now();
+      let errors = 0;
+      for (;;) {
+        await wait(5000);
+        if (!images.includes(rec)) { popClose(); return; } // removed meanwhile
+        if (Date.now() - start > SOLVE_TIMEOUT_MS) {
+          popLater(`astrometry.net is taking a long time over ${file.name}. It’s in Your images as “solving”, and goes on the sky by itself once it’s found (while the planner is open, now or later).`);
+          return;
+        }
+        let result;
+        try { result = await checkSolving(rec); errors = 0; } catch (err) {
+          if (++errors < 4) continue;
+          popLater(`${err.message} ${file.name} stays in Your images as “solving” and is checked again later.`);
+          return;
+        }
+        if (result === 'waiting') continue;
+        if (result === 'failed') { dropSolving(rec); throw new Error(rec.solving.failure); }
+        break;
+      }
+    } finally {
+      watched.delete(rec.id);
+      watchPending();
+    }
     popStep(3, { solving: true });
-    const wcs = wcsForPicture(solution, read.w, read.h);
-    if (!wcs) throw new Error('astrometry.net’s plate solution couldn’t be read.');
-    await addRecord({ ...base, wcs, solution, jobId, ...placeOf(wcs, read.w, read.h) });
+    goTo(rec.ra, rec.dec, (rec.fov || 1) * 1.3);
+    refreshVisible();
+    skyMoved();
     message('');
     popDone();
   } finally {
@@ -703,9 +846,10 @@ function setupKey() {
 }
 
 /** Set up the Your images list. goTo(ra, dec, fov) moves the view without moving a target. */
-export async function setupMyImages({ aladinLib, goTo: go }) {
+export async function setupMyImages({ aladinLib, goTo: go, rigFields: fields }) {
   A = aladinLib;
   goTo = go;
+  if (fields) rigFields = fields;
   loadPrefs();
   const input = $('#image-file');
   $('#image-add').addEventListener('click', () => input.click());
@@ -721,6 +865,7 @@ export async function setupMyImages({ aladinLib, goTo: go }) {
   renderList();
   if (aladin) { drawOutlines(); refreshVisible(); }
   if (prefs.key) syncAccount();
+  if (prefs.key) checkPending();
 }
 
 /** Once the sky view is running: draw outlines and the pictures near the view. */

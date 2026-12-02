@@ -3649,6 +3649,8 @@ setupMyImages({
     aladin.gotoRaDec(ra, dec);
     aladin.setFoV(Math.min(180, Math.max(0.05, fov)));
   },
+  // The rigs' fields tell astrometry.net roughly how wide a picture can be.
+  rigFields: () => state.rigs.map((r) => rigFov(r)),
 });
 changed();
 progressFromAddress();

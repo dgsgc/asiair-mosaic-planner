@@ -481,6 +481,10 @@ a:hover { text-decoration-thickness: 2px; }
 .image-list li.outline-only .image-name span:last-child { color: var(--muted); }
 .outline-mark { flex: none; width: 12px; height: 9px; border: 1.5px solid #3bb3a1; border-radius: 2px; }
 .outline-note { font-size: 11px; margin: 0 4px 0 0; }
+.image-list li.solving .image-name span:last-child { color: var(--muted); }
+.solving-mark { flex: none; width: 10px; height: 10px; border: 1.5px solid #3bb3a1; border-right-color: transparent; border-radius: 50%; animation: solving-spin 1s linear infinite; }
+@keyframes solving-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .solving-mark { animation: none; } }
 .anet { font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 8px; }
 .anet summary { cursor: pointer; color: var(--text); font-weight: 500; }
 .anet[open] summary { margin-bottom: 6px; }
