@@ -488,3 +488,39 @@ a:hover { text-decoration-thickness: 2px; }
 .anet-key { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
 .anet-key input { flex: 1 1 auto; min-width: 0; }
 .anet-warn strong { color: var(--text); font-weight: 600; }
+
+/* Progress card over the sky while a picture is read and solved (dark in both themes, like the time bar). */
+.solve-pop { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 30; width: min(360px, calc(100% - 32px)); padding: 14px 16px 12px; border-radius: 12px; background: rgb(14 18 24 / 0.95); border: 1px solid rgb(255 255 255 / 0.14); color: #e6e9ee; box-shadow: 0 12px 36px rgb(0 0 0 / 0.55); display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+.solve-pop[hidden] { display: none; }
+.solve-pop.is-error { border-color: var(--danger); }
+.solve-pop-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.solve-pop-thumb { flex: none; width: 64px; height: 48px; object-fit: cover; border-radius: 6px; background: #20262e; border: 1px solid rgb(255 255 255 / 0.12); }
+.solve-pop-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.solve-pop-title strong { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.solve-pop-count { font-size: 11px; color: #9aa4b0; letter-spacing: 0.04em; }
+.solve-pop-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.solve-pop-steps li { display: flex; align-items: center; gap: 9px; color: #7d8794; }
+.solve-pop-steps li.done, .solve-pop-steps li.now { color: #e6e9ee; }
+.solve-pop-mark { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid #4a535e; box-sizing: border-box; }
+.solve-pop-steps li.done .solve-pop-mark { background: #3bb3a1; border-color: #3bb3a1; position: relative; }
+.solve-pop-steps li.done .solve-pop-mark::after { content: ''; position: absolute; left: 3.5px; top: 1px; width: 3px; height: 6px; border: solid #0e1218; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.solve-pop-steps li.now .solve-pop-mark { border-color: #3bb3a1; border-top-color: transparent; animation: solve-spin 0.9s linear infinite; }
+.solve-pop-secs { color: #9aa4b0; font-variant-numeric: tabular-nums; }
+.solve-pop-bar { height: 3px; border-radius: 2px; background: #252c35; overflow: hidden; }
+.solve-pop-bar span { display: block; height: 100%; width: 35%; border-radius: 2px; background: #3bb3a1; animation: solve-slide 1.4s ease-in-out infinite; }
+.solve-pop-note { margin: 0; font-size: 12px; color: #9aa4b0; line-height: 1.4; }
+.solve-pop-error { margin: 0; line-height: 1.45; color: #f1c7c7; }
+.solve-pop-actions { display: flex; justify-content: flex-end; }
+.solve-pop-actions button.ghost { color: #e6e9ee; border-color: #3a424c; }
+.solve-pop.is-done .solve-pop-title strong::before { content: '✓ '; color: #3bb3a1; }
+@keyframes solve-spin { to { transform: rotate(360deg); } }
+@keyframes solve-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(290%); } }
+@media (prefers-reduced-motion: reduce) {
+  .solve-pop-steps li.now .solve-pop-mark { animation: none; border-top-color: #3bb3a1; }
+  .solve-pop-bar span { animation: none; width: 100%; opacity: 0.5; }
+}
+@media (max-width: 560px) {
+  /* Phones: the sky is at the top of the page and you're usually scrolled down to
+     Your images, so the card floats at the bottom of the screen instead. */
+  .solve-pop { position: fixed; top: auto; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 12px 14px 10px; gap: 8px; background: rgb(14 18 24); }
+}

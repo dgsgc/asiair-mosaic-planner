@@ -243,6 +243,7 @@ async function solve(blob, fileName, progress) {
   const sub = await withSession('/api/upload', {
     publicly_visible: 'n', allow_commercial_use: 'n', allow_modifications: 'n',
   }, [['file', [blob, fileName]]]);
+  progress(0);
   const start = Date.now();
   while (Date.now() - start < SOLVE_TIMEOUT_MS) {
     await wait(5000);
@@ -390,6 +391,98 @@ function drawOutlines() {
   }
 }
 
+// ---- the progress card over the sky ---------------------------------------------
+// Shows what's happening while a picture is read and solved: astrometry.net can
+// take a minute or two, and the list's status line is easy to miss.
+
+const SOLVE_STEPS = ['Reading the picture', 'Sending it to astrometry.net', 'Finding where it is on the sky', 'Placing it on the sky'];
+const LOCAL_STEPS = ['Reading the picture', 'Placing it on the sky'];
+const pop = { steps: LOCAL_STEPS, step: 0, name: '', count: '', thumb: null, since: 0, clock: 0, showTimer: 0, hideTimer: 0, dismissed: false, error: '' };
+
+function popRender() {
+  const box = $('#solve-pop');
+  if (!box) return;
+  const solving = pop.steps === SOLVE_STEPS;
+  const secs = pop.since ? Math.round((Date.now() - pop.since) / 1000) : 0;
+  const done = pop.step >= pop.steps.length;
+  const title = pop.error ? `Couldn’t add ${pop.name}` : done ? `${pop.name} is on the sky` : solving ? `Solving ${pop.name}` : `Adding ${pop.name}`;
+  box.classList.toggle('is-error', !!pop.error);
+  box.classList.toggle('is-done', done && !pop.error);
+  box.replaceChildren(...[
+    el('div', { class: 'solve-pop-head' },
+      pop.thumb ? el('img', { class: 'solve-pop-thumb', src: pop.thumb, alt: '' }) : el('span', { class: 'solve-pop-thumb blank', 'aria-hidden': 'true' }),
+      el('div', { class: 'solve-pop-title' },
+        el('strong', {}, title),
+        pop.count ? el('span', { class: 'solve-pop-count' }, pop.count) : null)),
+    pop.error
+      ? el('p', { class: 'solve-pop-error' }, pop.error)
+      : el('ol', { class: 'solve-pop-steps' }, ...pop.steps.map((text, i) => el('li', { class: i < pop.step ? 'done' : i === pop.step ? 'now' : '' },
+        el('span', { class: 'solve-pop-mark', 'aria-hidden': 'true' }),
+        el('span', {}, text, i === pop.step && solving && i === 2 ? el('span', { class: 'solve-pop-secs' }, ` · ${secs} s`) : null)))),
+    !pop.error && !done ? el('div', { class: 'solve-pop-bar', 'aria-hidden': 'true' }, el('span')) : null,
+    !pop.error && !done && solving ? el('p', { class: 'solve-pop-note' }, 'Usually under a minute or two. You can keep using the planner meanwhile.') : null,
+    !done || pop.error ? el('div', { class: 'solve-pop-actions' },
+      el('button', { type: 'button', class: 'ghost small', onclick: () => { pop.dismissed = true; popClose(); } }, pop.error ? 'Close' : 'Hide')) : null,
+  ].filter(Boolean));
+}
+
+function popOpen() {
+  clearTimeout(pop.showTimer);
+  if (pop.dismissed) return;
+  const box = $('#solve-pop');
+  if (!box) return;
+  box.hidden = false;
+  popRender();
+}
+
+function popClose() {
+  clearTimeout(pop.showTimer);
+  clearTimeout(pop.hideTimer);
+  clearInterval(pop.clock);
+  pop.clock = 0;
+  const box = $('#solve-pop');
+  if (box) box.hidden = true;
+}
+
+/** A new file: the card shows if reading takes a moment, or as soon as solving starts. */
+function popStart(name, count) {
+  clearTimeout(pop.hideTimer);
+  Object.assign(pop, { steps: LOCAL_STEPS, step: 0, name, count, thumb: null, since: 0, dismissed: false, error: '' });
+  if ($('#solve-pop')?.hidden === false) popRender();
+  else pop.showTimer = setTimeout(popOpen, 400);
+}
+
+function popStep(step, { solving = false, thumb } = {}) {
+  if (solving && pop.steps !== SOLVE_STEPS) { pop.steps = SOLVE_STEPS; popOpen(); }
+  if (thumb) pop.thumb = thumb;
+  pop.step = step;
+  if (solving && step === 2 && !pop.since) {
+    pop.since = Date.now();
+    pop.clock = setInterval(() => { if ($('#solve-pop')?.hidden === false) popRender(); }, 1000);
+  }
+  if ($('#solve-pop')?.hidden === false) popRender();
+}
+
+/** Finished: say so briefly (only if the card was showing). */
+function popDone() {
+  clearTimeout(pop.showTimer);
+  clearInterval(pop.clock);
+  pop.clock = 0;
+  pop.step = pop.steps.length;
+  if ($('#solve-pop')?.hidden !== false) return;
+  popRender();
+  pop.hideTimer = setTimeout(popClose, 2200);
+}
+
+function popFail(text) {
+  clearTimeout(pop.showTimer);
+  clearInterval(pop.clock);
+  pop.clock = 0;
+  pop.error = text;
+  pop.dismissed = false;
+  popOpen();
+}
+
 // ---- the list -------------------------------------------------------------------
 
 function message(text) {
@@ -484,56 +577,70 @@ async function addRecord(rec) {
   skyMoved();
 }
 
-async function addFile(file) {
+async function addFile(file, count) {
+  popStart(file.name, count);
   message(`Reading ${file.name}…`);
   // Let the message show before the (sometimes long) read.
   await wait(30);
   const read = await readImageFile(file);
-  const base = { id: newId(), shown: true, opacity: 0.85, added: Date.now(), ...read };
-  delete base.solveCopy;
-  delete base.pcl;
-  if (read.wcs) {
-    await addRecord({ ...base, ...placeOf(read.wcs, read.w, read.h) });
+  const thumb = URL.createObjectURL(read.blob);
+  try {
+    const base = { id: newId(), shown: true, opacity: 0.85, added: Date.now(), ...read };
+    delete base.solveCopy;
+    delete base.pcl;
+    if (read.wcs || read.avm) {
+      popStep(1, { thumb });
+      await addRecord(read.wcs ? { ...base, ...placeOf(read.wcs, read.w, read.h) } : { ...base, ra: read.avm.ra, dec: read.avm.dec, fov: read.avm.fov });
+      message('');
+      popDone();
+      return;
+    }
+    // Already solved in the account (from another browser): attach the picture, no new solve.
+    const known = images.find((r) => r.jobId && r.solution && !r.blob && sameFile(r.fileName, file.name));
+    if (known) {
+      popStep(1, { thumb });
+      Object.assign(known, { blob: read.blob, format: read.format, w: read.w, h: read.h, size: read.size, shown: true });
+      known.wcs = wcsForPicture(known.solution, read.w, read.h);
+      Object.assign(known, placeOf(known.wcs, read.w, read.h));
+      await saveImage(known);
+      renderList();
+      drawOutlines();
+      goTo(known.ra, known.dec, known.fov * 1.3);
+      refreshVisible();
+      message('');
+      popDone();
+      return;
+    }
+    if (read.pcl) throw new Error(`${file.name} keeps its plate solution only in PixInsight’s own form. Save it as FITS from PixInsight, which writes the solution as FITS keywords${prefs.key ? '' : ', or add your astrometry.net key under Your images to have it solved there'}.`);
+    if (!prefs.key) throw new Error(`${file.name} ${NO_SOLUTION_NO_KEY}`);
+    popStep(1, { solving: true, thumb });
+    message(`Sending ${file.name} to astrometry.net to be solved…`);
+    const copy = await read.solveCopy();
+    const { jobId, solution } = await solve(copy, file.name, (s) => {
+      popStep(2, { solving: true });
+      message(`astrometry.net is solving ${file.name}… ${s} s (usually under a minute or two)`);
+    });
+    popStep(3, { solving: true });
+    const wcs = wcsForPicture(solution, read.w, read.h);
+    if (!wcs) throw new Error('astrometry.net’s plate solution couldn’t be read.');
+    await addRecord({ ...base, wcs, solution, jobId, ...placeOf(wcs, read.w, read.h) });
     message('');
-    return;
+    popDone();
+  } finally {
+    // The card keeps its own copy of the address until it closes.
+    setTimeout(() => URL.revokeObjectURL(thumb), 60000);
   }
-  if (read.avm) {
-    await addRecord({ ...base, ra: read.avm.ra, dec: read.avm.dec, fov: read.avm.fov });
-    message('');
-    return;
-  }
-  // Already solved in the account (from another browser): attach the picture, no new solve.
-  const known = images.find((r) => r.jobId && r.solution && !r.blob && sameFile(r.fileName, file.name));
-  if (known) {
-    Object.assign(known, { blob: read.blob, format: read.format, w: read.w, h: read.h, size: read.size, shown: true });
-    known.wcs = wcsForPicture(known.solution, read.w, read.h);
-    Object.assign(known, placeOf(known.wcs, read.w, read.h));
-    await saveImage(known);
-    renderList();
-    drawOutlines();
-    goTo(known.ra, known.dec, known.fov * 1.3);
-    refreshVisible();
-    message('');
-    return;
-  }
-  if (read.pcl) throw new Error(`${file.name} keeps its plate solution only in PixInsight’s own form. Save it as FITS from PixInsight, which writes the solution as FITS keywords${prefs.key ? '' : ', or add your astrometry.net key below to have it solved there'}.`);
-  if (!prefs.key) throw new Error(`${file.name} ${NO_SOLUTION_NO_KEY}`);
-  message(`Sending ${file.name} to astrometry.net to be solved…`);
-  const copy = await read.solveCopy();
-  const { jobId, solution } = await solve(copy, file.name, (s) => message(`astrometry.net is solving ${file.name}… ${s} s (usually under a minute or two)`));
-  const wcs = wcsForPicture(solution, read.w, read.h);
-  if (!wcs) throw new Error('astrometry.net’s plate solution couldn’t be read.');
-  await addRecord({ ...base, wcs, solution, jobId, ...placeOf(wcs, read.w, read.h) });
-  message('');
 }
 
 async function addFiles(files) {
   message('');
-  for (const file of files) {
+  for (const [i, file] of files.entries()) {
     try {
-      await addFile(file);
+      await addFile(file, files.length > 1 ? `${i + 1} of ${files.length}` : '');
     } catch (err) {
-      message(err instanceof RangeError || /memory|allocation/i.test(String(err)) ? `${file.name} is too big for this browser to read.` : (err.message || String(err)));
+      const text = err instanceof RangeError || /memory|allocation/i.test(String(err)) ? `${file.name} is too big for this browser to read.` : (err.message || String(err));
+      message(text);
+      popFail(text);
       return;
     }
   }
