@@ -317,10 +317,22 @@ function load(file) {
 export function skyLayers(A, aladin) {
   const made = new Map();
 
+  // Drawings that are only there to look at: Aladin redraws any shape the
+  // pointer comes near in a brighter outline, which turns the see-through glow
+  // and shading patches into stray shapes. Shapes added here never count as hovered or clicked.
+  function quiet(overlay) {
+    const add = overlay.add.bind(overlay);
+    overlay.add = (shape, ...rest) => {
+      for (const one of [].concat(shape)) one.isInStroke = () => false;
+      return add(shape, ...rest);
+    };
+    return overlay;
+  }
+
   async function make(id) {
     if (id === 'lines' || id === 'borders') {
       const data = await load(id === 'lines' ? 'constellations.lines.json' : 'constellations.borders.json');
-      const overlay = A.graphicOverlay({ color: COLOURS[id], lineWidth: id === 'lines' ? 1.2 : 1, opacity: id === 'lines' ? 0.55 : 0.5 });
+      const overlay = quiet(A.graphicOverlay({ color: COLOURS[id], lineWidth: id === 'lines' ? 1.2 : 1, opacity: id === 'lines' ? 0.55 : 0.5 }));
       aladin.addOverlay(overlay);
       const fill = id === 'lines' ? greatCircle : alongRaDec;
       for (const f of data.features) {
@@ -355,7 +367,7 @@ export function skyLayers(A, aladin) {
     }
     if (byId.get(id)?.local) {
       const colour = COLOURS[id];
-      const shapes = A.graphicOverlay({ color: colour, lineWidth: id === 'altaz' ? 1 : 1.5, opacity: id === 'altaz' ? 0.55 : 0.85 });
+      const shapes = quiet(A.graphicOverlay({ color: colour, lineWidth: id === 'altaz' ? 1 : 1.5, opacity: id === 'altaz' ? 0.55 : 0.85 }));
       aladin.addOverlay(shapes);
       const labels = A.catalog({ name: 'Local sky', sourceSize: 0, color: 'rgba(0,0,0,0)', displayLabel: true, labelColumn: 'label', labelColor: colour, labelFont: id === 'horizon' ? '13px sans-serif' : '11px sans-serif' });
       aladin.addCatalog(labels);
@@ -369,7 +381,7 @@ export function skyLayers(A, aladin) {
     }
     if (id === 'solar') {
       const colour = COLOURS.planets;
-      const shapes = A.graphicOverlay({ color: colour, lineWidth: 1 });
+      const shapes = quiet(A.graphicOverlay({ color: colour, lineWidth: 1 }));
       aladin.addOverlay(shapes);
       const marks = A.catalog({ name: 'Moon and planets', shape: 'circle', sourceSize: 8, color: colour, displayLabel: true, labelColumn: 'label', labelColor: colour, labelFont: '12px sans-serif' });
       const moonMark = A.catalog({ name: 'Moon and planets', sourceSize: 0, color: 'rgba(0,0,0,0)', displayLabel: true, labelColumn: 'label', labelColor: colour, labelFont: '12px sans-serif' });
@@ -733,7 +745,7 @@ export function skyLayers(A, aladin) {
   function drawGround() {
     if (!ground) {
       if (!upright()) return;
-      ground = A.graphicOverlay({ color: 'rgba(0,0,0,0)', lineWidth: 0 });
+      ground = quiet(A.graphicOverlay({ color: 'rgba(0,0,0,0)', lineWidth: 0 }));
       aladin.addOverlay(ground);
     }
     ground.removeAll();
