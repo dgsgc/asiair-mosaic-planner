@@ -111,7 +111,7 @@ there. It stores the panels and the first Light line; nothing moves until you st
   hydrogen-alpha map for faint nebulae. For the southern sky: Hα of the southern Milky Way (SHS, sharp; not the
   Magellanic Clouds), Hα of the whole south (SHASSA, coarse, for wide fields such as the Gum Nebula), and two mixes
   made in the browser, since there's no southern OIII or SII survey: Hα in red with the DSS blue plates in cyan
-  (HOO-like; the blue plates' band takes in OIII but also the stars' blue light), and DSS colour with Hα added in red. **Show** adds a coordinate grid and constellations; **Objects** labels
+  (HOO-like; the blue plates' band takes in OIII but also the stars' blue light), and DSS colour with Hα added in red. **Plain** shows no survey at all, just a dark sky, so your own pictures, their outlines and your frames stand out. **Show** adds a coordinate grid and constellations; **Objects** labels
   Messier, NGC, IC, Sharpless, LBN, LDN, Barnard and other catalogues. Zoomed in, each labelled object is
   outlined at its catalogue size (galaxies as ellipses at their angle), so you can see how much of the frame it
   fills; **Outlines** turns them off. **PGC** labels the smaller galaxies too (HyperLEDA's PGC catalogue, about a

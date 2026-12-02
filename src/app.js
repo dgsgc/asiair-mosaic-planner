@@ -239,10 +239,46 @@ async function pickSurveyUrl(id) {
   }
 }
 
+// Plain: no survey, just a dark sky, so your own pictures (and the outlines,
+// frames and labels) stand out. The survey layer stays but is hidden.
+const PLAIN = 'plain';
+const PLAIN_SKY = 'rgb(9, 12, 17)';
+const ALADIN_BACKGROUND = 'rgb(60, 60, 60)'; // Aladin's own, seen around the sky at wide fields
+
+// Plain hides the survey by making the base layer see-through. Aladin keeps
+// each survey's layer once loaded and hands the same one back later, so the
+// hidden layer is made opaque again as soon as anything else is chosen.
+let hiddenBase = null;
+function unhideBase() {
+  try { hiddenBase?.setOpacity(1); } catch { /* already gone */ }
+  hiddenBase = null;
+}
+
 let surveyRequest = 0;
 async function showSurvey(id) {
   const box = $('#sky-error');
   const request = ++surveyRequest;
+  if (id === PLAIN) {
+    box.hidden = true;
+    showCredits(id);
+    clearMix();
+    // At start-up Aladin's first survey is still being put in place, so this
+    // is done again for a few seconds, unless another survey is chosen.
+    const hide = () => {
+      if (request !== surveyRequest) return;
+      try {
+        const base = aladin?.getBaseImageLayer();
+        if (base && base !== hiddenBase) { unhideBase(); hiddenBase = base; }
+        hiddenBase?.setOpacity(0);
+        aladin?.setBackgroundColor(PLAIN_SKY);
+      } catch { /* not ready */ }
+    };
+    hide();
+    for (const ms of [300, 1000, 2500, 5000]) setTimeout(hide, ms);
+    return;
+  }
+  unhideBase();
+  try { aladin?.setBackgroundColor(ALADIN_BACKGROUND); } catch { /* not ready */ }
   if (isMix(id)) { await showMix(id, request); return; }
   const url = await pickSurveyUrl(id);
   if (request !== surveyRequest) return; // another survey was chosen meanwhile
