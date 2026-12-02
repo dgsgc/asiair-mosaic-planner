@@ -201,6 +201,10 @@ const SURVEY_LOOK = {
   // Data tiles here too: Aladin only adds a layer onto the one below when it's
   // drawn from data, not from ready-made JPEG tiles.
   'CDS/P/DSS2/blue': { imgFormat: 'fits', minCut: 6000, maxCut: 20000, stretch: 'asinh' },
+  // Mellinger comes only as JPEG tiles with a light grey sky: darken the sky, keep the Milky Way.
+  // Mellinger comes only as JPEG tiles, with a light grey sky: a gamma curve darkens
+  // the background and keeps the faint stars and the Milky Way (cuts would clip them).
+  'P/Mellinger/color': { gamma: 1.7 },
 };
 let mixLayers = [];   // names of the layers added over the base one
 // Aladin has no plain one-colour maps, so the mixes' tints are made once: black to the colour.
