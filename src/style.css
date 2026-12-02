@@ -560,3 +560,16 @@ a:hover { text-decoration-thickness: 2px; }
 .season-text { margin: 4px 0 0; }
 .done-left { display: flex; gap: 6px; align-items: center; }
 .done-row button { white-space: nowrap; }
+
+/* First-time tour */
+.brand-btns { display: flex; gap: 6px; align-items: center; flex: none; }
+.tour-back { position: fixed; inset: 0; z-index: 1000; }
+.tour-shade { position: fixed; background: rgb(0 0 0 / 0.6); }
+.tour-hole { position: fixed; z-index: 1001; border-radius: 10px; pointer-events: none; box-shadow: 0 0 0 2px var(--accent); }
+.tour-card { position: fixed; z-index: 1002; background: var(--panel); color: var(--text); border: 1px solid var(--accent); border-radius: 12px; padding: 14px 16px 12px; box-shadow: 0 14px 40px rgb(0 0 0 / 0.5); }
+.tour-card h2 { margin: 2px 0 6px; font-size: 16px; text-transform: none; letter-spacing: normal; }
+.tour-card p { margin: 0 0 8px; color: var(--muted); }
+.tour-card b { color: var(--text); }
+.tour-step { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.tour-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
+.tour-nav { display: flex; gap: 6px; }

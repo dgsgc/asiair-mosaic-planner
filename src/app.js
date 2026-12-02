@@ -12,6 +12,7 @@ import { nightSamples, nightSummary, darkness, moonIllumination, moonWaxing, moo
 import { parseHorizon, stellariumOptions, horizonRange } from './horizon.js';
 import { finishPlan, monthHours, bestMonths } from './season.js';
 import { shareHash, readShare } from './share.js';
+import { startTour } from './tour.js';
 import { nameIndex, findLocal, sesameQueries, squash } from './search.js';
 import { mapFilters } from './filters.js';
 import { encodeHand } from './handoff.js';
@@ -25,6 +26,7 @@ const PALETTE = ['#ff5c5c', '#4fc3f7', '#ffd54f', '#81c784', '#ba68c8', '#ff8a65
 
 // ---- state ---------------------------------------------------------------
 const STORE_KEY = 'asiair-mosaic-planner.v1';
+const TOUR_KEY = 'asiair-mosaic-planner.tour';
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 function defaultState() {
@@ -121,6 +123,8 @@ function loadState() {
   return defaultState();
 }
 
+// A browser with nothing saved yet: the first visit, which gets the tour.
+const firstVisit = (() => { try { return !localStorage.getItem(STORE_KEY); } catch { return false; } })();
 let state = loadState();
 function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch { /* fine: nothing kept */ }
@@ -3944,3 +3948,49 @@ shareFromAddress();
 window.addEventListener('hashchange', () => { progressFromAddress(); shareFromAddress(); });
 initSky();
 showWaitingOnOpen();
+setupTour();
+
+// ---- First-time tour ----
+
+
+function tourSteps() {
+  const touch = matchMedia('(pointer: coarse)').matches;
+  return [
+    { title: 'Welcome to the Astro Mosaic Planner',
+      text: '<p>Frame targets and mosaics on real sky images, see when they’re up from your garden, and send them to your rig: the ASIAIR app, N.I.N.A. or a Star Tracker Controller.</p><p>A quick look round takes under a minute.</p>' },
+    { target: '#rigs-card', title: 'Start with your rig',
+      text: '<p>Pick your telescope, reducer and camera from the lists, and say what runs it. Frames on the sky are then the right size.</p><p>Add the rig’s site too: it gives darkness, the Moon, the meridian and your own horizon for every target.</p>' },
+    { target: '#search-form', title: 'Find a target',
+      text: '<p>Type a name or catalogue number (M31, Soul Nebula, Sh2-155) or RA and Dec. Your rig’s frame is drawn on it; add it as one frame or as a mosaic.</p>' },
+    { target: '#aladin', title: 'Frame it on the sky',
+      text: `<p>${touch ? 'Drag to move round the sky and pinch to zoom.' : 'Drag to move round the sky and scroll to zoom.'} With a target open, drag the sky under the frame until it sits where you want, then lock it.</p><p>Columns, rows, overlap and the camera angle are in the target’s settings, with <b>Fit to object</b> to pick them for you.</p>` },
+    { target: '#time-pill', title: 'Any night, any time',
+      text: '<p>Pick a date and time, or press Play to run the night like a time-lapse. The lock keeps your view still while the sky drifts past.</p>' },
+    { target: () => $('#view-card .card-head') || $('#view-card'), title: 'Sky view',
+      text: '<p>Sky surveys, object outlines, the Moon and planets, your horizon, and <b>Your images</b>: add your own pictures and they sit on the sky in place, solved for you if needed.</p>' },
+    { target: () => ($('#open-send')?.hidden === false ? $('#open-send') : $('#target-list')?.closest('.card')), title: 'When, how long, and send',
+      text: '<p>Each target has a When chart for the night, exposure lines with filters, nights to finish and the best months.</p><p>When it’s ready, <b>Send these targets to your rig</b>, or <b>Send later</b> if the rig is off.</p>' },
+    { target: '#export-plan', title: 'Your plans stay with you',
+      text: '<p>Rigs and targets are kept in this browser, with no account. Press <b>Save rigs &amp; targets</b> now and then for a copy, or to move them to another device.</p><p><b>Night</b> turns the page red at the scope, and <b>Tour</b> shows this again.</p>' },
+  ];
+}
+
+function runTour() {
+  const example = state.rigs.length === 1 && state.rigs[0].name === 'Example rig';
+  startTour(tourSteps(), {
+    lastButtons: example ? [{ id: 'rig', label: 'Set up my rig' }] : [],
+    finish: (how) => {
+      try { localStorage.setItem(TOUR_KEY, 'seen'); } catch { /* fine */ }
+      if (how === 'rig') $('#rig-start-go')?.click();
+    },
+  });
+}
+
+function setupTour() {
+  $('#tour-btn')?.addEventListener('click', runTour);
+  let seen = false;
+  try { seen = !!localStorage.getItem(TOUR_KEY); } catch { seen = true; }
+  // Only for a new visitor, not one arriving with a shared target to add.
+  if (seen || !firstVisit || /share=/.test(location.hash)) return;
+  setTimeout(() => { if (!document.querySelector('dialog[open]')) runTour(); }, 900);
+}
