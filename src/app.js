@@ -3629,7 +3629,10 @@ async function shareFromAddress() {
   if (r.fov && (Math.abs(f.width / r.fov.width - 1) > 0.05 || Math.abs(f.height / r.fov.height - 1) > 0.05)) {
     const area = mosaicExtent({ cols: r.cols, rows: r.rows, overlap: r.overlap, fov: r.fov });
     ({ cols, rows } = panelsToCover(area, f, r.overlap));
-    sizeNote = ` It was planned with a ${fmtDeg(r.fov.width)} × ${fmtDeg(r.fov.height)} frame${r.cols * r.rows > 1 ? ` as ${r.cols}×${r.rows}` : ''}; with ${rig.name}’s frame the same sky takes ${cols}×${rows}.`;
+    if (cols !== r.cols || rows !== r.rows) {
+      const takes = cols * rows === 1 ? 'fits in one frame' : `takes ${cols}×${rows}`;
+      sizeNote = ` It was planned with a ${fmtDeg(r.fov.width)} × ${fmtDeg(r.fov.height)} frame${r.cols * r.rows > 1 ? ` as ${r.cols}×${r.rows}` : ''}; with ${rig.name}’s frame the same sky ${takes}.`;
+    }
   }
   const mosaic = cols * rows > 1 ? `, a ${cols}×${rows} mosaic` : '';
   const ok = await askUser({
