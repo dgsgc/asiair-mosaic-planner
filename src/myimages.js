@@ -39,7 +39,7 @@ const onSky = new Set(); // ids of pictures drawn just now
 let outlines = null;
 let outlineNames = null;
 let session = null;
-let prefs = { key: '', outlines: true, hiddenJobs: [] };
+let prefs = { key: '', outlines: true, pictures: true, hiddenJobs: [] };
 const $ = (sel) => document.querySelector(sel);
 
 // ---- storage ------------------------------------------------------------------
@@ -505,7 +505,7 @@ function refreshVisible() {
   dropLost();
   for (const rec of images) {
     if (!rec.blob || rec.solving) continue;
-    if (rec.shown) addLayer(rec);
+    if (rec.shown && prefs.pictures) addLayer(rec);
     else if (onSky.has(rec.id)) removeLayer(rec);
   }
 }
@@ -899,6 +899,10 @@ function setupKey() {
     if (prefs.key) syncAccount();
     else status('Key removed. Pictures already added stay.');
   });
+  // Pictures: all of them on or off at once (each keeps its own Show setting in Manage).
+  const picturesBox = $('#image-pictures');
+  picturesBox.checked = prefs.pictures;
+  picturesBox.addEventListener('change', () => { prefs.pictures = picturesBox.checked; savePrefs(); refreshVisible(); });
   const outlinesBox = $('#image-outlines');
   outlinesBox.checked = prefs.outlines;
   outlinesBox.addEventListener('change', () => { prefs.outlines = outlinesBox.checked; savePrefs(); drawOutlines(); });
