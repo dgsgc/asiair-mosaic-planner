@@ -579,8 +579,7 @@ async function addRecord(rec) {
 
 async function addFile(file, count) {
   popStart(file.name, count);
-  message(`Reading ${file.name}…`);
-  // Let the message show before the (sometimes long) read.
+  // Let the card show before the (sometimes long) read.
   await wait(30);
   const read = await readImageFile(file);
   const thumb = URL.createObjectURL(read.blob);
@@ -614,11 +613,9 @@ async function addFile(file, count) {
     if (read.pcl) throw new Error(`${file.name} keeps its plate solution only in PixInsight’s own form. Save it as FITS from PixInsight, which writes the solution as FITS keywords${prefs.key ? '' : ', or add your astrometry.net key under Your images to have it solved there'}.`);
     if (!prefs.key) throw new Error(`${file.name} ${NO_SOLUTION_NO_KEY}`);
     popStep(1, { solving: true, thumb });
-    message(`Sending ${file.name} to astrometry.net to be solved…`);
     const copy = await read.solveCopy();
-    const { jobId, solution } = await solve(copy, file.name, (s) => {
+    const { jobId, solution } = await solve(copy, file.name, () => {
       popStep(2, { solving: true });
-      message(`astrometry.net is solving ${file.name}… ${s} s (usually under a minute or two)`);
     });
     popStep(3, { solving: true });
     const wcs = wcsForPicture(solution, read.w, read.h);
