@@ -193,7 +193,7 @@
           <label class="s3">RA <input name="ra" placeholder="05 35 17.3"></label>
           <label class="s3">Dec <input name="dec" placeholder="−05 23 28"></label>
           <label class="s6">Notes <textarea name="notes" rows="2" maxlength="2000" placeholder="Filters still to do, framing ideas, best months…"></textarea></label>
-          <label class="s6 check"><input type="checkbox" name="locked"> <span>Lock position <span class="hint">· otherwise dragging the sky moves the target</span></span></label>
+          <div class="s6 lock-row"><span id="lock-state" class="hint"></span><button type="button" id="lock-toggle" class="ghost small"></button></div>
 
           <h3 class="form-section">Camera angle</h3>
           <label class="s6 check"><input type="checkbox" name="useRigAngle"> <span>Use the rig’s angle <span id="rig-angle"></span></span></label>

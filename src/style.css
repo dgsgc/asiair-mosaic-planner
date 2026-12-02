@@ -365,6 +365,8 @@ table.panels tr.finished td { color: var(--accent); }
 .fit-row button { flex: none; }
 .fit-row .hint { line-height: 1.45; }
 .fit-row { flex-wrap: wrap; }
+.lock-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.lock-row button { flex: none; margin-left: auto; }
 .astrobin-link { margin-left: auto; font-size: 12.5px; color: var(--accent); white-space: nowrap; }
 button.link { all: unset; cursor: pointer; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 button.link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }

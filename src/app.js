@@ -30,7 +30,7 @@ function defaultState() {
     fovWidth: null, fovHeight: null, angle: 0, controller: 'asiair',
   };
   // New users start with the Sky view card folded, so the rig and targets come first.
-  return { version: 2, rigs: [rig], targets: [], selectedId: null, survey: 'P/DSS2/color', viewFolded: true, layers: { outlines: true, moon: true, planets: true, moonglow: true, moonkeep: true, messier: true, ngc: true, ic: true, sh2: true } };
+  return { version: 2, lockOnSave: true, rigs: [rig], targets: [], selectedId: null, survey: 'P/DSS2/color', viewFolded: true, layers: { outlines: true, moon: true, planets: true, moonglow: true, moonkeep: true, messier: true, ngc: true, ic: true, sh2: true } };
 }
 
 // The ASIAIR app recommends at least 15% overlap for imported mosaics.
@@ -76,6 +76,8 @@ function upgrade(s) {
     // every angle is stored the way the ASIAIR shows it.
     if ((s.version || 1) < 2 && !t.useRigAngle) t.pa = paToAsiair(t.pa || 0);
   }
+  // Targets saved before saving locked them: lock them once, as saved ones.
+  if (!s.lockOnSave) { for (const t of s.targets) t.locked = true; s.lockOnSave = true; }
   s.layers = upgradeLayers(s.layers || {});
   s.version = 2;
   return s;
@@ -1565,9 +1567,22 @@ function openEditor() { editorOpen = true; renderEditor(); }
 // the sky goes back to browsing with a fresh frame. A target is only moved by
 // the sky while its panel is open.
 function closeEditor() {
+  // A saved target stays put: dragging the sky only looks around until it's unlocked.
+  const t = selected();
+  if (t) t.locked = true;
   editorOpen = false;
   state.selectedId = null;
   changed();
+}
+
+/** The editor's lock line: a saved target is locked; Unlock lets a drag of the sky move it again. */
+function showLock(t) {
+  $('#lock-state').textContent = t.locked
+    ? 'Position locked: dragging the sky just looks around.'
+    : 'Dragging the sky moves the target. Saving locks it.';
+  const b = $('#lock-toggle');
+  b.textContent = t.locked ? 'Unlock to reframe' : 'Lock now';
+  b.title = t.locked ? 'Let a drag of the sky move this target again' : 'Keep this target where it is';
 }
 
 function renderEditor() {
@@ -1602,7 +1617,7 @@ function renderEditor() {
   set('paNum', Math.round(pa * 10) / 10);
   $('#angle-how').textContent = isNina(tRig) ? 'Position angle, as N.I.N.A. shows it after a plate solve' : 'Degrees, as the ASIAIR shows it after a plate solve';
   form.elements.useRigAngle.checked = t.useRigAngle;
-  form.elements.locked.checked = !!t.locked;
+  showLock(t);
   form.elements.pa.disabled = form.elements.paNum.disabled = t.useRigAngle;
   const ra0 = shownAngle(tRig, rigAngle(tRig));
   $('#rig-angle').textContent = `(${fmtAngle(ra0)})`;
@@ -1796,7 +1811,6 @@ function setupTargetForm() {
       case 'rigId': setTargetRig(t, f.rigId.value); break;
       case 'ra': { const v = parseRa(f.ra.value); if (Number.isFinite(v) && v >= 0 && v < 360) { t.ra = v; centreOn(t); } break; }
       case 'dec': { const v = parseDec(f.dec.value); if (Number.isFinite(v) && Math.abs(v) <= 90) { t.dec = v; centreOn(t); } break; }
-      case 'locked': t.locked = f.locked.checked; if (!t.locked) centreOn(t); break;
       case 'useRigAngle': t.useRigAngle = f.useRigAngle.checked; if (!t.useRigAngle) t.pa = rigAngle(rigById(t.rigId)); break;
       case 'pa': { const a = clamp(parseFloat(f.pa.value), 0, 360, 0); t.pa = shownAngle(rigById(t.rigId), a); f.paNum.value = a; break; }
       case 'paNum': { const a = clamp(parseFloat(f.paNum.value), 0, 360, shownAngle(rigById(t.rigId), t.pa)); t.pa = shownAngle(rigById(t.rigId), a); f.pa.value = a; break; }
@@ -1829,6 +1843,14 @@ function setupTargetForm() {
 
   $('#add-here').addEventListener('click', addTargetHere);
   $('#add-here-sky').addEventListener('click', addTargetHere);
+  $('#lock-toggle').addEventListener('click', () => {
+    const t = selected();
+    if (!t) return;
+    t.locked = !t.locked;
+    if (!t.locked) centreOn(t);
+    showLock(t);
+    save();
+  });
   $('#editor-close').addEventListener('click', closeEditor);
   $('#editor-done').addEventListener('click', closeEditor);
   $('#editor').addEventListener('keydown', (e) => { if (e.key === 'Escape') closeEditor(); });
@@ -3497,7 +3519,7 @@ function setupPlanFiles() {
         ok: 'Replace',
       });
       if (!yes) return;
-      state = upgrade({ ...defaultState(), ...s });
+      state = upgrade({ ...defaultState(), lockOnSave: false, ...s });
       changed();
       const t = selected();
       if (t) frameTarget(t);

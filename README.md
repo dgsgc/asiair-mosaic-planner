@@ -26,7 +26,8 @@ size you chose).
 
 **3. Frame it.** The target's settings open beside the sky. Drag the sky underneath to frame the shot, set the
 camera angle, the number of panels and the overlap, or press **Fit to object** to cover the whole object with the
-fewest panels. Plan as many rigs as you like side by side: here a 1370 mm RC needs six panels for the Soul Nebula.
+fewest panels. **Save** locks the target where it is: open it again and dragging the sky just looks around, until
+you press **Unlock to reframe**. Plan as many rigs as you like side by side: here a 1370 mm RC needs six panels for the Soul Nebula.
 
 ![A 3×2 mosaic of the Soul Nebula for a second rig](docs/screenshots/another-rig.jpg)
 
