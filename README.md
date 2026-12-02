@@ -118,7 +118,10 @@ there. It stores the panels and the first Light line; nothing moves until you st
   size with its lit part, inside a soft glow as strong as it is bright, so you can see at a glance whether it sits
   next to a target. Open a target and they move to the night on its When chart; hover the chart to move them
   through that night. Click one for its phase, brightness, size and distance. Positions come from JPL's approximate
-  orbital elements and agree with JPL Horizons to a few arcminutes.
+  orbital elements and agree with JPL Horizons to a few arcminutes. A dashed **keep-away ring** shows how far to keep
+  targets from the Moon, by the classic moon-avoidance rule N.I.N.A.'s Target Scheduler and ACP use: the distance you
+  set under Sky view (120° by default) at full Moon, half of it the number of days you set (14) before or after.
+  Set the distance to 0 to hide it. A target's When chart says whether the target is inside or outside it.
 - **Search:** over 10,000 objects in 14 catalogues (Messier; NGC and IC to magnitude 14; Sharpless, LBN, LDN,
   Barnard, Cederblad, RCW, van den Bergh, supernova remnants, planetary nebulae, Collinder and van den
   Bergh–Hagen), 113 common names such as Pacman, Elephant's Trunk and Horsehead, catalogue numbers written any way

@@ -60,3 +60,20 @@ test('magnitudes with a true minus sign', () => {
   assert.equal(magText(-2.21), 'Magnitude −2.2');
   assert.equal(magText(0.97), 'Magnitude 1.0');
 });
+
+test('moon keep-away: the whole distance at full Moon, half of it width days away', async () => {
+  const { keepAway, moonAge, skyCircle } = await import('../src/planets.js');
+  // Full Moon on 24 Nov 2026 (about 14:53 UT), new Moon on 9 Dec 2026.
+  const full = new Date('2026-11-24T14:53:00Z');
+  assert.ok(Math.abs(moonAge(full) - 14.77) < 0.3, `age ${moonAge(full)}`);
+  assert.ok(Math.abs(keepAway(full, { distance: 120, width: 14 }) - 120) < 1);
+  const later = new Date(full.getTime() + 7 * 86400000);
+  // The Moon's speed varies, so its age from its position drifts from the calendar by up to a day.
+  assert.ok(Math.abs(keepAway(later, { distance: 120, width: 7 }) - 60) < 9, `${keepAway(later, { distance: 120, width: 7 })}`);
+  // Near new Moon with the usual settings it's still about half.
+  const nearNew = keepAway(new Date('2026-12-09T00:00:00Z'), { distance: 120, width: 14 });
+  assert.ok(nearNew > 50 && nearNew < 65, `${nearNew}`);
+  assert.equal(keepAway(full, { distance: 0, width: 14 }), 0);
+  // The circle's points are all the radius from its centre.
+  for (const [ra, dec] of skyCircle(170, 60, 40, 24)) assert.ok(Math.abs(sep(ra, dec, 170, 60) - 40) < 1e-6);
+});

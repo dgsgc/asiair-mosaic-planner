@@ -170,3 +170,33 @@ export function solarSystem(date, site = null) {
 
 /** "Magnitude −2.4", with a true minus sign. */
 export const magText = (m) => `Magnitude ${m < 0 ? '−' : ''}${Math.abs(m).toFixed(1)}`;
+
+/** The Moon's age in days since new, from how far it is round from the sun (0 to 29.5). */
+export function moonAge(date) {
+  const e = norm(moonPosition(date).lambda - sunPosition(date).lambda);
+  return (e / 360) * 29.530589;
+}
+
+/**
+ * How far to keep targets from the Moon, in degrees: the classic moon-avoidance
+ * Lorentzian (from ACP, used by N.I.N.A.'s Target Scheduler): `distance` at full
+ * Moon, half of it `width` days before or after. A distance of 0 turns it off.
+ */
+export function keepAway(date, { distance = 120, width = 14 } = {}) {
+  if (!(distance > 0) || !(width > 0)) return 0;
+  const fromFull = Math.abs(moonAge(date) - 29.530589 / 2);
+  return distance / (1 + (fromFull / width) ** 2);
+}
+
+/** Points round a circle on the sky, `radius` degrees from a centre: [[ra, dec], …]. */
+export function skyCircle(ra, dec, radius, steps = 120) {
+  const pts = [];
+  const d = dec * D2R, r = radius * D2R;
+  for (let s = 0; s <= steps; s++) {
+    const b = (360 * s / steps) * D2R;   // bearing from north through east
+    const lat = Math.asin(Math.sin(d) * Math.cos(r) + Math.cos(d) * Math.sin(r) * Math.cos(b));
+    const dra = Math.atan2(Math.sin(b) * Math.sin(r) * Math.cos(d), Math.cos(r) - Math.sin(d) * Math.sin(lat));
+    pts.push([norm(ra + dra * R2D), lat * R2D]);
+  }
+  return pts;
+}

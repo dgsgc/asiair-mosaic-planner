@@ -5,7 +5,7 @@ import {
   asiairToPa, paToAsiair, senderFile, targetSchedulerCsv, orderPanels, PANEL_ORDERS, rigPlanUrl, separation, fitMosaic, panelName, tsPanelName, bridgeUrl, bridgeRequest,
 } from './mosaic.js';
 import { LAYERS, skyLayers, upgradeLayers, catalogueFacts } from './layers.js';
-import { moonOnSky, planetPosition, magText } from './planets.js';
+import { moonOnSky, planetPosition, magText, keepAway } from './planets.js';
 import { typeText, sizeText, distanceText, otherNames, wikiTitles, infoLinks, simbadLookup, sdssLookup, wikiPage } from './info.js';
 import { nightSamples, nightSummary, nightNoon, darkness, moonIllumination, moonWaxing, moonPosition, crossings } from './sky.js';
 import { nameIndex, findLocal, sesameQueries, squash } from './search.js';
@@ -1222,6 +1222,7 @@ function renderFacts() {
   const type = ready ? info.type : typeText(local ?? {}, null);
   row('Type', type);
   if (found.solar) row('Phase', info.phase);
+  if (found.solar) row('Keep away', info.keep);
   row('Brightness', ready ? info.mag : local?.mag != null && local.mag !== '' ? `Magnitude ${Number(local.mag).toFixed(1)}` : null);
   row('Size', ready ? info.size : local?.size ? sizeText(...local.size) : null);
   if (ready && info.distance) {
@@ -2719,13 +2720,46 @@ function updateSolar() {
   const { date, picked } = solarTime();
   const rig = activeRig();
   const site = hasSite(rig) ? { lat: rig.lat, lon: rig.lon } : null;
-  const key = `${Math.round(date.getTime() / 60000)}|${site?.lat},${site?.lon}`;
+  const keep = moonKeep();
+  const key = `${Math.round(date.getTime() / 60000)}|${site?.lat},${site?.lon}|${keep.distance},${keep.width}`;
   const note = $('#solar-time');
   note.hidden = !picked || !state.layers?.planets;
   if (picked) note.textContent = `Moon and planets at ${hhmm(date)}, ${date.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}`;
   if (key === solarKey) return;
   solarKey = key;
-  showLayer.solarTime(date, site);
+  showLayer.solarTime(date, site, keep);
+}
+
+// How far to keep targets from the Moon (Sky view setting): degrees at full
+// Moon, and days either side of full when that has halved. 0 degrees: off.
+const DEFAULT_KEEP = { distance: 120, width: 14 };
+function moonKeep() {
+  const k = state.moonKeep ?? {};
+  const distance = Number.isFinite(k.distance) ? Math.max(0, Math.min(180, k.distance)) : DEFAULT_KEEP.distance;
+  const width = Number.isFinite(k.width) ? Math.max(1, Math.min(14, k.width)) : DEFAULT_KEEP.width;
+  return { distance, width };
+}
+const keepText = (date) => {
+  const k = moonKeep();
+  return k.distance > 0 ? Math.round(keepAway(date, k)) : null;
+};
+function setupMoonKeep() {
+  const dist = $('#moon-keep-dist');
+  const width = $('#moon-keep-width');
+  const k = moonKeep();
+  dist.value = String(k.distance);
+  width.value = String(k.width);
+  const apply = () => {
+    const d = Number(dist.value);
+    const w = Number(width.value);
+    state.moonKeep = { distance: Number.isFinite(d) && dist.value !== '' ? d : DEFAULT_KEEP.distance, width: Number.isFinite(w) && w >= 1 ? w : DEFAULT_KEEP.width };
+    save();
+    updateSolar();
+    const t = selected();
+    if (t && editorOpen) renderEditor();
+  };
+  dist.addEventListener('change', apply);
+  width.addEventListener('change', apply);
 }
 
 // The card for a clicked Moon or planet: facts for the time it's drawn at,
@@ -2743,6 +2777,7 @@ function solarCard(id) {
     phase: `${pct}% lit, ${moonWaxing(date) ? 'waxing' : 'waning'}`,
     size: `${(b.radius * 120).toFixed(0)}′ across`,
     distance: `${(Math.round(b.dist / 1000) * 1000).toLocaleString()} km`,
+    keep: keepText(date) != null ? `${keepText(date)}° (${moonKeep().distance}° at full Moon, half ${moonKeep().width} days either side)` : null,
   } : {
     type: 'Planet',
     phase: ['mercury', 'venus', 'mars'].includes(id) ? `${pct}% lit` : null,
@@ -2897,6 +2932,8 @@ function renderNight(t, rig) {
   const darkMoon = shown.filter((p) => p.sun < limit);
   const upInDark = darkMoon.filter((p) => p.moon > 0).length / Math.max(1, darkMoon.length);
   let moonText = `Moon ${lit}% lit (${moonWaxing(mid) ? 'waxing' : 'waning'}), ${away}° from the target`;
+  const keepDeg = keepText(mid);
+  if (keepDeg != null) moonText += away < keepDeg ? ` (inside the ${keepDeg}° keep-away)` : ` (outside the ${keepDeg}° keep-away)`;
   if (lit < 3 || upInDark === 0) moonText += ', not in the dark sky.';
   else if (upInDark > 0.97) moonText += ', up all night.';
   else if (moonUp.up[0] && (!moonUp.down[0] || moonUp.up[0] < moonUp.down[0])) moonText += `, rises ${hhmm(moonUp.up[0])}.`;
@@ -3017,6 +3054,7 @@ function setupPlanFiles() {
     }
   });
   renderLayerChips();
+  setupMoonKeep();
   const speed = $('#drag-speed');
   speed.value = String(dragSpeed());
   speed.addEventListener('change', () => {

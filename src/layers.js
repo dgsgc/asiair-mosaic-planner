@@ -8,7 +8,7 @@
 // none depends on the CDS servers. PGC galaxies (HyperLEDA) are too many to
 // ship: they're looked up on VizieR for the part of the sky in view.
 
-import { solarSystem, litOutline } from './planets.js';
+import { solarSystem, litOutline, keepAway, skyCircle } from './planets.js';
 
 const DATA = 'https://cdn.jsdelivr.net/npm/d3-celestial@0.7.35/data/';
 
@@ -534,7 +534,7 @@ export function skyLayers(A, aladin) {
   // the Moon drawn at its size with its lit part, inside a soft glow as strong
   // as it is bright; the planets as marks, with their discs when zoomed in.
   let solarParts = null;
-  let solarAt = { date: new Date(), site: null };
+  let solarAt = { date: new Date(), site: null, keep: null };
   function drawSolar() {
     if (!solarParts) return;
     const { shapes, marks, moonMark } = solarParts;
@@ -550,6 +550,17 @@ export function skyLayers(A, aladin) {
     shapes.add(A.circle(moon.ra, moon.dec, moon.radius, { color: 'rgba(255,227,160,0.6)', fillColor: 'rgba(110,110,125,0.35)' }), false);
     const lit = litOutline(moon);
     if (lit.length) shapes.add(A.polygon(lit, { color: 'rgba(255,240,210,0.9)', fill: true, fillColor: 'rgba(245,238,215,0.92)' }), false);
+    // The keep-away ring, dashed, with its distance written at its top.
+    const keep = solarAt.keep ? keepAway(solarAt.date, solarAt.keep) : 0;
+    let keepLabel = null;
+    if (keep > moon.radius) {
+      const ring = skyCircle(moon.ra, moon.dec, keep, 144);
+      for (let i = 0; i + 1 < ring.length; i += 2) {
+        shapes.add(A.polyline([ring[i], ring[i + 1]], { color: 'rgba(255,227,160,0.75)', lineWidth: 1.5 }), false);
+      }
+      const top = moon.dec + keep <= 90 ? [moon.ra, moon.dec + keep] : [moon.ra, moon.dec - keep];
+      keepLabel = A.source(top[0], top[1], { name: 'Moon', solar: 'moon', label: `Moon keep-away ${Math.round(keep)}°` });
+    }
     for (const p of planets) {
       const r = p.size / 7200;
       shapes.add(A.circle(p.ra, p.dec, r, { color: colour, fillColor: 'rgba(255,227,160,0.75)' }), false);
@@ -560,6 +571,7 @@ export function skyLayers(A, aladin) {
     // right, which is west), so it stays readable when the Moon is big.
     const labelRa = moon.ra - (moon.radius * 1.05) / Math.cos(moon.dec * Math.PI / 180);
     moonMark.addSources([A.source((labelRa + 360) % 360, moon.dec, { name: 'Moon', solar: 'moon', label: `Moon ${Math.round(moon.lit * 100)}%`, centre: [moon.ra, moon.dec] })]);
+    if (keepLabel) moonMark.addSources([keepLabel]);
     marks.removeAll();
     marks.addSources(planets.map((p) => A.source(p.ra, p.dec, { name: p.name, solar: p.id, label: p.name })));
   }
@@ -651,9 +663,9 @@ export function skyLayers(A, aladin) {
     }
   }
 
-  /** Move the Moon and planets to a time, seen from a site ({lat, lon}) if given. */
-  show.solarTime = (date, site = null) => {
-    solarAt = { date, site };
+  /** Move the Moon and planets to a time, seen from a site ({lat, lon}) if given, with a keep-away ring ({distance, width}). */
+  show.solarTime = (date, site = null, keep = null) => {
+    solarAt = { date, site, keep };
     drawSolar();
   };
 
