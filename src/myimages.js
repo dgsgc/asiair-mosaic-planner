@@ -1,18 +1,36 @@
-// "Your images": the owner's own plate-solved pictures laid over the sky.
-// Files are read in the browser and kept in this browser's IndexedDB (not in
-// the planner's save file, which stays small); nothing is uploaded anywhere.
+// "Your images": your own pictures laid over the sky.
+//
+// A picture with a plate solution of its own (FITS or XISF header, or AVM in a
+// JPEG/PNG) is read in the browser and nothing leaves the computer. A picture
+// without one can be solved by astrometry.net, with the person's own key: it's
+// sent there (through the planner's small relay, since astrometry.net doesn't let
+// web pages call it directly) and kept in their account. With the same key in
+// another browser, every picture solved there shows as an outline; adding the
+// file again shows the picture itself, without solving it again.
+//
+// Pictures are kept in this browser's IndexedDB (not in the planner's save file).
 
-import { readFits, readXisf, wcsFromHeader, wcsFootprint, stretchToRgba } from './fits.js';
+import { readFits, readXisf, readFitsHeader, wcsFromHeader, wcsForPicture, wcsFootprint, pixelToSky, stretchToRgba } from './fits.js';
 
 const DB_NAME = 'astro-mosaic-planner-images';
 const STORE = 'images';
-const MAX_PICTURE_BYTES = 40e6;
+const PREFS_KEY = 'asiair-mosaic-planner.images';
+const MAX_PICTURE_BYTES = 60e6;
+const MAX_SIDE = 2048;
+const RELAY = 'https://astro-plate-solve-relay.dgsgc.workers.dev';
+const SOLVE_TIMEOUT_MS = 10 * 60 * 1000;
+const OUTLINE = '#3bb3a1';
 
 let A = null;
 let aladin = null;
 let goTo = () => {};
 let images = [];
 const urls = new Map();
+const onSky = new Set(); // ids of pictures drawn just now
+let outlines = null;
+let outlineNames = null;
+let session = null;
+let prefs = { key: '', outlines: true, hiddenJobs: [] };
 const $ = (sel) => document.querySelector(sel);
 
 // ---- storage ------------------------------------------------------------------
@@ -42,46 +60,71 @@ async function withStore(mode, fn) {
 const saveImage = (rec) => withStore('readwrite', (s) => s.put(rec)).catch(() => message('This browser wouldn’t keep the image (private browsing, or storage full): it’s shown until the page is closed.'));
 const forgetImage = (id) => withStore('readwrite', (s) => s.delete(id)).catch(() => {});
 
+function loadPrefs() {
+  try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; } catch { /* defaults */ }
+}
+function savePrefs() {
+  try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* fine */ }
+}
+
+const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+const baseName = (fileName) => fileName.replace(/\.[^.]+$/, '');
+const sameFile = (a, b) => a && b && a.toLowerCase() === b.toLowerCase();
+
 // ---- reading files -------------------------------------------------------------
 
-const NO_SOLUTION = 'has no plate solution in it. Plate-solve it in a program that writes the solution into the file (Siril, PixInsight’s ImageSolver or ASTAP can), then add that copy.';
+const NO_SOLUTION_NO_KEY = 'has no plate solution in it. Add your astrometry.net key under Solving pictures below to have it solved there, or plate-solve it in Siril, PixInsight’s ImageSolver or ASTAP and add that copy.';
 
-/** Turn a chosen file into a stored image record (without its id). */
+/** A canvas as a file: PNG for our own renderings, JPEG for photos. */
+const canvasBlob = (canvas, type, quality) => new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+
+/**
+ * Read a chosen file: { name, fileName, blob, format, w, h, wcs | null, size, avm? }.
+ * wcs is null when the picture has no plate solution of its own.
+ */
 export async function readImageFile(file) {
   const ext = file.name.toLowerCase().split('.').pop();
-  const base = file.name.replace(/\.[^.]+$/, '');
+  const base = baseName(file.name);
   if (['fit', 'fits', 'fts', 'xisf'].includes(ext)) {
     const buf = await file.arrayBuffer();
     const img = ext === 'xisf' ? await readXisf(buf) : readFits(buf);
     const wcs = wcsFromHeader(img.header, img.scale);
-    if (!wcs) {
-      if (Object.keys(img.header).some((k) => k.startsWith('PCL:AstrometricSolution'))) {
-        throw new Error(`${file.name} keeps its plate solution only in PixInsight’s own form. Save it as FITS from PixInsight, which writes the solution as FITS keywords.`);
-      }
-      throw new Error(`${file.name} ${NO_SOLUTION}`);
-    }
     const rgba = stretchToRgba(img);
     const canvas = document.createElement('canvas');
     canvas.width = img.width;
     canvas.height = img.height;
     canvas.getContext('2d').putImageData(new ImageData(rgba, img.width, img.height), 0, 0);
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    const blob = await canvasBlob(canvas, 'image/png');
     if (!blob) throw new Error(`${file.name} couldn’t be turned into a picture.`);
-    const fp = wcsFootprint(wcs, img.width, img.height);
     const object = typeof img.header.OBJECT === 'string' && img.header.OBJECT.trim();
+    const pcl = Object.keys(img.header).some((k) => k.startsWith('PCL:AstrometricSolution'));
     return {
       name: object && !base.toLowerCase().includes(object.toLowerCase()) ? `${object} (${base})` : base,
-      blob, format: 'png', wcs, ra: fp.ra, dec: fp.dec, fov: Math.max(fp.width, fp.height),
-      size: `${img.fullWidth}×${img.fullHeight}`,
+      fileName: file.name, blob, format: 'png', w: img.width, h: img.height, wcs,
+      size: `${img.fullWidth}×${img.fullHeight}`, pcl,
+      // What to send to astrometry.net if it isn't solved: the same picture as a JPEG.
+      solveCopy: wcs ? null : () => canvasBlob(canvas, 'image/jpeg', 0.92),
     };
   }
-  if (['jpg', 'jpeg', 'png'].includes(ext)) {
-    if (file.size > MAX_PICTURE_BYTES) throw new Error(`${file.name} is too big to show (over 40 MB). Save a smaller copy with its coordinates kept.`);
-    const avm = readAvm(new TextDecoder('latin1').decode(await file.arrayBuffer()));
-    if (!avm) throw new Error(`${file.name} has no sky coordinates (AVM) in it. Use the plate-solved FITS or XISF instead, or a JPEG/PNG saved with AVM coordinates.`);
-    return { name: base, blob: file, format: ext === 'png' ? 'png' : 'jpeg', wcs: null, ...avm, size: '' };
+  if (['jpg', 'jpeg', 'png', 'webp'].includes(ext)) {
+    if (file.size > MAX_PICTURE_BYTES) throw new Error(`${file.name} is too big to show (over 60 MB). Save a smaller copy.`);
+    const avm = ext !== 'webp' && readAvm(new TextDecoder('latin1').decode(await file.arrayBuffer()));
+    if (avm) return { name: base, fileName: file.name, blob: file, format: ext === 'png' ? 'png' : 'jpeg', wcs: null, avm, size: '' };
+    // No coordinates in it: keep a copy at most 2048 pixels across, the copy astrometry.net solves.
+    let bmp;
+    try { bmp = await createImageBitmap(file); } catch { throw new Error(`${file.name} couldn’t be opened as a picture.`); }
+    const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    const blob = await canvasBlob(canvas, 'image/jpeg', 0.92);
+    return {
+      name: base, fileName: file.name, blob, format: 'jpeg', w: canvas.width, h: canvas.height, wcs: null,
+      size: `${bmp.width}×${bmp.height}`, solveCopy: async () => blob,
+    };
   }
-  throw new Error(`${file.name} isn’t a FITS, XISF, JPEG or PNG file.`);
+  throw new Error(`${file.name} isn’t a FITS, XISF, JPEG, PNG or WebP file.`);
 }
 
 /** The centre and size from a picture's AVM (XMP) coordinates, or null. Aladin reads the full AVM itself. */
@@ -103,18 +146,161 @@ export function readAvm(text) {
   return { ra: ((ref[0] % 360) + 360) % 360, dec: ref[1], fov };
 }
 
+/** Centre, size and corners of a solved picture. */
+function placeOf(wcs, w, h) {
+  const fp = wcsFootprint(wcs, w, h);
+  const corners = [[0.5, 0.5], [w + 0.5, 0.5], [w + 0.5, h + 0.5], [0.5, h + 0.5]].map(([x, y]) => {
+    const p = pixelToSky(wcs, x, y);
+    return [p.ra, p.dec];
+  });
+  return { ra: fp.ra, dec: fp.dec, fov: Math.max(fp.width, fp.height), corners };
+}
+
+// ---- astrometry.net, through the relay --------------------------------------
+
+async function relay(path, { json, form } = {}) {
+  let body;
+  if (form) body = form;
+  else if (json) body = new URLSearchParams({ 'request-json': JSON.stringify(json) });
+  let res;
+  try {
+    res = await fetch(RELAY + path, body ? { method: 'POST', body } : {});
+  } catch {
+    throw new Error('astrometry.net can’t be reached just now (or the connection dropped). Try again in a while.');
+  }
+  if (!res.ok) throw new Error(`astrometry.net answered with an error (${res.status}). Try again in a while.`);
+  return res;
+}
+
+async function relayJson(path, opts) {
+  const data = await (await relay(path, opts)).json();
+  if (data.status === 'error') {
+    const err = new Error(data.errormessage || 'astrometry.net answered with an error.');
+    err.anet = data.errormessage || '';
+    throw err;
+  }
+  return data;
+}
+
+async function login() {
+  if (!prefs.key) throw new Error('No astrometry.net key yet.');
+  try {
+    const data = await relayJson('/api/login', { json: { apikey: prefs.key } });
+    session = data.session;
+    return session;
+  } catch (err) {
+    if (/bad apikey/i.test(err.anet || '')) throw new Error('astrometry.net doesn’t know that key. Copy it again from your profile page there.');
+    throw err;
+  }
+}
+
+/** Call with the session, logging in again once if it has run out. */
+async function withSession(path, json = {}, form = null) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (!session) await login();
+    try {
+      if (form) {
+        const f = new FormData();
+        f.append('request-json', JSON.stringify({ ...json, session }));
+        for (const [k, v] of form) f.append(k, ...v);
+        return await relayJson(path, { form: f });
+      }
+      return await relayJson(path, { json: { ...json, session } });
+    } catch (err) {
+      if (attempt === 0 && /session|not authenticated/i.test(err.anet || '')) { session = null; continue; }
+      throw err;
+    }
+  }
+  throw new Error('astrometry.net wouldn’t accept the login.');
+}
+
+/** The plate solution of a finished job, as a small header object (what wcsForPicture takes). */
+async function jobSolution(jobId) {
+  const bytes = new Uint8Array(await (await relay(`/wcs_file/${jobId}`)).arrayBuffer());
+  const { cards } = readFitsHeader(bytes);
+  const keep = {};
+  for (const k of ['CTYPE1', 'CTYPE2', 'CRVAL1', 'CRVAL2', 'CRPIX1', 'CRPIX2', 'CD1_1', 'CD1_2', 'CD2_1', 'CD2_2', 'IMAGEW', 'IMAGEH']) {
+    if (cards[k] !== undefined) keep[k] = cards[k];
+  }
+  if (!wcsFromHeader(keep)) throw new Error('astrometry.net’s plate solution couldn’t be read.');
+  return keep;
+}
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Send a picture to astrometry.net and wait for its plate solution: { jobId, solution }. */
+async function solve(blob, fileName, progress) {
+  const sub = await withSession('/api/upload', {
+    publicly_visible: 'n', allow_commercial_use: 'n', allow_modifications: 'n',
+  }, [['file', [blob, fileName]]]);
+  const start = Date.now();
+  while (Date.now() - start < SOLVE_TIMEOUT_MS) {
+    await wait(5000);
+    progress(Math.round((Date.now() - start) / 1000));
+    const s = await relayJson(`/api/submissions/${sub.subid}`);
+    const jobId = (s.jobs || []).find((j) => j);
+    if (s.error_message) throw new Error(`astrometry.net couldn’t take ${fileName}: ${s.error_message}`);
+    if (!jobId) continue;
+    const { status } = await relayJson(`/api/jobs/${jobId}`);
+    if (status === 'success') return { jobId, solution: await jobSolution(jobId) };
+    if (status === 'failure') throw new Error(`astrometry.net couldn’t find where ${fileName} is on the sky. Very small or very wide fields, or few stars, can do that.`);
+  }
+  throw new Error(`astrometry.net is taking a long time over ${fileName}. It may still finish: it will show here as an outline once it has (with the page reloaded).`);
+}
+
+// ---- the account: solved pictures from other browsers ------------------------
+
+let syncing = false;
+async function syncAccount() {
+  if (!prefs.key || syncing) return;
+  syncing = true;
+  status('Checking your astrometry.net account…');
+  try {
+    const { jobs = [] } = await withSession('/api/myjobs/');
+    const known = new Set(images.map((r) => r.jobId).filter(Boolean));
+    const hidden = new Set(prefs.hiddenJobs);
+    const todo = jobs.filter((j) => !known.has(j) && !hidden.has(j));
+    let added = 0;
+    for (const jobId of todo) {
+      try {
+        const info = await relayJson(`/api/jobs/${jobId}/info`);
+        if (info.status !== 'success' || !info.calibration) continue;
+        const solution = await jobSolution(jobId);
+        const w = Number(solution.IMAGEW);
+        const h = Number(solution.IMAGEH);
+        const wcs = wcsForPicture(solution, w, h);
+        if (!wcs) continue;
+        const fileName = info.original_filename || `astrometry.net job ${jobId}`;
+        const rec = {
+          id: newId(), name: baseName(fileName), fileName, blob: null, format: null, w, h, wcs, solution, jobId,
+          shown: true, opacity: 0.85, added: Date.now(), size: `${w}×${h}`, ...placeOf(wcs, w, h),
+        };
+        images.push(rec);
+        await saveImage(rec);
+        added++;
+        renderList();
+        drawOutlines();
+      } catch { /* skip that one */ }
+    }
+    status(`Your astrometry.net account: ${jobs.length} solved picture${jobs.length === 1 ? '' : 's'}${added ? `, ${added} new here` : ''}.`);
+  } catch (err) {
+    status(err.message || String(err));
+  } finally { syncing = false; }
+}
+
 // ---- on the sky ----------------------------------------------------------------
 
 const layerName = (id) => `mine-${id}`;
 
 function addLayer(rec) {
-  if (!aladin || !A) return;
+  if (!aladin || !A || !rec.blob || onSky.has(rec.id)) return;
   if (!urls.has(rec.id)) urls.set(rec.id, URL.createObjectURL(rec.blob));
+  onSky.add(rec.id);
   const layer = A.image(urls.get(rec.id), {
     name: rec.name,
     imgFormat: rec.format,
     opacity: rec.opacity,
-    ...(rec.wcs ? { wcs: { NAXIS: 2, ...rec.wcs } } : {}),
+    ...(rec.wcs ? { wcs: { NAXIS: 2, NAXIS1: rec.w, NAXIS2: rec.h, ...rec.wcs } } : {}),
     successCallback: () => {
       // A JPEG/PNG's AVM is read by Aladin: keep its centre for Go to.
       if (!rec.wcs && Number.isFinite(layer.ra)) { rec.ra = layer.ra; rec.dec = layer.dec; rec.fov = layer.fov || rec.fov; saveImage(rec); }
@@ -125,17 +311,73 @@ function addLayer(rec) {
 }
 
 function removeLayer(rec) {
+  onSky.delete(rec.id);
   try { aladin?.removeImageLayer(layerName(rec.id)); } catch { /* not there */ }
 }
 
 /** Put the shown images back on top (after the sky survey's own layers were changed). */
 export function restackImages() {
-  for (const rec of images) if (rec.shown) { removeLayer(rec); addLayer(rec); }
+  for (const rec of images) if (onSky.has(rec.id)) { removeLayer(rec); addLayer(rec); }
+}
+
+const R = Math.PI / 180;
+function separation(ra1, dec1, ra2, dec2) {
+  const c = Math.sin(dec1 * R) * Math.sin(dec2 * R) + Math.cos(dec1 * R) * Math.cos(dec2 * R) * Math.cos((ra1 - ra2) * R);
+  return Math.acos(Math.max(-1, Math.min(1, c))) / R;
+}
+
+/** Draw the pictures near the view and drop the others, so many pictures stay quick. */
+function refreshVisible() {
+  if (!aladin) return;
+  let ra;
+  let dec;
+  let fov;
+  try {
+    [ra, dec] = aladin.getRaDec();
+    fov = Math.max(...aladin.getFov());
+  } catch { return; }
+  for (const rec of images) {
+    if (!rec.blob) continue;
+    const near = rec.shown && (!Number.isFinite(rec.ra) || separation(ra, dec, rec.ra, rec.dec) < fov * 0.8 + (rec.fov || 1) * 0.8 + 0.5);
+    // Pictures far smaller than the view would be specks: leave them as outlines.
+    const bigEnough = !Number.isFinite(rec.fov) || rec.fov > fov / 60;
+    if (near && bigEnough) addLayer(rec);
+    else if (onSky.has(rec.id)) removeLayer(rec);
+  }
+}
+
+let moveTimer = 0;
+/** The view moved or zoomed (called by the app). */
+export function skyMoved() {
+  clearTimeout(moveTimer);
+  moveTimer = setTimeout(refreshVisible, 250);
 }
 
 function setOpacity(rec, v) {
   rec.opacity = v;
   try { aladin?.getOverlayImageLayer(layerName(rec.id))?.setOpacity(v); } catch { /* not shown */ }
+}
+
+function drawOutlines() {
+  if (!aladin || !A) return;
+  if (!outlines) {
+    outlines = A.graphicOverlay({ name: 'Your images', color: OUTLINE, lineWidth: 1.5 });
+    aladin.addOverlay(outlines);
+    outlineNames = A.catalog({ name: 'Your images', sourceSize: 0, displayLabel: true, labelColumn: 'name', labelColor: '#8fe0d3', labelFont: '11px sans-serif' });
+    aladin.addCatalog(outlineNames);
+  }
+  outlines.removeAll();
+  outlineNames.removeAll();
+  if (!prefs.outlines) return;
+  for (const rec of images) {
+    if (!rec.corners) continue;
+    const shape = A.polygon(rec.corners, { color: OUTLINE, lineWidth: 1.5 });
+    shape.isInStroke = () => false; // no hover highlight
+    outlines.add(shape);
+    // The name just inside the picture's top-left corner.
+    const [c0, , , c3] = rec.corners;
+    outlineNames.addSources([A.source(c0[0] + (c3[0] - c0[0]) * 0.04, c0[1] + (c3[1] - c0[1]) * 0.04, { name: rec.name })]);
+  }
 }
 
 // ---- the list -------------------------------------------------------------------
@@ -145,6 +387,11 @@ function message(text) {
   if (!box) return;
   box.textContent = text || '';
   box.hidden = !text;
+}
+
+function status(text) {
+  const box = $('#anet-status');
+  if (box) box.textContent = text || '';
 }
 
 function el(tag, props = {}, ...kids) {
@@ -159,11 +406,45 @@ function el(tag, props = {}, ...kids) {
   return n;
 }
 
+function removeImage(rec) {
+  removeLayer(rec);
+  if (urls.has(rec.id)) URL.revokeObjectURL(urls.get(rec.id));
+  urls.delete(rec.id);
+  images = images.filter((x) => x !== rec);
+  forgetImage(rec.id);
+  if (rec.jobId) {
+    // Don't bring it back from the account in this browser.
+    prefs.hiddenJobs = [...new Set([...prefs.hiddenJobs, rec.jobId])];
+    savePrefs();
+    message(`${rec.name} is removed here. It’s still in your astrometry.net account (and shows in your other browsers); delete it there to remove it for good.`);
+  }
+  renderList();
+  drawOutlines();
+}
+
 function renderList() {
   const list = $('#image-list');
   if (!list) return;
   list.hidden = !images.length;
   list.replaceChildren(...images.map((rec) => {
+    const goButton = el('button', {
+      type: 'button', class: 'ghost small', title: `Go to ${rec.name} on the sky`, 'aria-label': `Go to ${rec.name}`,
+      onclick: () => {
+        if (rec.blob && !rec.shown) { rec.shown = true; saveImage(rec); renderList(); }
+        if (Number.isFinite(rec.ra)) goTo(rec.ra, rec.dec, (rec.fov || 1) * 1.3);
+        skyMoved();
+      },
+    }, 'Go to');
+    const removeButton = el('button', {
+      type: 'button', class: 'ghost small', title: `Remove ${rec.name} from this browser`, 'aria-label': `Remove ${rec.name}`,
+      onclick: () => removeImage(rec),
+    }, '✕');
+    if (!rec.blob) {
+      return el('li', { class: 'outline-only', title: `${rec.name}: solved in your astrometry.net account. Add the file (${rec.fileName}) to see the picture here.` },
+        el('span', { class: 'image-name' }, el('span', { class: 'outline-mark', 'aria-hidden': 'true' }), el('span', {}, rec.name)),
+        el('span', { class: 'hint outline-note' }, 'outline'),
+        goButton, removeButton);
+    }
     const opacity = el('input', {
       type: 'range', min: '0.1', max: '1', step: '0.05', value: String(rec.opacity),
       'aria-label': `How strongly ${rec.name} shows over the sky`, title: 'How strongly it shows over the sky',
@@ -172,48 +453,75 @@ function renderList() {
       onchange: () => saveImage(rec),
     });
     return el('li', { class: rec.shown ? '' : 'off' },
-      el('label', { class: 'image-name', title: rec.size ? `${rec.name} · ${rec.size} pixels` : rec.name },
+      el('label', { class: 'image-name', title: rec.size ? `${rec.name} · ${rec.size} pixels${rec.jobId ? ' · solved by astrometry.net' : ''}` : rec.name },
         el('input', {
           type: 'checkbox', checked: rec.shown, 'aria-label': `Show ${rec.name}`,
-          onchange: (e) => { rec.shown = e.target.checked; if (rec.shown) addLayer(rec); else removeLayer(rec); saveImage(rec); renderList(); },
+          onchange: (e) => { rec.shown = e.target.checked; saveImage(rec); refreshVisible(); renderList(); },
         }),
         el('span', {}, rec.name)),
-      opacity,
-      el('button', {
-        type: 'button', class: 'ghost small', title: `Go to ${rec.name} on the sky`, 'aria-label': `Go to ${rec.name}`,
-        onclick: () => {
-          if (!rec.shown) { rec.shown = true; addLayer(rec); saveImage(rec); renderList(); }
-          if (Number.isFinite(rec.ra)) goTo(rec.ra, rec.dec, rec.fov * 1.3);
-        },
-      }, 'Go to'),
-      el('button', {
-        type: 'button', class: 'ghost small', title: `Remove ${rec.name} from this browser`, 'aria-label': `Remove ${rec.name}`,
-        onclick: () => {
-          removeLayer(rec);
-          URL.revokeObjectURL(urls.get(rec.id));
-          urls.delete(rec.id);
-          images = images.filter((x) => x !== rec);
-          forgetImage(rec.id);
-          renderList();
-        },
-      }, '✕'));
+      opacity, goButton, removeButton);
   }));
+}
+
+/** Show a newly read or solved picture and go to it. */
+async function addRecord(rec) {
+  images.push(rec);
+  await saveImage(rec);
+  renderList();
+  drawOutlines();
+  if (Number.isFinite(rec.ra)) goTo(rec.ra, rec.dec, (rec.fov || 1) * 1.3);
+  refreshVisible();
+  skyMoved();
+}
+
+async function addFile(file) {
+  message(`Reading ${file.name}…`);
+  // Let the message show before the (sometimes long) read.
+  await wait(30);
+  const read = await readImageFile(file);
+  const base = { id: newId(), shown: true, opacity: 0.85, added: Date.now(), ...read };
+  delete base.solveCopy;
+  delete base.pcl;
+  if (read.wcs) {
+    await addRecord({ ...base, ...placeOf(read.wcs, read.w, read.h) });
+    message('');
+    return;
+  }
+  if (read.avm) {
+    await addRecord({ ...base, ra: read.avm.ra, dec: read.avm.dec, fov: read.avm.fov });
+    message('');
+    return;
+  }
+  // Already solved in the account (from another browser): attach the picture, no new solve.
+  const known = images.find((r) => r.jobId && r.solution && !r.blob && sameFile(r.fileName, file.name));
+  if (known) {
+    Object.assign(known, { blob: read.blob, format: read.format, w: read.w, h: read.h, size: read.size, shown: true });
+    known.wcs = wcsForPicture(known.solution, read.w, read.h);
+    Object.assign(known, placeOf(known.wcs, read.w, read.h));
+    await saveImage(known);
+    renderList();
+    drawOutlines();
+    goTo(known.ra, known.dec, known.fov * 1.3);
+    refreshVisible();
+    message('');
+    return;
+  }
+  if (read.pcl) throw new Error(`${file.name} keeps its plate solution only in PixInsight’s own form. Save it as FITS from PixInsight, which writes the solution as FITS keywords${prefs.key ? '' : ', or add your astrometry.net key below to have it solved there'}.`);
+  if (!prefs.key) throw new Error(`${file.name} ${NO_SOLUTION_NO_KEY}`);
+  message(`Sending ${file.name} to astrometry.net to be solved…`);
+  const copy = await read.solveCopy();
+  const { jobId, solution } = await solve(copy, file.name, (s) => message(`astrometry.net is solving ${file.name}… ${s} s (usually under a minute or two)`));
+  const wcs = wcsForPicture(solution, read.w, read.h);
+  if (!wcs) throw new Error('astrometry.net’s plate solution couldn’t be read.');
+  await addRecord({ ...base, wcs, solution, jobId, ...placeOf(wcs, read.w, read.h) });
+  message('');
 }
 
 async function addFiles(files) {
   message('');
   for (const file of files) {
-    message(`Reading ${file.name}…`);
-    // Let the message show before the (sometimes long) read.
-    await new Promise((r) => setTimeout(r, 30));
     try {
-      const rec = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, shown: true, opacity: 0.85, added: Date.now(), ...(await readImageFile(file)) };
-      images.push(rec);
-      await saveImage(rec);
-      addLayer(rec);
-      renderList();
-      message('');
-      goTo(rec.ra, rec.dec, rec.fov * 1.3);
+      await addFile(file);
     } catch (err) {
       message(err instanceof RangeError || /memory|allocation/i.test(String(err)) ? `${file.name} is too big for this browser to read.` : (err.message || String(err)));
       return;
@@ -221,23 +529,47 @@ async function addFiles(files) {
   }
 }
 
+function setupKey() {
+  const input = $('#anet-key');
+  const box = $('#anet');
+  input.value = prefs.key;
+  if (prefs.key) box.open = false;
+  status(prefs.key ? '' : 'No key: only pictures with a plate solution of their own can be added.');
+  input.addEventListener('change', () => {
+    prefs.key = input.value.trim();
+    session = null;
+    savePrefs();
+    if (prefs.key) syncAccount();
+    else status('Key removed. Pictures already added stay.');
+  });
+  const outlinesBox = $('#image-outlines');
+  outlinesBox.checked = prefs.outlines;
+  outlinesBox.addEventListener('change', () => { prefs.outlines = outlinesBox.checked; savePrefs(); drawOutlines(); });
+}
+
 /** Set up the Your images list. goTo(ra, dec, fov) moves the view without moving a target. */
 export async function setupMyImages({ aladinLib, goTo: go }) {
   A = aladinLib;
   goTo = go;
+  loadPrefs();
   const input = $('#image-file');
   $('#image-add').addEventListener('click', () => input.click());
   input.addEventListener('change', () => { const files = [...input.files]; input.value = ''; addFiles(files); });
+  setupKey();
   try {
     images = (await withStore('readonly', (s) => s.getAll())) || [];
     images.sort((a, b) => a.added - b.added);
+    // Images added before outlines were kept: work out their corners now.
+    for (const rec of images) if (rec.wcs && !rec.corners && rec.w) Object.assign(rec, placeOf(rec.wcs, rec.w, rec.h));
   } catch { images = []; }
   renderList();
-  if (aladin) for (const rec of images) if (rec.shown) addLayer(rec);
+  if (aladin) { drawOutlines(); refreshVisible(); }
+  if (prefs.key) syncAccount();
 }
 
-/** Once the sky view is running: show the images that are switched on. */
+/** Once the sky view is running: draw outlines and the pictures near the view. */
 export function attachSky(view) {
   aladin = view;
-  for (const rec of images) if (rec.shown) addLayer(rec);
+  drawOutlines();
+  refreshVisible();
 }

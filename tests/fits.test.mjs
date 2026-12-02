@@ -149,3 +149,17 @@ test('stretching: data row 1 at the bottom, a dark background, missing pixels se
   const map = channelMap(done);
   assert.ok(Math.abs(map(0.5) - 128) <= 2);
 });
+
+test('an astrometry.net solution for a JPEG: rows counted from the top, and a resized copy', async () => {
+  const { wcsForPicture } = await import('../src/fits.js');
+  // The owner's Crescent (NGC 6888), 2000×1357, solved blind by astrometry.net.
+  const h = { CTYPE1: 'RA---TAN-SIP', CTYPE2: 'DEC--TAN-SIP', CRVAL1: 303.198843291, CRVAL2: 38.5108575549, CRPIX1: 624.599865437, CRPIX2: 981.559829712,
+    CD1_1: 1.87234365753e-05, CD1_2: 0.000413046060014, CD2_1: -0.000413063939529, CD2_2: 1.91680950565e-05, IMAGEW: 2000, IMAGEH: 1357 };
+  // WR 136, the central star, is at column 985, row 637 from the top (about RA 303.027, Dec 38.355).
+  const near = (p) => Math.hypot((p.ra - 303.0271) * Math.cos(38.36 * Math.PI / 180), p.dec - 38.3551) * 3600;
+  const full = wcsForPicture(h, 2000, 1357);
+  assert.ok(near(pixelToSky(full, 985, 1357 + 1 - 637)) < 6); // rows counted from the bottom now
+  // A copy at half size: the same star at half the position.
+  const half = wcsForPicture(h, 1000, 678.5);
+  assert.ok(near(pixelToSky(half, (985 - 0.5) / 2 + 0.5, 678.5 + 1 - ((637 - 0.5) / 2 + 0.5))) < 6);
+});

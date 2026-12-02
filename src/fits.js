@@ -301,3 +301,27 @@ export function channelMap(data) {
     return Math.round(255 * mtf(m, Math.min(1, Math.max(0, x))));
   };
 }
+
+/**
+ * A plate solution for a JPEG or PNG from astrometry.net, ready for the sky view.
+ * astrometry.net counts a picture's rows from the top (y = 1 is the top row), while
+ * the sky view counts them from the bottom, as FITS does: turn it over. It also
+ * rescales to the size of our copy when that differs from the one solved (IMAGEW/IMAGEH).
+ */
+export function wcsForPicture(header, width, height) {
+  const solvedW = Number(header.IMAGEW) || width;
+  const solvedH = Number(header.IMAGEH) || height;
+  const base = wcsFromHeader(header);
+  if (!base) return null;
+  // Our copy is scaled from the solved picture by width/solvedW (and the same in height).
+  const sx = solvedW / width;
+  const sy = solvedH / height;
+  const crpix1 = (base.CRPIX1 - 0.5) / sx + 0.5;
+  const crpix2 = (base.CRPIX2 - 0.5) / sy + 0.5;
+  return {
+    ...base,
+    CRPIX1: crpix1, CRPIX2: height + 1 - crpix2,
+    CD1_1: base.CD1_1 * sx, CD1_2: -base.CD1_2 * sy,
+    CD2_1: base.CD2_1 * sx, CD2_2: -base.CD2_2 * sy,
+  };
+}

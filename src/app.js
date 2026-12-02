@@ -12,7 +12,7 @@ import { nightSamples, nightSummary, darkness, moonIllumination, moonWaxing, moo
 import { nameIndex, findLocal, sesameQueries, squash } from './search.js';
 import { mapFilters } from './filters.js';
 import { encodeHand } from './handoff.js';
-import { setupMyImages, attachSky, restackImages } from './myimages.js';
+import { setupMyImages, attachSky, restackImages, skyMoved } from './myimages.js';
 import {
   CAMERAS, TELESCOPES, REDUCERS, GUIDE_SCOPES, GUIDE_CAMERAS,
   allCameras, cameraNamed, telescopeNamed, reducerNamed, guideScopeNamed, guideScale, currentCameraName,
@@ -386,9 +386,10 @@ async function initSky() {
   outlineLabels(labels);
   ignoreMovesUntil = Date.now() + 1500;
   aladin.on('positionChanged', () => { if (found) requestAnimationFrame(placeFound); else if (!selected()) browseMoved(); });
-  aladin.on('zoomChanged', () => { if (found) requestAnimationFrame(placeFound); else if (!selected()) browseMoved(); });
+  aladin.on('zoomChanged', () => { skyMoved(); if (found) requestAnimationFrame(placeFound); else if (!selected()) browseMoved(); });
   window.addEventListener('resize', () => { if (found) placeFound(); browseMoved(); if (!$('#editor').hidden) placeEditor($('#editor')); });
   aladin.on('positionChanged', (e) => {
+    skyMoved();
     if (!e || !Number.isFinite(e.ra) || Date.now() < ignoreMovesUntil) return;
     viewMoved(e.ra, e.dec);
   });
@@ -1174,7 +1175,7 @@ async function objectClicked(o) {
   const layer = o.catalog?.name;
   const label = o.data?.name;
   // Only objects: not the panel numbers or constellation names.
-  if (!label || layer === 'Panes' || layer === 'Constellations' || !Number.isFinite(o.ra)) return;
+  if (!label || layer === 'Panes' || layer === 'Constellations' || layer === 'Your images' || !Number.isFinite(o.ra)) return;
   if (o.data?.solar) {
     $('#search').value = '';
     $('#search-status').textContent = '';
