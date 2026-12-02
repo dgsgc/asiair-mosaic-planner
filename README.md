@@ -116,6 +116,10 @@ there. It stores the panels and the first Light line; nothing moves until you st
   still, with galaxies from the Sloan Digital Sky Survey (northern sky, away from the Milky Way): small marks to
   magnitude 19 once the view is about 30′ across, labelled with their magnitude to magnitude 20 under about 15′.
   It comes on with DESI Legacy too. Click any mark to see its name.
+- **Favourites, notes and sorting:** star a target in the list (☆/★), and keep notes in its settings (filters still
+  to do, framing ideas); a ✎ in the list shows it has some. With two or more targets, **Sort** orders the list as
+  added, by name, favourites first, by **transit time** in the night of the sky time, or **highest now** (at the sky
+  time), showing the transit time or altitude beside each. Stars and notes go into Save rigs & targets.
 - **Sky time:** the clock button at the top right of the sky shows the time everything is drawn for: **Now**
   (moving on by itself), or any date and time you pick. Its bar has the date and time (in the rig's own time), steps
   of an hour or a day, and a slider across the night from sunset to sunrise, shaded by how dark it is. **Play** runs

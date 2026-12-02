@@ -8,7 +8,7 @@ import { LAYERS, skyLayers, upgradeLayers, catalogueFacts } from './layers.js';
 import { moonOnSky, planetPosition, magText, keepAway } from './planets.js';
 import { nearestZone, validZone, siteNoon, zoneLabel, zoneParts, zonedTime, utcText } from './zone.js';
 import { typeText, sizeText, distanceText, otherNames, wikiTitles, infoLinks, astrobinUrl, simbadLookup, sdssLookup, wikiPage } from './info.js';
-import { nightSamples, nightSummary, darkness, moonIllumination, moonWaxing, moonPosition, crossings } from './sky.js';
+import { nightSamples, nightSummary, darkness, moonIllumination, moonWaxing, moonPosition, crossings, altAz, hourAngle } from './sky.js';
 import { nameIndex, findLocal, sesameQueries, squash } from './search.js';
 import { mapFilters } from './filters.js';
 import { encodeHand } from './handoff.js';
@@ -400,7 +400,7 @@ async function initSky() {
   for (const l of LAYERS) if (state.layers?.[l.id]) applyLayer(l.id, true);
   updateSolar();
   // Now moves on: the sky and the When chart's marker keep up.
-  setInterval(() => { if (!simTime) { updateSolar(); moveNightMarker(); } }, 60000);
+  setInterval(() => { if (!simTime) { updateSolar(); moveNightMarker(); if (timeSorted()) renderTargets(); } }, 60000);
 }
 
 // The view's centre moved (by dragging): the selected target follows it.
@@ -1445,16 +1445,73 @@ function renderTargets() {
   if (!state.targets.length) list.append(el('li', { class: 'empty' }, isPhone()
     ? 'No targets yet. Find an object above to see your rig\u2019s frame on it.'
     : 'No targets yet. Find an object above, or move the sky and press Add this target.'));
-  for (const t of state.targets) {
+  $('#target-tools').hidden = state.targets.length < 2;
+  const sort = $('#target-sort');
+  sort.value = TARGET_SORTS.includes(state.targetSort) ? state.targetSort : 'added';
+  const { list: ordered, when } = sortedTargets(sort.value);
+  $('#target-sort-note').textContent = when;
+  for (const { t, info } of ordered) {
     const rig = rigById(t.rigId);
+    const star = el('button', {
+      type: 'button', class: `star${t.fav ? ' on' : ''}`, 'aria-pressed': String(!!t.fav),
+      title: t.fav ? 'A favourite: click to unstar' : 'Star as a favourite',
+      'aria-label': `Favourite: ${t.name}`,
+      onclick: (e) => { e.stopPropagation(); t.fav = !t.fav; save(); renderTargets(); },
+    }, t.fav ? '★' : '☆');
+    const notes = (t.notes ?? '').trim();
     list.append(el('li', {
       class: t.id === state.selectedId ? 'selected' : '',
       onclick: () => { found = null; renderFound(); state.selectedId = t.id; editorOpen = true; changed(); frameTarget(t); },
     },
+    star,
     el('span', { class: 'dot', style: `background:${rig?.color ?? '#888'}` }),
-    el('span', { class: 'name' }, t.name),
-    el('span', { class: 'meta' }, `${t.cols * t.rows > 1 ? `${t.cols}×${t.rows}` : 'single'} · ${formatDuration(sequenceSeconds(isSa(rig) ? firstLight(t.seqs) : t.seqs) * t.cols * t.rows)} · ${rig?.name ?? 'no rig'}${progressMeta(t, rig)}`)));
+    el('span', { class: 'name' }, t.name, notes ? el('span', { class: 'has-notes', title: notes, 'aria-label': 'Has notes' }, ' ✎') : ''),
+    info ? el('span', { class: 'meta when-meta' }, info) : '',
+    el('span', { class: 'meta' }, `${t.cols * t.rows > 1 ? `${t.cols}×${t.rows}` : 'single'} · ${formatDuration(sequenceSeconds(isSa(rig) ? firstLight(t.seqs) : t.seqs) * t.cols * t.rows)}${info ? '' : ` · ${rig?.name ?? 'no rig'}`}${progressMeta(t, rig)}`)));
   }
+}
+
+// Sorting the target list: as added, by name, favourites first, or by when
+// they're best placed for the sky time (now, or the time bar's): transit
+// time in that night, or how high they are. Targets whose rig has no site
+// go last for those two.
+const TARGET_SORTS = ['added', 'name', 'fav', 'transit', 'alt'];
+const timeSorted = () => ['transit', 'alt'].includes(state.targetSort);
+function sortedTargets(how) {
+  const items = state.targets.map((t, i) => ({ t, i, info: '' }));
+  const byAdded = (a, b) => a.i - b.i;
+  if (how === 'name') return { list: items.sort((a, b) => a.t.name.localeCompare(b.t.name, undefined, { numeric: true, sensitivity: 'base' }) || byAdded(a, b)), when: '' };
+  if (how === 'fav') return { list: items.sort((a, b) => (b.t.fav ? 1 : 0) - (a.t.fav ? 1 : 0) || byAdded(a, b)), when: '' };
+  if (how !== 'transit' && how !== 'alt') return { list: items, when: '' };
+  const now = skyNow();
+  for (const it of items) {
+    const rig = rigById(it.t.rigId);
+    if (!hasSite(rig)) { it.key = Infinity; it.info = 'no site'; continue; }
+    const tz = rigZone(rig);
+    if (how === 'alt') {
+      const alt = altAz(it.t.ra, it.t.dec, rig.lat, rig.lon, now).alt;
+      it.key = -alt;
+      it.info = alt > 0 ? `${Math.round(alt)}° up` : 'below horizon';
+    } else {
+      // The transit in the night holding the sky time (noon to noon at the rig).
+      const noon = siteNoon(now, tz);
+      const ha = hourAngle(it.t.ra, rig.lon, noon);           // degrees, −180..180
+      const hours = (((-ha % 360) + 360) % 360) / 15.0411;    // sidereal: 15.04° an hour
+      const at = new Date(noon.getTime() + hours * 3600000);
+      it.key = at.getTime();
+      it.info = `transit ${hhmm(at, tz)}`;
+    }
+  }
+  items.sort((a, b) => a.key - b.key || byAdded(a, b));
+  const note = simTime ? `for ${whenText(now)}` : (how === 'alt' ? 'now' : 'tonight');
+  return { list: items, when: note };
+}
+function setupTargetSort() {
+  $('#target-sort').addEventListener('change', (e) => {
+    state.targetSort = TARGET_SORTS.includes(e.target.value) ? e.target.value : 'added';
+    save();
+    renderTargets();
+  });
 }
 
 let editorFor = null; // id the editor's fields were last filled from
@@ -1534,6 +1591,7 @@ function renderEditor() {
   }
   editorFor = t.id;
   set('name', t.name);
+  set('notes', t.notes ?? '');
   showAstrobinLink(t);
   rigSel.value = t.rigId; // its options were just rebuilt, so always set it
   set('ra', formatRa(t.ra));
@@ -1734,6 +1792,7 @@ function setupTargetForm() {
     const f = form.elements;
     switch (e.target.name) {
       case 'name': t.name = f.name.value.trim() || 'Target'; break;
+      case 'notes': t.notes = f.notes.value.slice(0, 2000); save(); renderTargets(); return;
       case 'rigId': setTargetRig(t, f.rigId.value); break;
       case 'ra': { const v = parseRa(f.ra.value); if (Number.isFinite(v) && v >= 0 && v < 360) { t.ra = v; centreOn(t); } break; }
       case 'dec': { const v = parseDec(f.dec.value); if (Number.isFinite(v) && Math.abs(v) <= 90) { t.dec = v; centreOn(t); } break; }
@@ -2875,6 +2934,7 @@ function setSkyTime(date, fromPlay = false) {
   simTime = date && Number.isFinite(date.getTime()) ? date : null;
   solarKey = '';
   updateSolar();
+  if (timeSorted()) renderTargets();
   // The When chart moves to another night, or just moves its marker.
   if (editorOpen && selected()) {
     if (nightKey() !== wasNight) renderEditor();
@@ -3392,6 +3452,7 @@ function setupPlanFiles() {
   renderLayerChips();
   setupMoonKeep();
   setupTimeBar();
+  setupTargetSort();
   // Rigs' time zones are guessed from their sites once the zone list is in.
   loadZones().then(() => { solarKey = ''; renderEditor(); updateSolar(); });
   const speed = $('#drag-speed');

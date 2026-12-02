@@ -123,6 +123,16 @@
           </div>
           <p class="hint" id="found-hint">The frame on the sky shows what it covers with <span id="found-rig"></span>. Columns, rows and overlap can be changed after adding.</p>
         </div>
+        <div class="list-tools" id="target-tools" hidden>
+          <label>Sort <select id="target-sort">
+            <option value="added">As added</option>
+            <option value="name">Name</option>
+            <option value="fav">Favourites first</option>
+            <option value="transit">Transit time</option>
+            <option value="alt">Highest now</option>
+          </select></label>
+          <span class="hint" id="target-sort-note"></span>
+        </div>
         <ul id="target-list" class="list"></ul>
         <button id="open-send" class="send-all" type="button" title="Pick a target, then send it or all targets for its rig" hidden><svg class="btn-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8h9M8 4.5 11.5 8 8 11.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.5 3v10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Send these targets to your rig</button>
         <section id="later-card" class="later" hidden aria-labelledby="later-title">
@@ -182,6 +192,7 @@
           <label class="s3">Rig <select name="rigId"></select></label>
           <label class="s3">RA <input name="ra" placeholder="05 35 17.3"></label>
           <label class="s3">Dec <input name="dec" placeholder="−05 23 28"></label>
+          <label class="s6">Notes <textarea name="notes" rows="2" maxlength="2000" placeholder="Filters still to do, framing ideas, best months…"></textarea></label>
           <label class="s6 check"><input type="checkbox" name="locked"> <span>Lock position <span class="hint">· otherwise dragging the sky moves the target</span></span></label>
 
           <h3 class="form-section">Camera angle</h3>
