@@ -49,7 +49,7 @@ export function sunPosition(date) {
   return { ...eclipticToEquatorial(norm(lambda), 0, d), lambda: norm(lambda) };
 }
 
-/** The moon's RA and Dec (geocentric), and its ecliptic longitude. */
+/** The moon's RA and Dec (geocentric, equinox of the date), ecliptic longitude and latitude, and distance in km. */
 export function moonPosition(date) {
   const d = daysJ2000(date);
   const Lp = 218.316 + 13.176396 * d; // mean longitude
@@ -61,7 +61,9 @@ export function moonPosition(date) {
     + 0.214 * sin(2 * Mp) - 0.186 * sin(M) - 0.114 * sin(2 * F)
     + 0.059 * sin(2 * D - 2 * Mp) + 0.057 * sin(2 * D - M - Mp) + 0.053 * sin(2 * D + Mp);
   const beta = 5.128 * sin(F) + 0.281 * sin(Mp + F) + 0.278 * sin(Mp - F) + 0.173 * sin(2 * D - F);
-  return { ...eclipticToEquatorial(norm(lambda), beta, d), lambda: norm(lambda) };
+  // Distance from the earth's centre, km (Meeus 47, the largest terms).
+  const dist = 385000.56 - 20905.36 * cos(Mp) - 3699.11 * cos(2 * D - Mp) - 2955.97 * cos(2 * D) - 569.93 * cos(2 * Mp);
+  return { ...eclipticToEquatorial(norm(lambda), beta, d), lambda: norm(lambda), beta, dist };
 }
 
 /** The moon's altitude as seen from the ground (its parallax lowers it by up to ~1°). */

@@ -5,6 +5,7 @@ import {
   asiairToPa, paToAsiair, senderFile, targetSchedulerCsv, orderPanels, PANEL_ORDERS, rigPlanUrl, separation, fitMosaic, panelName, tsPanelName, bridgeUrl, bridgeRequest,
 } from './mosaic.js';
 import { LAYERS, skyLayers, upgradeLayers, catalogueFacts } from './layers.js';
+import { moonOnSky, planetPosition, magText } from './planets.js';
 import { typeText, sizeText, distanceText, otherNames, wikiTitles, infoLinks, simbadLookup, sdssLookup, wikiPage } from './info.js';
 import { nightSamples, nightSummary, nightNoon, darkness, moonIllumination, moonWaxing, moonPosition, crossings } from './sky.js';
 import { nameIndex, findLocal, sesameQueries, squash } from './search.js';
@@ -396,6 +397,8 @@ async function initSky() {
   showSurvey(state.survey).then(draw);
   showLayer = skyLayers(A, aladin);
   for (const l of LAYERS) if (state.layers?.[l.id]) applyLayer(l.id, true);
+  updateSolar();
+  setInterval(updateSolar, 60000);
 }
 
 // The view's centre moved (by dragging): the selected target follows it.
@@ -545,6 +548,7 @@ const DEEP_LAYERS = ['pgc', 'sdss'];
 
 function applyLayer(id, on) {
   if (!showLayer) return;
+  if (id === 'planets') setTimeout(updateSolar);
   const err = $('#layer-error');
   showLayer(id, on).then(() => { err.hidden = true; }).catch(() => {
     err.hidden = false;
@@ -1041,6 +1045,13 @@ async function objectClicked(o) {
   const label = o.data?.name;
   // Only objects: not the panel numbers or constellation names.
   if (!label || layer === 'Panes' || layer === 'Constellations' || !Number.isFinite(o.ra)) return;
+  if (o.data?.solar) {
+    $('#search').value = '';
+    $('#search-status').textContent = '';
+    solarCard(o.data.solar);
+    if (isPhone()) $('#found').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    return;
+  }
   const common = (await commonNameFor(label)) || o.data.alt || null;
   $('#search').value = '';
   $('#search-status').textContent = '';
@@ -1154,6 +1165,9 @@ function renderFound() {
   placeFound();
   if (!found.info && !found.typed) loadInfo(found);
   const { cols, rows } = foundSize();
+  // A Moon or planet moves against the stars: it can't be added as a target.
+  $('.found-add').hidden = !!found.solar;
+  $('#found-hint').hidden = !!found.solar;
   const btn = $('#found-add-btn');
   btn.textContent = cols * rows > 1 ? `Add as ${cols}×${rows} mosaic` : 'Add as target';
   btn.disabled = !rig;
@@ -1207,12 +1221,14 @@ function renderFacts() {
   // While SIMBAD is being asked, show what the planner's own lists know.
   const type = ready ? info.type : typeText(local ?? {}, null);
   row('Type', type);
+  if (found.solar) row('Phase', info.phase);
   row('Brightness', ready ? info.mag : local?.mag != null && local.mag !== '' ? `Magnitude ${Number(local.mag).toFixed(1)}` : null);
   row('Size', ready ? info.size : local?.size ? sizeText(...local.size) : null);
   if (ready && info.distance) {
     const [main, est] = info.distance.split(/ (?=\(estimated)/);
     row('Distance', main, est ? el('span', { class: 'est' }, ` ${est}`) : null);
   }
+  if (found.solar) row('Shown for', info.when);
   if (ready && info.links.length) {
     rows.push(el('dt', {}, 'More info'), el('dd', { class: 'links' },
       ...info.links.map((l) => el('a', { href: l.href, target: '_blank', rel: 'noopener' }, `${l.label} ↗`))));
@@ -1378,6 +1394,7 @@ function renderEditor() {
   box.hidden = !t || !editorOpen;
   if (wasHidden && !box.hidden) { placeEditor(box); slideIn(box); }
   $('.side').classList.toggle('covered', !box.hidden);
+  if (!t || box.hidden) { shownNight = null; updateSolar(); }
   if (!t) return;
   const form = $('#target-form');
   const rigSel = form.elements.rigId;
@@ -2685,6 +2702,60 @@ function undoFit() {
   frameTarget(t);
 }
 
+// ---- the Moon and planets on the sky -----------------------------------------
+// Drawn for now, or for the night shown on a target's When chart (the middle
+// of its darkness), or for the time under the pointer while hovering that chart.
+// The Moon is placed as the rig's site sees it, when the rig has one.
+let solarHover = null;   // a time picked by hovering the When chart
+let shownNight = null;   // { offset, mid, site } of the When chart on show
+let solarKey = '';
+function solarTime() {
+  if (solarHover) return { date: solarHover, picked: true };
+  if (shownNight && shownNight.offset !== 0 && selected()) return { date: shownNight.mid, picked: true };
+  return { date: new Date(), picked: false };
+}
+function updateSolar() {
+  if (!showLayer?.solarTime) return;
+  const { date, picked } = solarTime();
+  const rig = activeRig();
+  const site = hasSite(rig) ? { lat: rig.lat, lon: rig.lon } : null;
+  const key = `${Math.round(date.getTime() / 60000)}|${site?.lat},${site?.lon}`;
+  const note = $('#solar-time');
+  note.hidden = !picked || !state.layers?.planets;
+  if (picked) note.textContent = `Moon and planets at ${hhmm(date)}, ${date.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}`;
+  if (key === solarKey) return;
+  solarKey = key;
+  showLayer.solarTime(date, site);
+}
+
+// The card for a clicked Moon or planet: facts for the time it's drawn at,
+// and no Add button (they move against the stars).
+const SOLAR_WIKI = { moon: 'Moon', mercury: 'Mercury_(planet)', venus: 'Venus', mars: 'Mars', jupiter: 'Jupiter', saturn: 'Saturn', uranus: 'Uranus', neptune: 'Neptune' };
+function solarCard(id) {
+  const { date } = solarTime();
+  const rig = activeRig();
+  const site = hasSite(rig) ? { lat: rig.lat, lon: rig.lon } : null;
+  const b = id === 'moon' ? moonOnSky(date, site) : planetPosition(id, date);
+  const pct = Math.round(b.lit * 100);
+  const when = `${hhmm(date)}, ${date.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}`;
+  const info = id === 'moon' ? {
+    type: 'The earth’s moon',
+    phase: `${pct}% lit, ${moonWaxing(date) ? 'waxing' : 'waning'}`,
+    size: `${(b.radius * 120).toFixed(0)}′ across`,
+    distance: `${(Math.round(b.dist / 1000) * 1000).toLocaleString()} km`,
+  } : {
+    type: 'Planet',
+    phase: ['mercury', 'venus', 'mars'].includes(id) ? `${pct}% lit` : null,
+    mag: `${magText(b.mag)}${id === 'saturn' ? ' (globe; the rings add more)' : ''}`,
+    size: `${b.size.toFixed(1)}″ across`,
+    distance: `${b.distAu.toFixed(2)} AU (${Math.round(b.distAu * 149.6)} million km)`,
+  };
+  showFound({
+    name: b.name, desig: b.name, ra: b.ra, dec: b.dec, solar: id,
+    info: { ...info, when, aka: [], links: [{ label: 'Wikipedia', href: `https://en.wikipedia.org/wiki/${SOLAR_WIKI[id]}` }] },
+  });
+}
+
 // ---- when to shoot ---------------------------------------------------------
 // The target's altitude through a night at its rig's site, with darkness, the
 // moon and the meridian, and how many such nights the exposures need.
@@ -2718,6 +2789,7 @@ function renderNight(t, rig) {
   $('#night-nosite').hidden = site;
   if (!site) $('#night-nosite-text').textContent = `${rig?.name ?? 'This target’s rig'} has no site yet: add its latitude and longitude to see when this target is up, with darkness and the moon.`;
   chart.hidden = !site;
+  shownNight = null;
   $('#night-summary').hidden = !site;
   $('.night-nav').hidden = !site;
   $('#night-zone').textContent = site ? zoneName() || 'your time' : '';
@@ -2795,8 +2867,12 @@ function renderNight(t, rig) {
     readout.setAttribute('text-anchor', right ? 'end' : 'start');
     readout.setAttribute('y', H - B - 6);
     readout.setAttribute('visibility', 'visible');
+    if (solarHover?.getTime() !== p.time.getTime()) { solarHover = p.time; updateSolar(); }
   });
-  root.addEventListener('pointerleave', () => { cursor.setAttribute('visibility', 'hidden'); readout.setAttribute('visibility', 'hidden'); });
+  root.addEventListener('pointerleave', () => {
+    cursor.setAttribute('visibility', 'hidden'); readout.setAttribute('visibility', 'hidden');
+    solarHover = null; updateSolar();
+  });
   root.setAttribute('aria-label', `Altitude of ${t.name} through the night`);
   chart.replaceChildren(root, el('div', { class: 'night-key' },
     el('span', { class: 'k-alt' }, t.name), el('span', { class: 'k-moon' }, 'Moon'), el('span', { class: 'k-min' }, `Lowest ${minAlt}°`)));
@@ -2815,6 +2891,8 @@ function renderNight(t, rig) {
   const lit = Math.round(moonIllumination(mid) * 100);
   const m = moonPosition(mid);
   const away = Math.round(separation(m.ra, m.dec, t.ra, t.dec));
+  shownNight = { offset: nightOffset, mid, site: { lat: rig.lat, lon: rig.lon } };
+  updateSolar();
   const moonUp = crossings(shown, 'moon', 0);
   const darkMoon = shown.filter((p) => p.sun < limit);
   const upInDark = darkMoon.filter((p) => p.moon > 0).length / Math.max(1, darkMoon.length);

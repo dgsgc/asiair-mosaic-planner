@@ -204,6 +204,7 @@ input:focus, select:focus, button:focus-visible { outline: 2px solid var(--accen
 /* The card for an object clicked on the sky floats under its frame. */
 /* While browsing, Add view centre sits under the frame at the view centre;
    phones keep it in the Targets card. */
+.sky-note { position: absolute; z-index: 3; right: 10px; top: 10px; padding: 4px 10px; border-radius: 8px; font-size: 12px; color: #ffe3a0; background: rgb(0 0 0 / 0.55); pointer-events: none; white-space: nowrap; }
 .sky-add { position: absolute; z-index: 4; left: 50%; bottom: 56px; transform: translateX(-50%); box-shadow: 0 8px 24px rgb(0 0 0 / 0.45); }
 @media (min-width: 761px) { #add-here { display: none; } }
 .found.on-sky { position: absolute; z-index: 4; overflow-y: auto; width: min(400px, calc(100% - 16px)); background: color-mix(in srgb, var(--accent) 9%, var(--bg)); box-shadow: 0 10px 30px rgb(0 0 0 / 0.45); }

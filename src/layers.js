@@ -8,6 +8,8 @@
 // none depends on the CDS servers. PGC galaxies (HyperLEDA) are too many to
 // ship: they're looked up on VizieR for the part of the sky in view.
 
+import { solarSystem, litOutline } from './planets.js';
+
 const DATA = 'https://cdn.jsdelivr.net/npm/d3-celestial@0.7.35/data/';
 
 // Deep-sky catalogues are too many to show over a wide view.
@@ -27,6 +29,7 @@ export const LAYERS = [
   { id: 'lines', short: 'Lines', label: 'Constellation lines', group: 'sky', colour: '#7fc8ff' },
   { id: 'borders', short: 'Borders', label: 'Constellation borders', group: 'sky', colour: '#d8a657' },
   { id: 'names', short: 'Names', label: 'Constellation names', group: 'sky', colour: '#a9c7e8' },
+  { id: 'planets', short: 'Moon & planets', label: 'The Moon and planets where they are now, or at the night and time picked on a target’s When chart (hover the chart to move them through the night). The Moon’s soft glow shows the sky it brightens', group: 'sky', colour: '#ffe3a0' },
   { id: 'outlines', short: 'Outlines', label: 'Object outlines: each object drawn at its catalogue size, once it’s big enough to see', group: 'sky', colour: '#c9d1dc' },
   { id: 'messier', short: 'Messier', label: 'Messier objects (110)', group: 'objects', colour: '#ff9f6b' },
   { id: 'ngc', short: 'NGC', label: 'NGC objects to magnitude 14', group: 'objects', colour: '#c79bff', d3: 'NGC', zoomed: true },
@@ -52,6 +55,7 @@ const COLOURS = Object.fromEntries(LAYERS.map((l) => [l.id, l.colour]));
 export function upgradeLayers(layers = {}) {
   const out = { ...layers };
   if (out.outlines === undefined) out.outlines = true;   // new in December 2026: on unless turned off
+  if (out.planets === undefined) out.planets = true;     // likewise
   const groups = { ngc: ['ngc', 'ic'], nebulae: ['sh2', 'lbn', 'ced', 'rcw', 'vdb', 'snr'], dark: ['ldn', 'barnard'] };
   if (out.nebulae !== undefined || out.dark !== undefined || (out.ngc && out.ic === undefined)) {
     for (const [old, ids] of Object.entries(groups)) {
@@ -333,6 +337,23 @@ export function skyLayers(A, aladin) {
       }));
       return cat;
     }
+    if (id === 'planets') {
+      const colour = COLOURS.planets;
+      const shapes = A.graphicOverlay({ color: colour, lineWidth: 1 });
+      aladin.addOverlay(shapes);
+      const marks = A.catalog({ name: 'Moon and planets', shape: 'circle', sourceSize: 8, color: colour, displayLabel: true, labelColumn: 'label', labelColor: colour, labelFont: '12px sans-serif' });
+      const moonMark = A.catalog({ name: 'Moon and planets', sourceSize: 0, color: 'rgba(0,0,0,0)', displayLabel: true, labelColumn: 'label', labelColor: colour, labelFont: '12px sans-serif' });
+      aladin.addCatalog(marks);
+      aladin.addCatalog(moonMark);
+      solarParts = { shapes, marks, moonMark };
+      drawSolar();
+      return {
+        name: 'Moon and planets',
+        show() { shapes.show(); marks.show(); moonMark.show(); },
+        hide() { shapes.hide(); marks.hide(); moonMark.hide(); },
+        getSources: () => [...moonMark.getSources(), ...marks.getSources()],
+      };
+    }
     const layer = byId.get(id);
     if (id === 'sdss') {
       const opts = { shape: 'circle', sourceSize: 6, color: layer.colour, labelColumn: 'label', labelColor: layer.colour, labelFont: '10px sans-serif' };
@@ -509,6 +530,40 @@ export function skyLayers(A, aladin) {
     (sdssLabelled ? sdssNamed : sdssMarks).addSources(list);
   }
 
+  // The Moon and planets for a time (and a site, for the Moon's parallax):
+  // the Moon drawn at its size with its lit part, inside a soft glow as strong
+  // as it is bright; the planets as marks, with their discs when zoomed in.
+  let solarParts = null;
+  let solarAt = { date: new Date(), site: null };
+  function drawSolar() {
+    if (!solarParts) return;
+    const { shapes, marks, moonMark } = solarParts;
+    const colour = COLOURS.planets;
+    const [moon, ...planets] = solarSystem(solarAt.date, solarAt.site);
+    shapes.removeAll();
+    if (moon.lit > 0.03) {
+      // Rings of faint fill, stacked: brightest near the Moon, fading out to 40°.
+      for (const r of [40, 32, 25, 19, 14, 10, 7, 4.5, 2.5]) {
+        shapes.add(A.circle(moon.ra, moon.dec, r, { color: 'rgba(0,0,0,0)', fillColor: `rgba(255,236,190,${(0.028 * moon.lit).toFixed(4)})` }), false);
+      }
+    }
+    shapes.add(A.circle(moon.ra, moon.dec, moon.radius, { color: 'rgba(255,227,160,0.6)', fillColor: 'rgba(110,110,125,0.35)' }), false);
+    const lit = litOutline(moon);
+    if (lit.length) shapes.add(A.polygon(lit, { color: 'rgba(255,240,210,0.9)', fill: true, fillColor: 'rgba(245,238,215,0.92)' }), false);
+    for (const p of planets) {
+      const r = p.size / 7200;
+      shapes.add(A.circle(p.ra, p.dec, r, { color: colour, fillColor: 'rgba(255,227,160,0.75)' }), false);
+    }
+    shapes.reportChange?.();
+    moonMark.removeAll();
+    // The label goes just off the Moon's western edge (labels are drawn to the
+    // right, which is west), so it stays readable when the Moon is big.
+    const labelRa = moon.ra - (moon.radius * 1.05) / Math.cos(moon.dec * Math.PI / 180);
+    moonMark.addSources([A.source((labelRa + 360) % 360, moon.dec, { name: 'Moon', solar: 'moon', label: `Moon ${Math.round(moon.lit * 100)}%`, centre: [moon.ra, moon.dec] })]);
+    marks.removeAll();
+    marks.addSources(planets.map((p) => A.source(p.ra, p.dec, { name: p.name, solar: p.id, label: p.name })));
+  }
+
   // Object catalogues once made, for finding the object under a click.
   const ready = new Map();
   const isObjects = (id) => id !== 'names' && id !== 'lines' && id !== 'borders' && id !== 'grid' && id !== 'outlines';
@@ -596,6 +651,12 @@ export function skyLayers(A, aladin) {
     }
   }
 
+  /** Move the Moon and planets to a time, seen from a site ({lat, lon}) if given. */
+  show.solarTime = (date, site = null) => {
+    solarAt = { date, site };
+    drawSolar();
+  };
+
   /** The shown object nearest to pixel x, y of the sky view (within maxPx), or null. */
   show.objectAt = (x, y, maxPx = 14) => {
     let best = null;
@@ -610,6 +671,16 @@ export function skyLayers(A, aladin) {
       }
     }
     if (best) return best;
+    // On the Moon's disc, however big it is drawn.
+    const moonSrc = ready.has('planets') && visible('planets') ? solarParts?.moonMark.getSources()[0] : null;
+    if (moonSrc?.data?.centre) {
+      const [mra, mdec] = moonSrc.data.centre;
+      const c = aladin.world2pix(mra, mdec);
+      const edge = aladin.world2pix(moonSrc.ra, moonSrc.dec);
+      if (c && edge && (c[0] - x) ** 2 + (c[1] - y) ** 2 <= (c[0] - edge[0]) ** 2 + (c[1] - edge[1]) ** 2) {
+        return { ra: mra, dec: mdec, data: moonSrc.data, catalog: { name: 'Moon and planets' }, layer: 'planets', outline: null };
+      }
+    }
     // Not on a mark: the smallest outline the click is inside.
     let inside = null;
     for (const d of drawn) {

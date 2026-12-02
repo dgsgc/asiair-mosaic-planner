@@ -114,6 +114,11 @@ there. It stores the panels and the first Light line; nothing moves until you st
   still, with galaxies from the Sloan Digital Sky Survey (northern sky, away from the Milky Way): small marks to
   magnitude 19 once the view is about 30′ across, labelled with their magnitude to magnitude 20 under about 15′.
   It comes on with DESI Legacy too. Click any mark to see its name.
+- **The Moon and planets** on the sky where they are now (**Moon & planets** under Show). The Moon is drawn at its
+  size with its lit part, inside a soft glow as strong as it is bright, so you can see at a glance whether it sits
+  next to a target. Open a target and they move to the night on its When chart; hover the chart to move them
+  through that night. Click one for its phase, brightness, size and distance. Positions come from JPL's approximate
+  orbital elements and agree with JPL Horizons to a few arcminutes.
 - **Search:** over 10,000 objects in 14 catalogues (Messier; NGC and IC to magnitude 14; Sharpless, LBN, LDN,
   Barnard, Cederblad, RCW, van den Bergh, supernova remnants, planetary nebulae, Collinder and van den
   Bergh–Hagen), 113 common names such as Pacman, Elephant's Trunk and Horsehead, catalogue numbers written any way
@@ -191,6 +196,7 @@ published by `.github/workflows/pages.yml` (the project page from `site/` at the
 - `src/info.js`: the facts and links on a found object's card (SIMBAD, SDSS, Wikipedia).
 - `src/filters.js`: matching the planner's filter names to a rig's own.
 - `src/layers.js`: the sky overlays. `src/sky.js`: sun and moon positions for the altitude chart.
+  `src/planets.js`: the Moon and planets on the sky.
 - `helper/`: the ASIAIR Plan Sender (Mac) and the command-line `asiair-send`; also the retired planner Mac app. See
   [helper/README.md](helper/README.md).
 - `nina-plugin/`: the Mosaic Planner Bridge plugin for N.I.N.A.
