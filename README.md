@@ -116,7 +116,9 @@ there. It stores the panels and the first Light line; nothing moves until you st
   It comes on with DESI Legacy too. Click any mark to see its name.
 - **Sky time:** the clock button at the top right of the sky shows the time everything is drawn for: **Now**
   (moving on by itself), or any date and time you pick. Its bar has the date and time (in the rig's own time), steps
-  of an hour or a day, and a slider across the night from sunset to sunrise, shaded by how dark it is. While another
+  of an hour or a day, and a slider across the night from sunset to sunrise, shaded by how dark it is. **Play** runs
+  the night on like a time-lapse (15 min, 1 h or 3 h of sky time a second) until an hour after sunrise, with the view
+  staying on the same stars so you can watch targets rise and set past the horizon. While another
   time is picked the button turns amber, with **Now** beside it to go back. The Moon and planets, the horizon views
   and every target's When chart follow it; a When chart's ‹ › step the sky time by a night, hovering it previews a
   time on the sky, and clicking it picks that time. The planner always opens on now.

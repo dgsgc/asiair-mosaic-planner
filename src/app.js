@@ -2840,7 +2840,8 @@ const LOCAL_LAYERS = ['horizon', 'meridian', 'altaz', 'upright'];
 // and every When chart follow it. Never saved: the planner always opens on now.
 let simTime = null;      // a picked moment, or null for now
 const skyNow = () => simTime ?? new Date();
-function setSkyTime(date) {
+function setSkyTime(date, fromPlay = false) {
+  if (!fromPlay) playStop();   // any other change of time stops the play
   const wasNight = nightKey();
   simTime = date && Number.isFinite(date.getTime()) ? date : null;
   solarKey = '';
@@ -2936,7 +2937,54 @@ function renderTimeBar() {
   }
   $('#time-ticks').replaceChildren(...ticks);
 }
+// Play: the sky time runs on through the night, at an hour of sky time a
+// second by default, until the night's end (an hour after sunrise). The view
+// stays on the same stars, so targets rise and set past the horizon views.
+const PLAY_SPEEDS = [0.25, 1, 3];   // hours of sky time per second
+let playSpeed = 1;
+let playing = null;                 // { last, raf } while playing
+function playStop() {
+  if (!playing) return;
+  cancelAnimationFrame(playing.raf);
+  playing = null;
+  $('#time-play').classList.remove('playing');
+  $('#time-play').setAttribute('aria-label', 'Play the night');
+}
+function playStart() {
+  // From the sky time, or from sunset when that's before the night (or the night is over).
+  let night = barNight(skyNow());
+  let t = skyNow().getTime();
+  if (t >= night.t1 - 60000) { night = barNight(new Date(night.noon.getTime() + 86400000 + 60000)); t = night.t0; }
+  if (t < night.t0) t = night.t0;
+  const end = night.t1;
+  setSkyTime(new Date(t));
+  playing = { last: performance.now(), raf: 0, t, end, shown: 0 };
+  $('#time-play').classList.add('playing');
+  $('#time-play').setAttribute('aria-label', 'Pause');
+  const step = (now) => {
+    if (!playing) return;
+    playing.t += (now - playing.last) * playSpeed * 3600;   // ms of sky time
+    playing.last = now;
+    const done = playing.t >= playing.end;
+    // Redraw about 20 times a second: smooth enough, and light on the sky view.
+    if (done || now - playing.shown > 50) {
+      playing.shown = now;
+      setSkyTime(new Date(Math.min(playing.t, playing.end)), true);
+    }
+    if (done) { playStop(); return; }
+    playing.raf = requestAnimationFrame(step);
+  };
+  playing.raf = requestAnimationFrame(step);
+}
+const speedText = (h) => (h < 1 ? `${Math.round(h * 60)} min/s` : `${h} h/s`);
+
 function setupTimeBar() {
+  $('#time-play').addEventListener('click', () => (playing ? playStop() : playStart()));
+  const speed = $('#time-speed');
+  speed.addEventListener('click', () => {
+    playSpeed = PLAY_SPEEDS[(PLAY_SPEEDS.indexOf(playSpeed) + 1) % PLAY_SPEEDS.length];
+    speed.textContent = speedText(playSpeed);
+  });
   const pill = $('#time-pill');
   const panel = $('#time-panel');
   const open = (on) => {
