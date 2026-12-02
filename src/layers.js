@@ -590,6 +590,20 @@ export function skyLayers(A, aladin) {
     const keep = want('moonkeep') && solarAt.keep ? keepAway(solarAt.date, solarAt.keep) : 0;
     let keepLabel = null;
     if (keep > moon.radius) {
+      // A faint tint over the whole area to avoid, in small patches (one huge
+      // shape doesn't draw reliably when it reaches past the side of the view).
+      const bands = Math.max(2, Math.ceil(keep / 8));
+      const steps = 48;
+      const tint = { color: 'rgba(0,0,0,0)', lineWidth: 0, fill: true, fillColor: 'rgba(255,227,160,0.09)' };
+      let inner = skyCircle(moon.ra, moon.dec, keep / bands, steps);
+      shapes.add(A.polygon(inner.slice(0, steps), tint), false);
+      for (let b = 1; b < bands; b++) {
+        const outer = skyCircle(moon.ra, moon.dec, (keep * (b + 1)) / bands, steps);
+        for (let i = 0; i < steps; i++) {
+          shapes.add(A.polygon([inner[i], outer[i], outer[i + 1], inner[i + 1]], tint), false);
+        }
+        inner = outer;
+      }
       const ring = skyCircle(moon.ra, moon.dec, keep, 144);
       for (let i = 0; i + 1 < ring.length; i += 2) {
         shapes.add(A.polyline([ring[i], ring[i + 1]], { color: 'rgba(255,227,160,0.75)', lineWidth: 1.5 }), false);

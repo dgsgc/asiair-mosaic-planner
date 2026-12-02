@@ -119,7 +119,7 @@ there. It stores the panels and the first Light line; nothing moves until you st
   size with its lit part, inside a soft glow as strong as it is bright, so you can see at a glance whether it sits
   next to a target. Open a target and they move to the night on its When chart; hover the chart to move them
   through that night. Click one for its phase, brightness, size and distance. Positions come from JPL's approximate
-  orbital elements and agree with JPL Horizons to a few arcminutes. A dashed **keep-away ring** shows how far to keep
+  orbital elements and agree with JPL Horizons to a few arcminutes. A dashed, lightly shaded **keep-away ring** shows how far to keep
   targets from the Moon, by the classic moon-avoidance rule N.I.N.A.'s Target Scheduler and ACP use: the distance you
   set in that section (120° by default) at full Moon, half of it the number of days you set (14) before or after. A target's When chart says whether the target is inside or outside it.
 - **Horizon, meridian and alt-az grid** for the rig's site (**Horizon**, **Meridian** and **Alt-az grid** under
