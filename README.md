@@ -5,7 +5,7 @@ included.** It works with the ZWO ASIAIR, N.I.N.A.'s Target Scheduler and a Star
 can plan every rig side by side.
 
 **[Open the planner](https://dgsgc.github.io/astro-target-planner/app/)** in any modern browser (Mac, Windows,
-Linux, iPad). Free and open source (MIT). No account or cloud needed: your rigs and targets stay on your own device.
+Linux, iPad). Free and open source (MIT). No account needed: your rigs and targets stay on your own device.
 ([Project page](https://dgsgc.github.io/astro-target-planner/))
 Formerly **Astro Mosaic Planner** (renamed 2 Dec 2026): old links forward here, and rigs, targets and pictures saved
 in your browser carry on as they were.
