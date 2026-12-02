@@ -463,3 +463,15 @@ a:hover { text-decoration-thickness: 2px; }
 .hand-box.touch .touch-only { display: block; }
 /* A target's notes: ordinary text, wrapping (the plan-text boxes are monospace). */
 #target-form textarea[name="notes"] { font: 13px/1.4 inherit; font-family: inherit; white-space: pre-wrap; min-height: 2.6em; }
+
+/* Your images */
+.my-images { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; }
+.my-images .hint { margin: 0; line-height: 1.45; }
+.image-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.image-list li { display: flex; align-items: center; gap: 8px; }
+.image-list li.off .image-name span { color: var(--muted); }
+.image-name { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; cursor: pointer; }
+.image-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.image-list input[type="range"] { flex: 0 1 90px; min-width: 50px; }
+.image-list button { flex: none; }
+.image-msg { color: var(--text); }

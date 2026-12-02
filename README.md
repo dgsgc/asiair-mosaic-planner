@@ -156,6 +156,12 @@ there. It stores the panels and the first Light line; nothing moves until you st
   Bergh–Hagen), 113 common names such as Pacman, Elephant's Trunk and Horsehead, catalogue numbers written any way
   (Sh2-155, sh2 155, ngc7000), anything else through SIMBAD, NED and VizieR, or coordinates such as
   "05 35 17, -05 23 28".
+- **Your images** (in Sky view): add your own plate-solved picture and it's laid over the sky in place, to plan the
+  next panels of a mosaic or see what a new framing would add. It takes a FITS or XISF file with its plate solution
+  in the header (Siril, PixInsight's ImageSolver and ASTAP can write one), or a JPEG or PNG with AVM sky coordinates.
+  Linear data is stretched automatically and big files are shrunk to 2048 pixels across. Each image can be shown or
+  hidden, made fainter and gone to. Files are read on your computer and kept in this browser only: nothing is
+  uploaded, and they aren't in the saved file.
 - **Browse:** with no target open, drag around the sky with your rig's frame in the middle and press **Add this
   target** to start one there.
 - **Mosaics worked out on the sky:** panel centres and each panel's angle are computed on the sphere, not a flat

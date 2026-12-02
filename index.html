@@ -69,6 +69,14 @@
           <span class="moon-keep-row"><span>Keep <input id="moon-keep-dist" type="number" min="0" max="180" step="5" inputmode="numeric" aria-label="Keep-away distance at full Moon, degrees">° away at full Moon,</span>
             <span>half that <input id="moon-keep-width" type="number" min="1" max="14" step="1" inputmode="numeric" aria-label="Days from full Moon when the distance has halved"> days either side</span></span>
         </div>
+        <h3 class="settings-head">Your images</h3>
+        <div class="my-images">
+          <ul id="image-list" class="image-list" hidden></ul>
+          <div class="image-add-row"><button type="button" id="image-add" class="ghost small">Add a plate-solved image…</button>
+            <input type="file" id="image-file" accept=".fit,.fits,.fts,.xisf,.jpg,.jpeg,.png" multiple hidden></div>
+          <p class="hint">A FITS or XISF file with its plate solution, or a JPEG or PNG with AVM sky coordinates. Read on this computer and kept in this browser only: nothing is uploaded.</p>
+          <p id="image-msg" class="hint image-msg" role="status" hidden></p>
+        </div>
         <p id="layer-error" class="hint" hidden></p>
         </div>
       </section>

@@ -12,6 +12,7 @@ import { nightSamples, nightSummary, darkness, moonIllumination, moonWaxing, moo
 import { nameIndex, findLocal, sesameQueries, squash } from './search.js';
 import { mapFilters } from './filters.js';
 import { encodeHand } from './handoff.js';
+import { setupMyImages, attachSky, restackImages } from './myimages.js';
 import {
   CAMERAS, TELESCOPES, REDUCERS, GUIDE_SCOPES, GUIDE_CAMERAS,
   allCameras, cameraNamed, telescopeNamed, reducerNamed, guideScopeNamed, guideScale, currentCameraName,
@@ -300,6 +301,7 @@ async function showMix(id, request) {
     aladin.setOverlayImageLayer(layer(p, urls[j + 1], j + 1), name);
     mixLayers.push(name);
   });
+  restackImages();
 }
 
 // Labels and object marks on the sky (object names, panel numbers,
@@ -392,6 +394,7 @@ async function initSky() {
   });
   // Clicking a labelled object on the sky finds it (see setupFastDrag).
   setupFastDrag($('#aladin'));
+  attachSky(aladin);
   if (t) frameTarget(t);
   // Shapes added while the view is still starting up get lost, so draw
   // again once it has had a moment, and after the survey is chosen.
@@ -3600,6 +3603,16 @@ setupLater();
 setupPlanFiles();
 setupNight();
 setupNightChart();
+// Going to one of your images looks there without moving a target.
+setupMyImages({
+  aladinLib: A,
+  goTo: (ra, dec, fov) => {
+    if (!aladin) return;
+    ignoreMovesUntil = Date.now() + 600;
+    aladin.gotoRaDec(ra, dec);
+    aladin.setFoV(Math.min(180, Math.max(0.05, fov)));
+  },
+});
 changed();
 progressFromAddress();
 window.addEventListener('hashchange', progressFromAddress);
