@@ -215,7 +215,8 @@
           <label class="s2">Columns <input name="cols" type="number" min="1" max="12" step="1"></label>
           <label class="s2">Rows <input name="rows" type="number" min="1" max="12" step="1"></label>
           <label class="s2">Overlap % <input name="overlapNum" type="number" min="0" max="50" step="1"></label>
-          <div class="s6 fit-row"><button type="button" id="fit-object" class="ghost small" title="Pick the columns, rows and camera angle that cover the object's catalogue size with the fewest panels">Fit to object</button><span id="fit-note" class="hint" aria-live="polite"></span><a id="astrobin-link" class="astrobin-link" target="_blank" rel="noopener" hidden>AstroBin images</a></div>
+          <div class="s6 fit-row"><button type="button" id="fit-object" class="ghost small" title="Pick the columns, rows and camera angle that cover the object's catalogue size with the fewest panels">Fit to object</button><span id="fit-note" class="hint" aria-live="polite"></span><a id="astrobin-link" class="astrobin-link" target="_blank" rel="noopener" hidden>AstroBin images</a><button type="button" id="compare-rigs" class="ghost small compare-btn" aria-pressed="false" title="Show every rig’s frame on this target, and how many panels each would need for the same sky" hidden>Compare rigs</button></div>
+          <div class="s6 compare-list" id="compare-list" hidden></div>
           <label class="s6" id="order-row">Panel order <select name="order">
             <option value="rows">Row by row</option>
             <option value="serpentine">Back and forth in DEC</option>
@@ -254,8 +255,9 @@
         </div>
         <div id="night-chart" class="night-chart"></div>
         <p id="night-summary" class="summary"></p>
+        <div id="season" class="season" hidden></div>
         <p id="night-nosite" class="hint" hidden><span id="night-nosite-text">Add the rig’s site to see when this target is up, with darkness and the moon.</span> <button type="button" id="night-set-site" class="ghost small">Set the site</button></p>
-        <div class="done-row"><button type="button" id="target-delete" class="danger ghost">Remove</button><span class="done-right"><button type="button" id="editor-send" class="ghost" title="Send this target, or all for its rig">Send…</button><button type="button" id="editor-done" title="Save and close (changes are kept as you make them)">Save</button></span></div>
+        <div class="done-row"><span class="done-left"><button type="button" id="target-delete" class="danger ghost">Remove</button><button type="button" id="target-share" class="ghost" title="Copy a link that opens the planner with this target added: name, place, mosaic and angle. Your rigs, exposures and notes don’t go with it">Share</button></span><span class="done-right"><button type="button" id="editor-send" class="ghost" title="Send this target, or all for its rig">Send…</button><button type="button" id="editor-done" title="Save and close (changes are kept as you make them)">Save</button></span></div>
       </section>
     </main>
   </div>

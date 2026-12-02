@@ -2,7 +2,7 @@ import A from 'https://cdn.jsdelivr.net/npm/aladin-lite@3.8.2/dist/aladin.js';
 import {
   rigFov, rigScale, cameraFov, mosaicPanels, mosaicExtent, asiairPlanText,
   sequenceSeconds, formatDuration, formatRa, formatDec, parseRa, parseDec,
-  asiairToPa, paToAsiair, senderFile, targetSchedulerCsv, orderPanels, PANEL_ORDERS, rigPlanUrl, separation, fitMosaic, panelName, tsPanelName, bridgeUrl, bridgeRequest,
+  asiairToPa, paToAsiair, senderFile, panelsToCover, targetSchedulerCsv, orderPanels, PANEL_ORDERS, rigPlanUrl, separation, fitMosaic, panelName, tsPanelName, bridgeUrl, bridgeRequest,
 } from './mosaic.js';
 import { LAYERS, skyLayers, upgradeLayers, catalogueFacts } from './layers.js';
 import { moonOnSky, planetPosition, magText, keepAway } from './planets.js';
@@ -10,6 +10,8 @@ import { nearestZone, validZone, siteNoon, zoneLabel, zoneParts, zonedTime, utcT
 import { typeText, sizeText, distanceText, otherNames, wikiTitles, infoLinks, astrobinUrl, simbadLookup, sdssLookup, wikiPage } from './info.js';
 import { nightSamples, nightSummary, darkness, moonIllumination, moonWaxing, moonPosition, crossings, altAz, hourAngle, floorAt, raDecAt, toJ2000, fromJ2000 } from './sky.js';
 import { parseHorizon, stellariumOptions, horizonRange } from './horizon.js';
+import { finishPlan, monthHours, bestMonths } from './season.js';
+import { shareHash, readShare } from './share.js';
 import { nameIndex, findLocal, sesameQueries, squash } from './search.js';
 import { mapFilters } from './filters.js';
 import { encodeHand } from './handoff.js';
@@ -600,6 +602,7 @@ function centreOn(t) {
 // worked on stands out.
 const OTHER_OPACITY = 0.35;
 
+let comparing = false;   // Compare rigs (target panel): not kept, it's a quick look
 function draw() {
   if (!overlay) return;
   overlay.removeAll();
@@ -626,6 +629,15 @@ function draw() {
         const mid = [(tl[0] + tr[0]) / 2, (tl[1] + tr[1]) / 2];
         overlay.add(A.polyline([[...mid], [p.ra + (mid[0] - p.ra) * 0.8, p.dec + (mid[1] - p.dec) * 0.8]], { color: rig.color, lineWidth: 3 }));
       }
+    }
+  }
+  // Compare rigs: every other rig's single frame on the selected target, at its angle.
+  if (comparing && sel) {
+    for (const r of state.rigs) {
+      if (r.id === sel.rigId) continue;
+      const [p] = mosaicPanels({ centre: sel, pa: targetPa(sel), cols: 1, rows: 1, overlap: 0, fov: rigFov(r) });
+      overlay.add(A.polygon(p.corners.map((c) => [...c]), { color: r.color, lineWidth: 1.5, opacity: 0.95, lineDash: [5, 4] }));
+      panes.push(A.source(p.corners[0][0], p.corners[0][1], { name: r.name }));
     }
   }
   const rig = activeRig();
@@ -1763,6 +1775,7 @@ function renderEditor() {
   $('#panel-angle-head').textContent = isNina(rig) ? 'Angle (PA)' : 'Angle';
   // A single frame has no panels to list.
   $('#panel-centres').hidden = n === 1;
+  renderCompare(t, rig);
   renderNight(t, rig);
   const rows = $('#panel-rows');
   rows.replaceChildren();
@@ -1944,6 +1957,14 @@ function setupTargetForm() {
   });
   // Tidy the coordinate text once the person leaves the field.
   form.addEventListener('focusout', () => setTimeout(renderEditor));
+
+  $('#compare-rigs').addEventListener('click', () => {
+    comparing = !comparing;
+    if (comparing) { const t = selected(); if (t) frameCompare(t); }
+    renderEditor();
+    draw();
+  });
+  $('#target-share').addEventListener('click', shareTarget);
 
   $('#target-delete').addEventListener('click', async () => {
     const t = selected();
@@ -3373,6 +3394,7 @@ function renderNight(t, rig) {
   $('#night-nosite').hidden = site;
   if (!site) $('#night-nosite-text').textContent = `${rig?.name ?? 'This target’s rig'} has no site yet: add its latitude and longitude to see when this target is up, with darkness and the moon.`;
   chart.hidden = !site;
+  $('#season').hidden = !site;
   nightMarker = null;
   $('#night-summary').hidden = !site;
   $('.night-nav').hidden = !site;
@@ -3519,9 +3541,14 @@ function renderNight(t, rig) {
   else moonText += '.';
   lines.push(moonText);
   const need = targetSeconds(t, rig) / 3600;
-  if (need > 0 && n.usableHours > 0) {
-    const nights = Math.ceil(need / n.usableHours - 0.05);
-    lines.push(`The exposures take ${fmtHours(need)}: ${nights <= 1 ? 'one night like this' : `about ${nights} nights like this`}.`);
+  // What's still to do, when the monitor has sent what's been captured.
+  const pr = panelProgress(t, rig);
+  const left = pr?.need ? need * Math.max(0, 1 - pr.done / pr.need) : need;
+  if (need > 0) {
+    const still = left < need - 1e-6 ? ` (${left > 0 ? `${fmtHours(left)} still to do` : 'all captured'})` : '';
+    const like = n.usableHours > 0 && left > 0 ? Math.ceil(left / n.usableHours - 0.05) : null;
+    lines.push(`The exposures take ${fmtHours(need)}${still}${like ? `: ${like <= 1 ? 'one night like this' : `about ${like} nights like this`}` : ''}.`);
+    if (left > 0 && like !== 1) lines.push(finishText({ t, rig, noon, minAlt, horizon, left, tonight, tz }));
   }
   // A mosaic shot panel after panel: does any panel cross the meridian part-way
   // through (a meridian flip in the middle of it)? Target Scheduler picks its
@@ -3531,6 +3558,142 @@ function renderNight(t, rig) {
     if (meridianNote) lines.push(meridianNote);
   }
   $('#night-summary').replaceChildren(...lines.flatMap((l, i) => (i ? [el('br'), l] : [l])));
+  renderSeason(t, rig, noon, minAlt, horizon, tz);
+}
+
+// ---- compare rigs ------------------------------------------------------------
+// Every rig's frame on the selected target, and the panels each would need for
+// the same patch of sky as this target's mosaic.
+function renderCompare(t, rig) {
+  const btn = $('#compare-rigs');
+  const list = $('#compare-list');
+  const others = state.rigs.filter((r) => r.id !== t.rigId);
+  btn.hidden = !others.length || !rig;
+  if (!others.length || !rig) comparing = false;
+  btn.classList.toggle('on', comparing);
+  btn.setAttribute('aria-pressed', String(comparing));
+  list.hidden = !comparing;
+  if (!comparing) return;
+  const area = mosaicExtent({ cols: t.cols, rows: t.rows, overlap: t.overlap, fov: rigFov(rig) });
+  const row = (r) => {
+    const f = rigFov(r);
+    const own = r.id === rig.id;
+    const { cols, rows } = panelsToCover(area, f, t.overlap);
+    const fits = cols * rows === 1 ? 'fits in one frame' : `needs ${cols}×${rows} (${cols * rows} panels)`;
+    const what = own ? (t.cols * t.rows > 1 ? `this target’s ${t.cols}×${t.rows}` : 'this target’s rig') : fits;
+    return el('li', {}, el('span', { class: 'swatch', style: `background:${r.color}` }), `${r.name} · ${fmtDeg(f.width)} × ${fmtDeg(f.height)} · ${what}`);
+  };
+  list.replaceChildren(
+    el('ul', {}, row(rig), ...others.map(row)),
+    el('p', { class: 'hint' }, `Each rig’s frame is drawn on the sky at this target’s angle. Panels are for the same patch of sky (${fmtDeg(area.width)} × ${fmtDeg(area.height)}) at ${Math.round(t.overlap * 100)}% overlap.`),
+  );
+}
+// Zoom out enough to see the widest rig's frame.
+function frameCompare(t) {
+  const sizes = state.rigs.map((r) => rigFov(r)).map((f) => Math.max(f.width, f.height));
+  const rig = rigById(t.rigId);
+  const own = rig ? mosaicExtent({ cols: t.cols, rows: t.rows, overlap: t.overlap, fov: rigFov(rig) }) : { width: 0, height: 0 };
+  const widest = Math.max(...sizes, own.width, own.height);
+  aladin.gotoRaDec(t.ra, t.dec);
+  aladin.setFoV(Math.min(180, widest * 1.4));
+}
+
+// ---- share link ---------------------------------------------------------------
+// A link that opens the planner with this target added: name, place, mosaic,
+// angle and the frame size it was planned with. Nothing else goes with it.
+async function shareTarget() {
+  const t = selected();
+  const rig = t && rigById(t.rigId);
+  if (!t || !rig) return;
+  const url = `${location.origin}${location.pathname}${shareHash(t, targetAngle(t), rigFov(rig))}`;
+  const btn = $('#target-share');
+  try {
+    await navigator.clipboard.writeText(url);
+    btn.textContent = 'Copied';
+    setTimeout(() => { btn.textContent = 'Share'; }, 2000);
+  } catch {
+    tell('Link to this target', url);
+  }
+}
+async function shareFromAddress() {
+  const r = readShare(location.hash);
+  if (!/[#&]share=/.test(location.hash)) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  if (!r) { tell('Couldn’t read the link', 'The shared link looks damaged. Ask for it to be copied again.'); return; }
+  const rig = activeRig();
+  if (!rig) { tell('Add a rig first', `The link is for ${r.name}. Add your rig, then open the link again.`); return; }
+  // Keep the same patch of sky with this rig's frame, if it's a different size.
+  const f = rigFov(rig);
+  let { cols, rows } = r;
+  let sizeNote = '';
+  if (r.fov && (Math.abs(f.width / r.fov.width - 1) > 0.05 || Math.abs(f.height / r.fov.height - 1) > 0.05)) {
+    const area = mosaicExtent({ cols: r.cols, rows: r.rows, overlap: r.overlap, fov: r.fov });
+    ({ cols, rows } = panelsToCover(area, f, r.overlap));
+    sizeNote = ` It was planned with a ${fmtDeg(r.fov.width)} × ${fmtDeg(r.fov.height)} frame${r.cols * r.rows > 1 ? ` as ${r.cols}×${r.rows}` : ''}; with ${rig.name}’s frame the same sky takes ${cols}×${rows}.`;
+  }
+  const mosaic = cols * rows > 1 ? `, a ${cols}×${rows} mosaic` : '';
+  const ok = await askUser({
+    title: `Add ${r.name}?`,
+    text: `A shared target: ${r.name}${mosaic} at angle ${r.angle}°, for ${rig.name}.${sizeNote}`,
+    ok: 'Add target',
+  });
+  if (!ok) return;
+  addTarget(r.name, r.ra, r.dec);
+  const t = selected();
+  if (!t) return;
+  Object.assign(t, { cols, rows, overlap: r.overlap, pa: r.angle, useRigAngle: false });
+  changed();
+  frameTarget(t);
+}
+
+// Nights to finish: every clear night from the one shown, skipping nights too
+// short to bother with and, with the Moon keep-away on, nights with the Moon
+// up and too close. Weather can't be known, so it's the soonest it could be done.
+let finishCache = { key: '', plan: null };
+function finishText({ t, rig, noon, minAlt, horizon, left, tonight, tz }) {
+  const keep = keepText(noon) != null ? moonKeep() : null;
+  const key = [t.ra, t.dec, rig.lat, rig.lon, noon.getTime(), minAlt, rig.horizon?.name, horizon?.length, left.toFixed(3), keep?.distance, keep?.width].join('|');
+  if (finishCache.key !== key) finishCache = { key, plan: finishPlan({ ra: t.ra, dec: t.dec, lat: rig.lat, lon: rig.lon, noon, minAlt, horizon, keep, needHours: left }) };
+  const p = finishCache.plan;
+  const from = tonight ? 'tonight' : 'this night';
+  if (!p.done) {
+    return `Not finished within four months of clear nights from ${from}: ${fmtHours(p.got)} of ${fmtHours(left)}${p.moonSkipped ? `, with ${p.moonSkipped} nights skipped for the Moon` : ''}.`;
+  }
+  const skipped = p.moonSkipped ? `, skipping ${p.moonSkipped} with the Moon too close` : '';
+  return `Using every clear night from ${from}: done by about ${dayText(p.last, tz)} (${p.nights} nights${skipped}).`;
+}
+
+// Best months: usable hours on the night of the 15th of each month of the shown
+// night's year, as a strip; clicking a month moves the sky time to that night.
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+let seasonCache = { key: '', months: null };
+function renderSeason(t, rig, noon, minAlt, horizon, tz) {
+  const box = $('#season');
+  box.hidden = false;
+  const { y: year, m: shownMonth } = zoneParts(noon, tz);
+  const key = [t.ra, t.dec, rig.lat, rig.lon, tz, year, minAlt, rig.horizon?.name, horizon?.length].join('|');
+  if (seasonCache.key !== key) seasonCache = { key, months: monthHours({ ra: t.ra, dec: t.dec, lat: rig.lat, lon: rig.lon, tz, year, minAlt, horizon }) };
+  const months = seasonCache.months;
+  const scale = Math.max(6, ...months.map((m) => m.hours));
+  const above = horizon ? `${minAlt}° and your horizon` : `${minAlt}°`;
+  const cells = months.map((m) => {
+    const hours = m.hours >= 0.1 ? fmtHours(m.hours) : 'not up in the dark';
+    const a = m.hours >= 0.1 ? 0.14 + 0.86 * Math.min(1, m.hours / scale) : 0;
+    return el('button', {
+      type: 'button', class: `season-cell${m.month === shownMonth ? ' shown' : ''}`,
+      style: a ? `background: rgb(59 179 161 / ${a.toFixed(2)})` : '',
+      title: `${MONTH_NAMES[m.month - 1]} ${year}: ${hours} on the 15th. Click to see that night`,
+      'aria-label': `${MONTH_NAMES[m.month - 1]}: ${hours}`,
+      onclick: () => setSkyTime(m.start && m.end ? new Date((m.start.getTime() + m.end.getTime()) / 2) : new Date(m.noon.getTime() + 12 * 3600000)),
+    });
+  });
+  const best = bestMonths(months);
+  box.replaceChildren(
+    el('div', { class: 'season-label' }, `Dark hours above ${above}, mid-month ${year}`),
+    el('div', { class: 'season-strip' }, ...cells),
+    el('div', { class: 'season-months', 'aria-hidden': 'true' }, ...MONTH_NAMES.map((n) => el('span', {}, n[0]))),
+    el('p', { class: 'hint season-text' }, best ? `Best ${best.text}. Click a month to see that night.` : `Not above ${above} in the dark at any time of year from this site.`),
+  );
 }
 
 /**
@@ -3774,6 +3937,7 @@ setupMyImages({
 });
 changed();
 progressFromAddress();
-window.addEventListener('hashchange', progressFromAddress);
+shareFromAddress();
+window.addEventListener('hashchange', () => { progressFromAddress(); shareFromAddress(); });
 initSky();
 showWaitingOnOpen();

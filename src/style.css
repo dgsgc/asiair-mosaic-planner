@@ -542,3 +542,21 @@ a:hover { text-decoration-thickness: 2px; }
      Your images, so the card floats at the bottom of the screen instead. */
   .solve-pop { position: fixed; top: auto; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 12px 14px 10px; gap: 8px; background: rgb(14 18 24); }
 }
+
+/* Compare rigs, best months and the share link (target panel). */
+.compare-btn.on { color: var(--accent-text); background: var(--accent); border-color: var(--accent); }
+.compare-list ul { list-style: none; margin: 0 0 4px; padding: 0; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.compare-list li { display: flex; align-items: center; gap: 8px; padding: 3px 0; border-top: 1px solid var(--line); }
+.compare-list li:first-child { border-top: 0; }
+.compare-list .swatch { flex: none; width: 10px; height: 10px; border-radius: 2px; }
+.season { margin-top: 10px; }
+.season-label { font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.season-strip, .season-months { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; }
+.season-strip { margin: 6px 0 3px; }
+.season-cell { height: 18px; padding: 0; border: 0; border-radius: 3px; background: color-mix(in srgb, var(--line) 70%, transparent); cursor: pointer; }
+.season-cell.shown { outline: 1.5px solid var(--text); outline-offset: 1px; }
+.season-cell:hover { filter: brightness(1.25); }
+.season-months span { font-size: 10.5px; color: var(--muted); text-align: center; }
+.season-text { margin: 4px 0 0; }
+.done-left { display: flex; gap: 6px; align-items: center; }
+.done-row button { white-space: nowrap; }

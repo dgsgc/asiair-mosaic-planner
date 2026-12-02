@@ -156,6 +156,16 @@ there. It stores the panels and the first Light line; nothing moves until you st
   the same site without one get it too. The When chart's dashed line then follows it in the target's direction, a
   target only counts as usable above both it and the lowest altitude, and **Horizon** draws it on the sky (darkened
   below it with **As seen from the rig**). It's kept with the rig and in the saved file.
+- **Nights to finish:** under the When chart, how long the exposures take (less what the monitor says is captured)
+  and the soonest they could be done using every clear night from the night shown: nights with under half an hour
+  usable are passed over, and with the Moon keep-away on, so are nights with the Moon up and too close for most of it.
+- **Best months:** a strip of the year under the When chart, shaded by the usable hours on the 15th of each month
+  (above the lowest altitude and your horizon), with the best run of months in words. Click a month to see that night.
+- **Compare rigs:** in a target's Mosaic section, shows every rig's frame on the target at its angle, and how many
+  panels each would need to cover the same patch of sky.
+- **Share:** copies a link that opens the planner with the target added: its name, place, mosaic, angle and the
+  frame size it was planned with. If the person's rig has a different frame, the panels are worked out again to
+  cover the same sky. Rigs, exposures and notes don't go with it.
 - **Each rig's own time:** a rig's When chart reads in its own time zone (Time zone in the rig's settings).
   Automatic picks the zone of the nearest main city in the IANA time zone list; near a border that can be the
   neighbouring country's, so it can be chosen by hand.

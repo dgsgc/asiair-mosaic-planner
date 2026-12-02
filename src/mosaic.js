@@ -156,6 +156,15 @@ export function mosaicPanels({ centre, pa = 0, cols = 1, rows = 1, overlap = 0.1
   return panels;
 }
 
+/**
+ * Columns and rows a rig's frame (`fov`) needs to cover an area of sky
+ * ({ width, height } in degrees) with the given overlap, up to `max` each way.
+ */
+export function panelsToCover(area, fov, overlap = 0.15, max = 12) {
+  const need = (size, frame) => Math.max(1, Math.min(max, Math.ceil((size / frame - overlap) / (1 - overlap) - 1e-6)));
+  return { cols: need(area.width, fov.width), rows: need(area.height, fov.height) };
+}
+
 /** Total sky area covered, for the summary line. */
 export function mosaicExtent({ cols, rows, overlap, fov }) {
   return {
