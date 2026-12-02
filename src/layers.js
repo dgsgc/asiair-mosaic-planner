@@ -661,7 +661,24 @@ export function skyLayers(A, aladin) {
   let ground = null;
   let turning = false;
   function upright() { return !!(wanted.get('upright') && localAt.site); }
+  // Turning while the sky is being dragged makes the point under the pointer
+  // slide about, so the turn waits for the pointer to let go, then eases in.
+  let held = false;
+  let waiting = false;
+  let easing = null;
+  let easingUntil = 0;
+  const skyBox = aladin.aladinDiv ?? document.getElementById('aladin');
+  skyBox?.addEventListener('pointerdown', () => { held = true; cancelAnimationFrame(easing); }, true);
+  const letGo = () => {
+    if (!held) return;
+    held = false;
+    if (waiting) { waiting = false; turnView(true); }
+  };
+  window.addEventListener('pointerup', letGo, true);
+  window.addEventListener('pointercancel', letGo, true);
   function turnSoon() {
+    if (held) { waiting = true; return; }
+    if (performance.now() < easingUntil) return;   // its own swing moves the view
     if (turning) return;
     turning = true;
     requestAnimationFrame(() => { turning = false; turnView(); });
@@ -669,8 +686,9 @@ export function skyLayers(A, aladin) {
   // Aladin turns down an angle of exactly 0 (it reads it as no angle), so 0 is sent as 360.
   const setTurn = (deg) => aladin.setRotation((((deg % 360) + 360) % 360) || 360);
   const turnedBy = () => { const r = (((aladin.getRotation?.() ?? 0) % 360) + 360) % 360; return Math.min(r, 360 - r); };
-  function turnView() {
+  function turnView(ease = false) {
     if (!upright()) { if (turnedBy() > 1e-6) setTurn(0); return; }
+    const from = aladin.getRotation?.() ?? 0;
     const { date, site } = localAt;
     const [ra, dec] = aladin.getRaDec();
     const { alt, az } = altAzJ2000(ra, dec, site, date);
@@ -684,6 +702,19 @@ export function skyLayers(A, aladin) {
       if (Math.abs(off) < 0.05) break;
       setTurn(aladin.getRotation() + off);
     }
+    // After a drag: swing round to the new angle over a moment instead of jumping.
+    const to = aladin.getRotation?.() ?? 0;
+    const change = ((to - from + 540) % 360) - 180;
+    if (!ease || Math.abs(change) < 0.5) return;
+    setTurn(from);
+    const start = performance.now();
+    easingUntil = start + 300;
+    const step = (now) => {
+      const f = Math.min(1, (now - start) / 250);
+      setTurn(from + change * (1 - (1 - f) ** 3));
+      if (f < 1) easing = requestAnimationFrame(step);
+    };
+    easing = requestAnimationFrame(step);
   }
   function drawGround() {
     if (!ground) {
