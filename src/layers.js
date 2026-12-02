@@ -9,7 +9,7 @@
 // ship: they're looked up on VizieR for the part of the sky in view.
 
 import { solarSystem, litOutline, keepAway, skyCircle } from './planets.js';
-import { raDecAt, toJ2000, altAz } from './sky.js';
+import { raDecAt, toJ2000, fromJ2000, altAz } from './sky.js';
 
 const DATA = 'https://cdn.jsdelivr.net/npm/d3-celestial@0.7.35/data/';
 
@@ -764,9 +764,9 @@ export function skyLayers(A, aladin) {
   }
   const raDecJ2000 = (alt, az, site, date) => { const p = raDecAt(alt, az, site.lat, site.lon, date); const q = toJ2000(p.ra, p.dec, date); return [q.ra, q.dec]; };
   function altAzJ2000(ra, dec, site, date) {
-    // From J2000 to the date's equinox (the reverse of toJ2000, near enough), then to altitude and azimuth.
-    const back = toJ2000(ra, dec, date);
-    return altAz(2 * ra - back.ra, 2 * dec - back.dec, site.lat, site.lon, date);
+    // From J2000 to the date's equinox (exactly the reverse of toJ2000), then to altitude and azimuth.
+    const p = fromJ2000(ra, dec, date);
+    return altAz(p.ra, p.dec, site.lat, site.lon, date);
   }
 
   // Object catalogues once made, for finding the object under a click.
@@ -873,12 +873,17 @@ export function skyLayers(A, aladin) {
   // round in azimuth, up and down change altitude, and the horizon is levelled
   // on every step, the way a planetarium moves. Returns the new centre, or null
   // when the view isn't turned (the usual drag then applies).
+  let dragAt = null;   // altitude and azimuth the last drag step moved to
   show.isTurned = () => upright();
   show.dragTurned = (dx, dy) => {
     if (!upright()) return null;
     const { date, site } = localAt;
     const [ra, dec] = aladin.getRaDec();
-    const { alt, az } = altAzJ2000(ra, dec, site, date);
+    // Carry altitude and azimuth on from the last step while the view is still
+    // where that step put it: reading them back from the view each time lets
+    // tiny rounding errors pile up, which shows as drift when zoomed right in.
+    const kept = dragAt && Math.abs(((ra - dragAt.ra + 540) % 360) - 180) * Math.cos(dec * rad) < 1e-5 && Math.abs(dec - dragAt.dec) < 1e-5;
+    const { alt, az } = kept ? dragAt : altAzJ2000(ra, dec, site, date);
     const pxPerDeg = aladin.getSize()[0] / fov;
     // An azimuth step is shorter on the sky the higher you look: cos(alt) of it.
     const across = Math.max(0.15, Math.cos(alt * rad));
@@ -887,6 +892,8 @@ export function skyLayers(A, aladin) {
     const c = raDecJ2000(newAlt, newAz, site, date);
     cancelAnimationFrame(easing);
     aladin.gotoRaDec(c[0], c[1]);
+    const [nowRa, nowDec] = aladin.getRaDec();
+    dragAt = { alt: newAlt, az: newAz, ra: nowRa, dec: nowDec };
     turnView();
     waiting = false;
     return c;

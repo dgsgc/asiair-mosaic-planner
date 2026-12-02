@@ -80,3 +80,14 @@ test('altitude and azimuth back to RA and Dec', async () => {
   // The zenith is at the latitude's declination.
   assert.ok(Math.abs(raDecAt(90, 0, 51.5, -0.1, date).dec - 51.5) < 1e-6);
 });
+
+test('fromJ2000 exactly reverses toJ2000', async () => {
+  const { toJ2000, fromJ2000 } = await import('../src/sky.js');
+  const date = new Date('2026-12-02T22:00:00Z');
+  for (const [ra, dec] of [[10, 41], [180, 0], [270, 70], [83, -5], [0.05, 60], [359.98, -30]]) {
+    const p = fromJ2000(ra, dec, date);
+    const q = toJ2000(p.ra, p.dec, date);
+    const dra = (((q.ra - ra + 540) % 360) - 180) * Math.cos(dec * Math.PI / 180) * 3600;
+    assert.ok(Math.abs(dra) < 0.01 && Math.abs((q.dec - dec) * 3600) < 0.01, `${ra}, ${dec}: ${dra}″`);
+  }
+});

@@ -46,6 +46,18 @@ export function toJ2000(ra, dec, date) {
   return { ra: norm(ra - dra), dec: dec - ddec };
 }
 
+/** From J2000 to the equinox of the date: the exact reverse of toJ2000, by refining a guess. */
+export function fromJ2000(ra, dec, date) {
+  let r = ra;
+  let d = dec;
+  for (let i = 0; i < 4; i++) {
+    const q = toJ2000(r, d, date);
+    r += ((ra - q.ra + 540) % 360) - 180;
+    d += dec - q.dec;
+  }
+  return { ra: norm(r), dec: d };
+}
+
 /** Hour angle in degrees, −180..180 (0 on the meridian, negative while rising). */
 export function hourAngle(ra, lon, date) {
   return ((siderealTime(date, lon) - ra + 540) % 360) - 180;
