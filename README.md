@@ -311,6 +311,10 @@ published by `.github/workflows/pages.yml` (the project page from `site/` at the
 - Southern hydrogen-alpha: the SuperCOSMOS H-alpha Survey (Parker et al. 2005; courtesy of WFAU, AAO/UKST and STFC)
   and SHASSA (Gaustad et al. 2001; courtesy of Swarthmore College), both as CDS HiPS.
 
+## Support
+
+It's free. If it helps your imaging, you can [buy me a coffee](https://buymeacoffee.com/ggkl5sddcp).
+
 ## Licence
 
 MIT: see [LICENSE](LICENSE). The planner, the Plan Sender and the N.I.N.A. plugin are all under it. Data and services
