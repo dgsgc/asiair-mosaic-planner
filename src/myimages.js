@@ -445,7 +445,16 @@ async function syncAccount() {
 const layerName = (id) => `mine-${id}`;
 /** Whether an Aladin layer name is one of these pictures (so the app never puts a survey in its place). */
 export const isPictureLayer = (name) => typeof name === 'string' && name.startsWith('mine-');
-const drawn = new Map(); // id → the Aladin layer drawing it
+const drawn = new Map(); // id → the Aladin layer drawing it (in the order they were put on the sky)
+// Pictures are stacked by size, the largest at the bottom, so a small picture
+// is never hidden under a big mosaic of the same sky. Unknown sizes go lowest.
+const size = (rec) => (Number.isFinite(rec.fov) && rec.fov > 0 ? rec.fov : Infinity);
+const bySize = (list) => [...list].sort((a, b) => size(b) - size(a));
+/** Whether the pictures on the sky are stacked largest first. */
+function stackedBySize() {
+  const sizes = [...drawn.keys()].map((id) => size(images.find((r) => r.id === id) || {}));
+  return sizes.every((v, i) => i === 0 || v <= sizes[i - 1]);
+}
 const failed = new Set(); // ids Aladin couldn't draw (not tried again until the page is reloaded)
 
 function addLayer(rec) {
@@ -459,7 +468,10 @@ function addLayer(rec) {
     ...(rec.wcs ? { wcs: { NAXIS: 2, NAXIS1: rec.w, NAXIS2: rec.h, ...rec.wcs } } : {}),
     successCallback: () => {
       // A JPEG/PNG's AVM is read by Aladin: keep its centre for Go to.
-      if (!rec.wcs && Number.isFinite(layer.ra)) { rec.ra = layer.ra; rec.dec = layer.dec; rec.fov = layer.fov || rec.fov; saveImage(rec); }
+      if (!rec.wcs && Number.isFinite(layer.ra)) {
+        rec.ra = layer.ra; rec.dec = layer.dec; rec.fov = layer.fov || rec.fov; saveImage(rec);
+        if (!stackedBySize()) setTimeout(restackImages, 0);   // its size is only known now
+      }
     },
     errorCallback: () => { failed.add(rec.id); message(`${rec.name} couldn’t be put on the sky.`); },
   });
@@ -475,7 +487,9 @@ function removeLayer(rec) {
 
 /** Put the shown images back on top (after the sky survey's own layers were changed). */
 export function restackImages() {
-  for (const rec of images) if (onSky.has(rec.id)) { removeLayer(rec); addLayer(rec); }
+  const shown = bySize(images.filter((rec) => onSky.has(rec.id)));
+  for (const rec of shown) removeLayer(rec);
+  for (const rec of shown) addLayer(rec);
 }
 
 /**
@@ -504,11 +518,13 @@ function dropLost() {
 function refreshVisible() {
   if (!aladin) return;
   dropLost();
-  for (const rec of images) {
+  for (const rec of bySize(images)) {
     if (!rec.blob || rec.solving) continue;
     if (rec.shown && picturesOn) addLayer(rec);
     else if (onSky.has(rec.id)) removeLayer(rec);
   }
+  // A big picture that came on after smaller ones would cover them: stack them again.
+  if (!stackedBySize()) restackImages();
 }
 
 /** All the pictures on or off at once (each keeps its own Show setting in Manage). */

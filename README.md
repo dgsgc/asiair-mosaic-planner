@@ -180,6 +180,7 @@ there. It stores the panels and the first Light line; nothing moves until you st
   panels of a mosaic or see what you've covered. A FITS or XISF file with its plate solution in the header (Siril,
   PixInsight's ImageSolver and ASTAP can write one), or a JPEG or PNG with AVM sky coordinates, is read on your
   computer and never leaves it. Linear data is stretched automatically and big files are shrunk to 2048 pixels across.
+  Where pictures overlap, smaller ones sit on top, so a close-up isn't hidden under a big mosaic of the same sky.
   **Manage** opens the list, where each picture can be shown or hidden, made fainter, gone to or removed, and the
   astrometry.net key; the panel itself keeps one line however many pictures you add. **Your images** under Sky
   view › Show shows or hides them all at once, with their names (each keeps its own setting in Manage). A picture
