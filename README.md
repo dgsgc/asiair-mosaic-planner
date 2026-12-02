@@ -102,7 +102,10 @@ there. It stores the panels and the first Light line; nothing moves until you st
   typed by hand, and a plate solve's field of view can be entered for the most exact frame. Add a guide scope and
   camera to see the guiding scale.
 - **Sky view:** DSS, Pan-STARRS, SDSS and other surveys, plus a narrowband (OIII, Hα, SII) survey and a whole-sky
-  hydrogen-alpha map for faint nebulae. **Show** adds a coordinate grid and constellations; **Objects** labels
+  hydrogen-alpha map for faint nebulae. For the southern sky: Hα of the southern Milky Way (SHS, sharp; not the
+  Magellanic Clouds), Hα of the whole south (SHASSA, coarse, for wide fields such as the Gum Nebula), and two mixes
+  made in the browser, since there's no southern OIII or SII survey: Hα in red with the DSS blue plates in cyan
+  (HOO-like; the blue plates' band takes in OIII but also the stars' blue light), and DSS colour with Hα added in red. **Show** adds a coordinate grid and constellations; **Objects** labels
   Messier, NGC, IC, Sharpless, LBN, LDN, Barnard and other catalogues. Zoomed in, each labelled object is
   outlined at its catalogue size (galaxies as ellipses at their angle), so you can see how much of the frame it
   fills; **Outlines** turns them off. **PGC** labels the smaller galaxies too (HyperLEDA's PGC catalogue, about a
@@ -212,6 +215,8 @@ published by `.github/workflows/pages.yml` (the project page from `site/` at the
   whether a [Wikipedia](https://en.wikipedia.org/) page exists, from its page summaries.
 - Narrowband sky: the Northern Sky Narrowband Survey by Stefan Ziegenbalg (CC BY-NC-SA 4.0). Hydrogen-alpha:
   Finkbeiner's (2003) whole-sky composite. Both as CDS HiPS.
+- Southern hydrogen-alpha: the SuperCOSMOS H-alpha Survey (Parker et al. 2005; courtesy of WFAU, AAO/UKST and STFC)
+  and SHASSA (Gaustad et al. 2001; courtesy of Swarthmore College), both as CDS HiPS; SHASSA also from IRAP.
 
 ## Licence
 

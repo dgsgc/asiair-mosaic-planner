@@ -160,7 +160,51 @@ const SURVEY_MIRRORS = {
   // amateur survey (about 6″ per pixel), Finkbeiner a coarse whole-sky H-alpha map.
   'simg.de/P/NSNS/DR0_2/ohs8': ['https://alasky.cds.unistra.fr/simg.de/simg.de_P_NSNS_DR0_2_ohs8', 'https://alaskybis.cds.unistra.fr/simg.de/simg.de_P_NSNS_DR0_2_ohs8'],
   'CDS/P/Finkbeiner': ['https://skies.esac.esa.int/FinkbeinerHa', 'https://alasky.cds.unistra.fr/FinkbeinerHalpha'],
+  // Southern H-alpha: SHS (UK Schmidt, the southern Milky Way and Magellanic
+  // Clouds, about 1″) and SHASSA (the whole south, coarse). SHASSA also at Toulouse.
+  'CDS/P/SHS': ['https://alasky.cds.unistra.fr/SHS', 'https://alaskybis.cds.unistra.fr/SHS'],
+  'CDS/P/SHASSA/H': ['https://alasky.cds.unistra.fr/SHASSA-H3', 'https://alaskybis.cds.unistra.fr/SHASSA-H3', 'https://cade.irap.omp.eu/documents/Ancillary/4Aladin/SHASSA_HA'],
+  // DSS blue plates, used in the southern mixes below.
+  'CDS/P/DSS2/blue': ['https://alasky.cds.unistra.fr/DSS/DSS2-blue-XJ-S', 'https://alaskybis.cds.unistra.fr/DSS/DSS2-blue-XJ-S'],
 };
+
+// Mixes made in the browser: surveys tinted one colour each and added together.
+// There's no southern OIII or SII survey, so these stand in for the northern
+// narrowband one. The blue plates' band takes in OIII (500.7 nm), along with
+// the stars' blue light.
+const SURVEY_MIXES = {
+  // Hα red, blue light green and blue: hydrogen red, blue-glowing gas cyan (HOO-like).
+  'mix:shs-hoo': [
+    { id: 'CDS/P/SHS', colormap: 'mix-red' },
+    { id: 'CDS/P/DSS2/blue', colormap: 'mix-cyan' },
+  ],
+  // Natural colour, with the hydrogen glow added in red.
+  'mix:dss-shs': [
+    { id: 'P/DSS2/color' },
+    { id: 'CDS/P/SHS', colormap: 'mix-red', opacity: 0.8 },
+  ],
+};
+const isMix = (id) => Object.hasOwn(SURVEY_MIXES, id);
+// How some single-band surveys are drawn. SHS's ready-made tiles burn out
+// bright nebulae (Carina goes white), so its data tiles are used with a
+// gentler stretch that keeps the bright cores and the faint gas.
+const SURVEY_LOOK = {
+  'CDS/P/SHS': { imgFormat: 'fits', minCut: 2600, maxCut: 14000, stretch: 'asinh' },
+  // SHASSA's ready-made tiles barely show the faint shells it's best for (the Gum Nebula).
+  'CDS/P/SHASSA/H': { imgFormat: 'fits', minCut: 300, maxCut: 8000, stretch: 'asinh' },
+  // Data tiles here too: Aladin only adds a layer onto the one below when it's
+  // drawn from data, not from ready-made JPEG tiles.
+  'CDS/P/DSS2/blue': { imgFormat: 'fits', minCut: 6000, maxCut: 20000, stretch: 'asinh' },
+};
+let mixLayers = [];   // names of the layers added over the base one
+// Aladin has no plain one-colour maps, so the mixes' tints are made once: black to the colour.
+const MIX_TINTS = { 'mix-red': ['#000000', '#ff2a1a'], 'mix-cyan': ['#000000', '#19d2ff'] };
+let tintsMade = false;
+function makeTints() {
+  if (tintsMade || !aladin?.addColormap) return;
+  for (const [name, colours] of Object.entries(MIX_TINTS)) aladin.addColormap(name, colours);
+  tintsMade = true;
+}
 
 function withTimeout(promise, ms) {
   return Promise.race([promise, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
@@ -193,6 +237,7 @@ let surveyRequest = 0;
 async function showSurvey(id) {
   const box = $('#sky-error');
   const request = ++surveyRequest;
+  if (isMix(id)) { await showMix(id, request); return; }
   const url = await pickSurveyUrl(id);
   if (request !== surveyRequest) return; // another survey was chosen meanwhile
   if (!url) {
@@ -205,8 +250,51 @@ async function showSurvey(id) {
     return;
   }
   box.hidden = true;
-  document.querySelector('.nsns-credit').hidden = !id.includes('NSNS');
-  aladin?.setBaseImageLayer(A.imageHiPS(url, { name: id }));
+  showCredits(id);
+  clearMix();
+  aladin?.setBaseImageLayer(A.imageHiPS(url, { name: id, ...(SURVEY_LOOK[id] ?? {}) }));
+}
+
+// Credits under the sky for the surveys that ask for one.
+function showCredits(id) {
+  const parts = isMix(id) ? SURVEY_MIXES[id].map((p) => p.id) : [id];
+  document.querySelector('.nsns-credit').hidden = !parts.some((p) => p.includes('NSNS'));
+  document.querySelector('.shs-credit').hidden = !parts.includes('CDS/P/SHS');
+  document.querySelector('.shassa-credit').hidden = !parts.includes('CDS/P/SHASSA/H');
+}
+
+function clearMix() {
+  for (const name of mixLayers) { try { aladin?.removeImageLayer(name); } catch { /* already gone */ } }
+  mixLayers = [];
+}
+
+// A mix: the first survey is the base layer, the others are added over it.
+async function showMix(id, request) {
+  const box = $('#sky-error');
+  const parts = SURVEY_MIXES[id];
+  const urls = await Promise.all(parts.map((p) => pickSurveyUrl(p.id)));
+  if (request !== surveyRequest) return;
+  if (urls.some((u) => !u)) {
+    const name = $(`#survey option[value="${id}"]`)?.textContent || 'That mix';
+    box.hidden = false;
+    box.textContent = `${name} needs surveys that only come from CDS in Strasbourg, which isn’t answering just now. DSS colour comes from other servers.`;
+    return;
+  }
+  box.hidden = true;
+  showCredits(id);
+  clearMix();
+  if (!aladin) return;
+  makeTints();
+  const layer = (p, url, i) => A.imageHiPS(url, {
+    name: `${id}-${i}`, ...(SURVEY_LOOK[p.id] ?? {}), ...(p.colormap ? { colormap: p.colormap } : {}),
+    ...(i ? { additive: true, opacity: p.opacity ?? 1 } : {}),
+  });
+  aladin.setBaseImageLayer(layer(parts[0], urls[0], 0));
+  parts.slice(1).forEach((p, j) => {
+    const name = `${id}-${j + 1}`;
+    aladin.setOverlayImageLayer(layer(p, urls[j + 1], j + 1), name);
+    mixLayers.push(name);
+  });
 }
 
 // Labels and object marks on the sky (object names, panel numbers,
