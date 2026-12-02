@@ -160,11 +160,12 @@ there. It stores the panels and the first Light line; nothing moves until you st
   panels of a mosaic or see what you've covered. A FITS or XISF file with its plate solution in the header (Siril,
   PixInsight's ImageSolver and ASTAP can write one), or a JPEG or PNG with AVM sky coordinates, is read on your
   computer and never leaves it. Linear data is stretched automatically and big files are shrunk to 2048 pixels across.
-  Each picture can be shown or hidden, made fainter and gone to, and **Outlines** draws every picture's edge and name,
-  as a map of what you've shot. Pictures are kept in this browser, not in the saved file.
+  **Manage** opens the list, where each picture can be shown or hidden, made fainter, gone to or removed, and the
+  astrometry.net key; the panel itself keeps one line however many pictures you add. **Outlines** draws every
+  picture's edge and name, as a map of what you've shot. Pictures are kept in this browser, not in the saved file.
 - **Solving pictures with astrometry.net:** a picture without a plate solution (a finished JPEG, or an unsolved
   stack) can be solved by [astrometry.net](https://nova.astrometry.net) with your own free API key (from your profile
-  page there), usually in under a minute. **The picture is sent to astrometry.net** (a copy at most 2048 pixels
+  page there, entered under Your images › Manage), usually in under a minute. **The picture is sent to astrometry.net** (a copy at most 2048 pixels
   across) and kept in your account there, marked not public; that means unlisted, not private. With the same key in
   another browser, every picture solved in your account shows as an outline; add the file again to see the picture,
   without solving it again. astrometry.net doesn't let web pages call it, so requests go through a small relay

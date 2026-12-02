@@ -72,19 +72,12 @@
         </div>
         <h3 class="settings-head">Your images</h3>
         <div class="my-images">
-          <ul id="image-list" class="image-list" hidden></ul>
           <div class="image-add-row"><button type="button" id="image-add" class="ghost small">Add your images…</button>
+            <button type="button" id="image-manage" class="ghost small" title="Your pictures (show, fade, go to, remove) and your astrometry.net key">Manage…</button>
             <label class="check image-outlines"><input type="checkbox" id="image-outlines"> <span>Outlines</span></label>
             <input type="file" id="image-file" accept=".fit,.fits,.fts,.xisf,.jpg,.jpeg,.png,.webp" multiple hidden></div>
-          <p class="hint">FITS or XISF with a plate solution, or a JPEG or PNG with AVM sky coordinates, are read on this computer and kept in this browser only.</p>
+          <p id="image-summary" class="hint"></p>
           <p id="image-msg" class="hint image-msg" role="status" hidden></p>
-          <details class="anet" id="anet" open>
-            <summary>Solving pictures with astrometry.net</summary>
-            <p class="hint">Pictures without a plate solution (a finished JPEG, say) can be solved by <a href="https://nova.astrometry.net" target="_blank" rel="noopener">astrometry.net</a> with your own free key: sign in there and copy the API key from your profile page.</p>
-            <label class="anet-key">Your key <input id="anet-key" type="password" autocomplete="off" spellcheck="false" placeholder="from your astrometry.net profile"></label>
-            <p class="hint anet-warn"><strong>Your picture will be sent to astrometry.net</strong> to be solved, and kept in your account there. It isn’t listed publicly, but it isn’t private either. With the same key in another browser, your solved pictures show there as outlines; add the file again to see the picture.</p>
-            <p id="anet-status" class="hint" role="status"></p>
-          </details>
         </div>
         <p id="layer-error" class="hint" hidden></p>
         </div>
@@ -379,6 +372,25 @@
         </div>
       </div>
     </div>
+  </dialog>
+  <dialog id="images-dialog" class="dialog images-dialog" aria-labelledby="images-dialog-title">
+    <div class="dialog-head">
+      <h2 id="images-dialog-title">Your images</h2>
+      <button type="button" id="images-close" class="ghost small" aria-label="Close" title="Close">✕</button>
+    </div>
+    <div class="images-body">
+      <ul id="image-list" class="image-list" hidden></ul>
+      <p id="image-none" class="hint">No pictures yet.</p>
+      <p class="hint">FITS or XISF with a plate solution, or a JPEG or PNG with AVM sky coordinates, are read on this computer and kept in this browser only.</p>
+      <details class="anet" id="anet" open>
+        <summary>Solving pictures with astrometry.net</summary>
+        <p class="hint">Pictures without a plate solution (a finished JPEG, say) can be solved by <a href="https://nova.astrometry.net" target="_blank" rel="noopener">astrometry.net</a> with your own free key: sign in there and copy the API key from your profile page.</p>
+        <label class="anet-key">Your key <input id="anet-key" type="password" autocomplete="off" spellcheck="false" placeholder="from your astrometry.net profile"></label>
+        <p class="hint anet-warn"><strong>Your picture will be sent to astrometry.net</strong> to be solved, and kept in your account there. It isn’t listed publicly, but it isn’t private either. With the same key in another browser, your solved pictures show there as outlines; add the file again to see the picture.</p>
+        <p id="anet-status" class="hint" role="status"></p>
+      </details>
+    </div>
+    <div class="confirm-foot"><button type="button" id="images-add" class="ghost">Add your images…</button><button type="button" id="images-done">Done</button></div>
   </dialog>
   <dialog id="later-dialog" class="dialog later-dialog" aria-labelledby="later-dialog-title">
     <div class="dialog-head"><h2 id="later-dialog-title">Waiting to send</h2></div>

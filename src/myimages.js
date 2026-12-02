@@ -73,7 +73,7 @@ const sameFile = (a, b) => a && b && a.toLowerCase() === b.toLowerCase();
 
 // ---- reading files -------------------------------------------------------------
 
-const NO_SOLUTION_NO_KEY = 'has no plate solution in it. Add your astrometry.net key under Solving pictures below to have it solved there, or plate-solve it in Siril, PixInsight’s ImageSolver or ASTAP and add that copy.';
+const NO_SOLUTION_NO_KEY = 'has no plate solution in it. Add your astrometry.net key under Your images › Manage to have it solved there, or plate-solve it in Siril, PixInsight’s ImageSolver or ASTAP and add that copy.';
 
 /** A canvas as a file: PNG for our own renderings, JPEG for photos. */
 const canvasBlob = (canvas, type, quality) => new Promise((resolve) => canvas.toBlob(resolve, type, quality));
@@ -525,7 +525,46 @@ function removeImage(rec) {
   drawOutlines();
 }
 
+// The panel keeps one line about the pictures; the list and the key are in
+// the Your images window (Manage), so the panel stays short however many there are.
+function renderSummary() {
+  const box = $('#image-summary');
+  if (!box) return;
+  const n = images.length;
+  const pictures = images.filter((r) => r.blob).length;
+  const shown = images.filter((r) => r.blob && r.shown).length;
+  const outlinesOnly = n - pictures;
+  $('#image-manage').textContent = n ? `Manage (${n})…` : 'Manage…';
+  $('#image-none').hidden = n > 0;
+  if (!n) {
+    box.textContent = prefs.key
+      ? 'Plate-solved FITS or XISF, a JPEG or PNG with AVM coordinates, or any picture: astrometry.net solves it with your key.'
+      : 'Plate-solved FITS or XISF, or a JPEG or PNG with AVM coordinates. To have other pictures solved, add your astrometry.net key under Manage.';
+    return;
+  }
+  const parts = [`${pictures} picture${pictures === 1 ? '' : 's'}${pictures && shown < pictures ? `, ${shown} shown` : ''}`];
+  if (outlinesOnly) parts.push(`${outlinesOnly} outline${outlinesOnly === 1 ? '' : 's'} from your astrometry.net account`);
+  box.textContent = `${parts.join(', ')}.`;
+}
+
+function closeWindow() {
+  const dlg = $('#images-dialog');
+  if (dlg?.open) dlg.close();
+}
+
+function setupWindow(input) {
+  const dlg = $('#images-dialog');
+  $('#image-manage').addEventListener('click', () => { renderList(); dlg.showModal(); });
+  $('#images-close').addEventListener('click', closeWindow);
+  $('#images-done').addEventListener('click', closeWindow);
+  // A click on the dimmed sky around the window closes it.
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) closeWindow(); });
+  // The progress card shows over the sky, so the window closes first.
+  $('#images-add').addEventListener('click', () => { closeWindow(); input.click(); });
+}
+
 function renderList() {
+  renderSummary();
   const list = $('#image-list');
   if (!list) return;
   list.hidden = !images.length;
@@ -534,6 +573,7 @@ function renderList() {
       type: 'button', class: 'ghost small', title: `Go to ${rec.name} on the sky`, 'aria-label': `Go to ${rec.name}`,
       onclick: () => {
         if (rec.blob && !rec.shown) { rec.shown = true; saveImage(rec); renderList(); }
+        closeWindow();
         if (Number.isFinite(rec.ra)) goTo(rec.ra, rec.dec, (rec.fov || 1) * 1.3);
         skyMoved();
       },
@@ -610,7 +650,7 @@ async function addFile(file, count) {
       popDone();
       return;
     }
-    if (read.pcl) throw new Error(`${file.name} keeps its plate solution only in PixInsight’s own form. Save it as FITS from PixInsight, which writes the solution as FITS keywords${prefs.key ? '' : ', or add your astrometry.net key under Your images to have it solved there'}.`);
+    if (read.pcl) throw new Error(`${file.name} keeps its plate solution only in PixInsight’s own form. Save it as FITS from PixInsight, which writes the solution as FITS keywords${prefs.key ? '' : ', or add your astrometry.net key under Your images › Manage to have it solved there'}.`);
     if (!prefs.key) throw new Error(`${file.name} ${NO_SOLUTION_NO_KEY}`);
     popStep(1, { solving: true, thumb });
     const copy = await read.solveCopy();
@@ -653,6 +693,7 @@ function setupKey() {
     prefs.key = input.value.trim();
     session = null;
     savePrefs();
+    renderSummary();
     if (prefs.key) syncAccount();
     else status('Key removed. Pictures already added stay.');
   });
@@ -668,6 +709,7 @@ export async function setupMyImages({ aladinLib, goTo: go }) {
   loadPrefs();
   const input = $('#image-file');
   $('#image-add').addEventListener('click', () => input.click());
+  setupWindow(input);
   input.addEventListener('change', () => { const files = [...input.files]; input.value = ''; addFiles(files); });
   setupKey();
   try {
