@@ -2875,8 +2875,8 @@ const onWin = (() => {
 // Where a one-click Plan Sender exists (opened by the asiairplan:// link): the
 // Mac app, a Mac browser, or Windows. Elsewhere (iPad, Linux…) it's paste by hand.
 const hasSender = inApp || onMac || onWin;
-const SENDER_MAC_URL = 'https://github.com/dgsgc/astro-target-planner/releases/tag/sender-v0.1.10';
-const SENDER_WIN_URL = 'https://github.com/dgsgc/astro-target-planner/releases/tag/sender-win-v0.1.0';
+const SENDER_MAC_URL = 'https://github.com/dgsgc/astro-target-planner/releases/tag/sender-v0.1.11';
+const SENDER_WIN_URL = 'https://github.com/dgsgc/astro-target-planner/releases/tag/sender-win-v0.1.1';
 
 /** Swap in the app's own wording, and hide what only applies to the web page. */
 function setupAppWording() {
