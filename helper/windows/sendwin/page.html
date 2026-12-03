@@ -69,7 +69,7 @@
   </div>
 
   <div id="log"></div>
-  <p class="foot">Nothing is started — open them in the ASIAIR app, check them, then start when ready.</p>
+  <p class="foot">Nothing is started — pick them from the plan list in the ASIAIR app, check them, then start when ready.</p>
 </div>
 
 <script>
@@ -139,7 +139,7 @@ qs("#send").addEventListener("click", async () => {
   if (r.error) { const e = document.createElement("div"); e.className = "err"; e.textContent = r.error; log.appendChild(e); }
   if (r.ok) {
     const d = qs("#done");
-    d.innerHTML = `<b>Sent.</b> ${r.count} plan${r.count === 1 ? "" : "s"} written to the ASIAIR at ${r.host}. Nothing is started — review them on the ASIAIR, then start when ready. You can close this window now.`;
+    d.innerHTML = `<b>Sent.</b> ${r.count} plan${r.count === 1 ? "" : "s"} written to the ASIAIR at ${r.host}. Nothing is started — pick ${r.count === 1 ? "it" : "them"} from the plan list in the ASIAIR app, check, then start when ready. You can close this window now.`;
     d.style.display = "block";
     // refresh the recent-address list
     api("/api/state").then(st => { const dl = qs("#recents"); dl.innerHTML = ""; for (const h of (st.recents || [])) { const o = document.createElement("option"); o.value = h; dl.appendChild(o); } });

@@ -171,7 +171,7 @@ do {
         let allowAny = args.contains("--yes")
         for plan in file.plans {
             let r = try DirectSend.send(plan, host: host, keyPEM: keyPEM, allowAnyName: allowAny)
-            print("sent \(r.name) as plan id \(r.planId) (\(r.targets) target(s), disabled) to \(host)")
+            print("sent \(r.name) as plan id \(r.planId) (\(r.targets) target(s), not selected) to \(host)")
         }
 
     case "rpc-delete":  // direct route: delete a test plan over 4700

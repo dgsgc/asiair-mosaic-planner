@@ -15,7 +15,7 @@ struct PlanSenderApp: App {
         Window("ASIAIR Plan Sender", id: "main") {
             ContentView().tint(.plannerTeal)
                 .environmentObject(model)
-                .frame(minWidth: 520, minHeight: 600)
+                .frame(minWidth: 520, minHeight: 420)
         }
         .windowResizability(.contentMinSize)
         .commands {

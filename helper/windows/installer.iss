@@ -52,11 +52,14 @@ Name: "{autoprograms}\ASIAIR Plan Sender"; Filename: "{app}\python\pythonw.exe";
 Root: HKCU; Subkey: "Software\Classes\asiairplan"; ValueType: string; ValueName: ""; ValueData: "URL:ASIAIR Plan"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\asiairplan"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
 Root: HKCU; Subkey: "Software\Classes\asiairplan\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\icon.ico"
+; The name browsers show when asking to open the link (otherwise "Python").
+Root: HKCU; Subkey: "Software\Classes\asiairplan\shell\open"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "ASIAIR Plan Sender"
 Root: HKCU; Subkey: "Software\Classes\asiairplan\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\python\pythonw.exe"" -s -B -m sendwin ""%1"""
 ; The .asiairplan file the planner's "Save as a file" makes.
 Root: HKCU; Subkey: "Software\Classes\.asiairplan"; ValueType: string; ValueName: ""; ValueData: "ASIAIRPlanSender.plan"; Flags: uninsdeletevalue
 Root: HKCU; Subkey: "Software\Classes\ASIAIRPlanSender.plan"; ValueType: string; ValueName: ""; ValueData: "ASIAIR plan"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\ASIAIRPlanSender.plan\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\icon.ico"
+Root: HKCU; Subkey: "Software\Classes\ASIAIRPlanSender.plan\shell\open"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "ASIAIR Plan Sender"
 Root: HKCU; Subkey: "Software\Classes\ASIAIRPlanSender.plan\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\python\pythonw.exe"" -s -B -m sendwin ""%1"""
 
 [Run]

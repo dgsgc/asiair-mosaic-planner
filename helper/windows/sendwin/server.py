@@ -148,7 +148,7 @@ class Handler(BaseHTTPRequestHandler):
                 r = core.send_plan(p, host, key_pem, allow_any_name=True)
                 log.append(f"✓ {r['name']}: plan {r['plan_id']}, "
                            f"{r['targets']} target{'' if r['targets'] == 1 else 's'}, created (not started)")
-            log.append("Done. The plans are on the ASIAIR; nothing is started — review them, then start when ready.")
+            log.append("Done. The plans are in the ASIAIR's plan list; nothing is started — pick one in the ASIAIR app, check it, then start when ready.")
             # Remember the address for next time (newest first, no duplicates, capped).
             recents = [h for h in cfg.get("host_recents", []) if h.lower() != host.lower()]
             recents.insert(0, host)

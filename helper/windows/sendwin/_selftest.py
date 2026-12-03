@@ -42,7 +42,7 @@ def main() -> int:
 
     calls = core.build_calls(plans[0], 7, WHEEL)
     # envelope, targets, then one seqs call per target
-    check(calls[0][0] == "import_plan" and calls[0][1][0]["enable"] is True, "envelope enabled (not started)")
+    check(calls[0][0] == "import_plan" and calls[0][1][0]["enable"] is False, "envelope not selected")
     tgt = calls[1][1][0]["targets"][0]
     check(abs(tgt["target_coord"][0] - 314.578 / 15.0) < 1e-6, "RA -> hours")
     check(tgt["target_coord"][1] == 44.52, "Dec kept")

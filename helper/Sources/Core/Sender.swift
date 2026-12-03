@@ -229,13 +229,30 @@ public final class Sender {
             .sorted { $0.frame.minX < $1.frame.minX }
     }
 
-    var listOpen: Bool { node("choose object menu add", role: "AXButton") != nil }
+    /// The plan list with no plans in it: an "Empty list" panel ("Tap + to
+    /// create a plan") whose add button lacks its usual name.
+    var emptyListOpen: Bool { node("Empty list") != nil }
+
+    /// The open plan list, either way: its add button, or the empty panel.
+    var listMarker: AXNode? { node("choose object menu add", role: "AXButton") ?? node("Empty list") }
+    var listOpen: Bool { listMarker != nil }
+
+    /// The list's add (+) button. On an empty list it has an image name for a
+    /// label, so take the right-most small named button in the panel's header.
+    func addPlanButton() -> AXNode? {
+        if let b = node("choose object menu add", role: "AXButton") { return b }
+        guard emptyListOpen else { return nil }
+        return els.filter {
+            $0.role == "AXButton" && !$0.label.isEmpty && !["Plan", "Cancel", "Confirm"].contains($0.label)
+                && local($0).minY < 50 && local($0).minX > win.width * 0.85 && $0.frame.width < 25
+        }.max { $0.frame.minX < $1.frame.minX }
+    }
 
     func openList() throws {
         if listOpen { return }
         guard let b = topRightButtons().last else { throw failure("Couldn't find the plan list button.") }
         b.press()
-        try wait("the plan list") { node("choose object menu add", role: "AXButton") }
+        try wait("the plan list") { listMarker }
     }
 
     func closeList() throws {
@@ -247,7 +264,7 @@ public final class Sender {
             let p = CGPoint(x: win.minX + win.width * 0.45, y: win.minY + win.height * 0.5)
             debug("closing the plan list (try \(attempt)): tap at \(p), front app \(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "?")")
             Mouse.click(at: p)
-            if waitGone("the plan list to close", timeout: 1.5, { node("choose object menu add", role: "AXButton") }) { return }
+            if waitGone("the plan list to close", timeout: 1.5, { listMarker }) { return }
         }
         throw failure("The plan list didn't close.")
     }
@@ -275,7 +292,8 @@ public final class Sender {
     func createPlan(_ name: String) throws {
         log("Creating plan “\(name)”…")
         try openList()
-        node("choose object menu add", role: "AXButton")!.press()
+        guard let add = addPlanButton() else { throw failure("Couldn't find the plan list's add button.") }
+        add.press()
         try wait("the new plan form") { node("Auto Guiding") }
         guard let field = els.filter({ $0.role == "AXTextField" && local($0).minX > win.width * 0.6 })
             .min(by: { $0.frame.minY < $1.frame.minY }) else {

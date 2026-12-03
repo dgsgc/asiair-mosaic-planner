@@ -281,7 +281,7 @@ def is_test_name(name: str) -> bool:
 
 
 def build_calls(plan: Plan, plan_id: int, wheel_names: list[str]):
-    """Ordered (method, params) calls that create `plan` as `plan_id`, enabled but not started."""
+    """Ordered (method, params) calls that create `plan` as `plan_id`, not selected and not started."""
     slot_of: dict[str, int] = {}
     unmatched: list[str] = []
     for f in plan.filters:
@@ -297,8 +297,11 @@ def build_calls(plan: Plan, plan_id: int, wheel_names: list[str]):
         raise RPCError(f"The plan uses filters ({', '.join(unmatched)}) but no filter wheel was found on the rig.")
 
     calls = []
+    # "enable" marks the ASIAIR's one selected plan; set on several, the app
+    # lists them but won't open them. So the new plan is created not selected
+    # and the user picks it in the ASIAIR app.
     calls.append(("import_plan", [{
-        "id": plan_id, "plan_name": plan.name, "enable": True,
+        "id": plan_id, "plan_name": plan.name, "enable": False,
         "merid_flip": True, "start_guide": True, "close_cooler": True,
         "wait_cooling": False, "shutdown_pi": False, "mount_end_action": "home",
         "start_time": {"type": "none"}, "end_time": {"type": "none"},

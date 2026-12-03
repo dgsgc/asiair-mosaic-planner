@@ -148,6 +148,7 @@ final class Model: ObservableObject {
     }
 
     func send() {
+        finished = nil
         if directMode { sendDirect() } else { sendViaApp() }
     }
 
@@ -177,7 +178,7 @@ final class Model: ObservableObject {
                 } else {
                     self.log.append("Done. The plans are in the ASIAIR app; check them, then start one when ready.")
                     self.onFinished?(todo.map(\.name))
-                    self.finished = Finish(message: "Sent \(todo.count) plan\(todo.count == 1 ? "" : "s") to the ASIAIR app. Check them in the app, then start one when you're ready. You can close \(appName) and the ASIAIR app now.")
+                    self.finished = Finish(message: "\(todo.count == 1 ? "The plan is" : "\(todo.count) plans are") in the ASIAIR app. Check \(todo.count == 1 ? "it" : "them") there, then start when you're ready. You can close \(appName) now.")
                 }
                 NSApp.activate(ignoringOtherApps: true)
             }
@@ -185,7 +186,7 @@ final class Model: ObservableObject {
     }
 
     /// Direct send over 4700. Each plan becomes one ASIAIR plan, created
-    /// enabled but not started. Needs the user's own RSA key.
+    /// not selected and not started. Needs the user's own RSA key.
     private func sendDirect() {
         let todo = plans.filter { chosen.contains($0.name) }
         guard !todo.isEmpty else { return }
@@ -219,10 +220,10 @@ final class Model: ObservableObject {
                     self.error = msg
                     self.log.append("Stopped: \(msg)")
                 } else {
-                    self.log.append("Done. The plans are on the ASIAIR; nothing is started — review them, then start when you're ready.")
+                    self.log.append("Done. The plans are in the ASIAIR's plan list; nothing is started — pick one in the ASIAIR app, check it, then start when you're ready.")
                     self.rememberHost(host)
                     self.onFinished?(done)
-                    self.finished = Finish(message: "Sent \(done.count) plan\(done.count == 1 ? "" : "s") to the ASIAIR at \(host). Nothing is started — review them on the ASIAIR, then start when you're ready. You can close \(appName) now.")
+                    self.finished = Finish(message: "\(done.count == 1 ? "The plan is" : "\(done.count) plans are") in the plan list on the ASIAIR at \(host). Nothing is started: pick \(done.count == 1 ? "it" : "them") in the ASIAIR app, check, then start when you're ready. You can close \(appName) now.")
                 }
                 NSApp.activate(ignoringOtherApps: true)
             }
@@ -259,7 +260,14 @@ struct ContentView: View {
         return out
     }
 
+    /// "4 targets · 3h 20m": the first line of the plan's summary, without its name.
+    func planHeadline(_ p: Plan) -> String {
+        let first = p.summary.components(separatedBy: "\n").first ?? ""
+        return first.replacingOccurrences(of: "\(p.name): ", with: "").replacingOccurrences(of: ", ", with: " · ")
+    }
+
     var body: some View {
+        ScrollView {
         VStack(alignment: .leading, spacing: 14) {
             if let onClose {
                 HStack {
@@ -293,24 +301,28 @@ struct ContentView: View {
 
             // The loaded plans come first, with the filter note right below them.
             if !model.plans.isEmpty {
-                List {
-                    ForEach(model.plans, id: \.name) { p in
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(model.plans.enumerated()), id: \.element.name) { i, p in
+                        if i > 0 { Divider() }
                         Toggle(isOn: Binding(
                             get: { model.chosen.contains(p.name) },
                             set: { on in if on { model.chosen.insert(p.name) } else { model.chosen.remove(p.name) } }
                         )) {
-                            VStack(alignment: .leading, spacing: 2) {
+                            VStack(alignment: .leading, spacing: 3) {
                                 Text(p.name).font(.headline)
-                                Text(p.summary.split(separator: "\n").dropFirst().joined(separator: " · "))
+                                Text(planHeadline(p)).font(.caption).foregroundStyle(.secondary)
+                                Text(p.exposures.isEmpty ? "No exposures" : p.exposures.map(\.summary).joined(separator: "  ·  "))
                                     .font(.caption).foregroundStyle(.secondary)
-                                Text("\(p.targets.count) target\(p.targets.count == 1 ? "" : "s")")
-                                    .font(.caption2).foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
+                        .padding(.vertical, 8).padding(.horizontal, 10)
                         .disabled(model.running)
                     }
                 }
-                .frame(minHeight: 120)
+                .background(RoundedRectangle(cornerRadius: 8).fill(Color(nsColor: .controlBackgroundColor)))
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(nsColor: .separatorColor)))
             }
 
             if !chosenFilters.isEmpty {
@@ -344,10 +356,27 @@ struct ContentView: View {
                 .disabled(!model.canSend)
             }
 
+            if let f = model.finished {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(.green)
+                    (Text("Sent. ").bold() + Text(f.message))
+                        .font(.callout)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Button { model.finished = nil } label: { Image(systemName: "xmark") }
+                        .buttonStyle(.borderless).help("Dismiss")
+                }
+                .padding(12)
+                .background(RoundedRectangle(cornerRadius: 8).fill(Color.green.opacity(0.14)))
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.green.opacity(0.5)))
+                .id("sent")
+            }
+
             if let e = model.error {
                 Text(e).foregroundStyle(.red).font(.callout).fixedSize(horizontal: false, vertical: true)
             }
 
+            if !model.log.isEmpty {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 2) {
@@ -365,23 +394,19 @@ struct ContentView: View {
                 .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(nsColor: .separatorColor)))
                 .onChange(of: model.log.count) { n in proxy.scrollTo(n - 1) }
             }
-            .frame(minHeight: 120)
+            .frame(height: min(200, CGFloat(model.log.count) * 16 + 20))
+            }
 
             // "From the planner" / open a file: an optional step, kept at the bottom.
             fileArea
         }
         .padding(18)
+        }
         .alert("Start sending to the ASIAIR app?", isPresented: $confirmSend) {
             Button("Start sending") { model.send() }
             Button("Cancel", role: .cancel) { }
         } message: {
             Text("\(appName) will bring the ASIAIR app to the front and move the mouse and keyboard for it. Don't touch the mouse or keyboard until it says it's done — about a minute per plan.")
-        }
-        .alert("Sent", isPresented: Binding(get: { model.finished != nil }, set: { if !$0 { model.finished = nil } }),
-               presenting: model.finished) { _ in
-            Button("OK") { model.finished = nil }
-        } message: { f in
-            Text(f.message)
         }
     }
 
@@ -449,17 +474,18 @@ struct ContentView: View {
                 }
                 HStack(spacing: 8) {
                     Text("RSA key file").font(.caption).frame(width: 110, alignment: .trailing)
-                    Text(model.directKeyPath.isEmpty ? "No file chosen" : (model.directKeyPath as NSString).lastPathComponent)
+                    Text(model.directKeyPath.isEmpty ? "No file chosen" : (model.directKeyPath as NSString).abbreviatingWithTildeInPath)
                         .font(.caption).foregroundStyle(model.directKeyPath.isEmpty ? .secondary : .primary)
                         .lineLimit(1).truncationMode(.middle)
+                        .help(model.directKeyPath)
                     Spacer()
                     Button(model.directKeyPath.isEmpty ? "Choose…" : "Change…") { model.chooseKey() }.disabled(model.running)
                 }
-                Text(model.directKeyPath.isEmpty
-                     ? "Don't have the key yet? Get it once from your own ASIAIR app (see the how-to). It's often saved as a hidden file like ~/.asiair-key.pem — the picker shows hidden files."
-                     : (model.directKeyPath as NSString).expandingTildeInPath)
-                    .font(.caption2).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                if model.directKeyPath.isEmpty {
+                    Text("Don't have the key yet? Get it once from your own ASIAIR app (see the how-to). It's often saved as a hidden file like ~/.asiair-key.pem — the picker shows hidden files.")
+                        .font(.caption2).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Banner(symbol: "exclamationmark.shield", tint: .orange,
                        text: "Direct send uses an interface ZWO doesn't publish, with a key from their app. It can break with a firmware update, and it's unofficial. Nothing is ever started: the plans are created but not run, and the mount and camera are never touched.") { EmptyView() }
             }
