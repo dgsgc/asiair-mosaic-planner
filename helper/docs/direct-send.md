@@ -76,14 +76,14 @@ accepts it.
 ## Step 2: install the Plan Sender
 
 **Mac:** download `ASIAIR-Plan-Sender.zip` from
-[the latest Mac release](https://github.com/dgsgc/astro-target-planner/releases/tag/sender-v0.1.11), unzip it and
+[the latest Mac release](https://github.com/dgsgc/astro-target-planner/releases/tag/sender-v0.1.12), unzip it and
 move **ASIAIR Plan Sender** to Applications. The first time, right-click it and choose **Open**, then **Open** again
 (it isn't signed with a paid Apple certificate; on recent macOS you may need System Settings → Privacy & Security →
 **Open Anyway** instead). Direct send doesn't need the Accessibility permission the Sender asks about; that's only
 for sending through the ASIAIR app.
 
 **Windows:** download `ASIAIR-Plan-Sender-Setup.exe` from
-[the latest Windows release](https://github.com/dgsgc/astro-target-planner/releases/tag/sender-win-v0.1.1) and run it.
+[the latest Windows release](https://github.com/dgsgc/astro-target-planner/releases/tag/sender-win-v0.1.2) and run it.
 It installs for your user only (no administrator needed). If Windows SmartScreen says it protected your PC, press
 **More info** and **Run anyway**.
 
