@@ -1,6 +1,6 @@
 // Direct send to an ASIAIR over its native JSON-RPC port 4700.
 //
-// This is the "Direct send (advanced)" route: instead of driving ZWO's app
+// This is the "Direct send" route: instead of driving ZWO's app
 // through Accessibility (Sender.swift), it talks to the ASIAIR the way the app
 // itself does and writes the plan with `import_plan`. It needs the RSA key the
 // ASIAIR app uses, which the user supplies (their own, extracted from their own

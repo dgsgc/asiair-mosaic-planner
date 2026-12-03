@@ -21,7 +21,7 @@ final class Model: ObservableObject {
     @Published var asiairRunning = false
     @Published var error: String?
 
-    // Direct send (advanced): talk to the ASIAIR over its own port 4700 with
+    // Direct send: talk to the ASIAIR over its own port 4700 with
     // the user's own RSA key, instead of driving the ASIAIR app. Opt-in.
     @Published var directMode = UserDefaults.standard.bool(forKey: "directMode") {
         didSet { UserDefaults.standard.set(directMode, forKey: "directMode") }
@@ -120,6 +120,7 @@ final class Model: ObservableObject {
             chosen = Set(f.plans.map(\.name))
             if let h = f.host { directHost = h }   // the planner carried this rig's address
             log = []
+            finished = nil
         } catch {
             self.error = "\(error)"
         }
@@ -135,6 +136,7 @@ final class Model: ObservableObject {
             chosen = Set(f.plans.map(\.name))
             if let h = f.host { directHost = h }   // the planner carried this rig's address
             log = []
+            finished = nil
         } catch {
             self.error = "\(error)"
         }
@@ -176,7 +178,6 @@ final class Model: ObservableObject {
                     self.error = problem
                     self.log.append("Stopped: \(problem)")
                 } else {
-                    self.log.append("Done. The plans are in the ASIAIR app; check them, then start one when ready.")
                     self.onFinished?(todo.map(\.name))
                     self.finished = Finish(message: "\(todo.count == 1 ? "The plan is" : "\(todo.count) plans are") in the ASIAIR app. Check \(todo.count == 1 ? "it" : "them") there, then start when you're ready. You can close \(appName) now.")
                 }
@@ -220,7 +221,6 @@ final class Model: ObservableObject {
                     self.error = msg
                     self.log.append("Stopped: \(msg)")
                 } else {
-                    self.log.append("Done. The plans are in the ASIAIR's plan list; nothing is started — pick one in the ASIAIR app, check it, then start when you're ready.")
                     self.rememberHost(host)
                     self.onFinished?(done)
                     self.finished = Finish(message: "\(done.count == 1 ? "The plan is" : "\(done.count) plans are") in the plan list on the ASIAIR at \(host). Nothing is started: pick \(done.count == 1 ? "it" : "them") in the ASIAIR app, check, then start when you're ready. You can close \(appName) now.")
@@ -248,7 +248,7 @@ struct ContentView: View {
     @EnvironmentObject var model: Model
     @State private var dropping = false
     @State private var confirmSend = false
-    private let howToURL = URL(string: "https://github.com/dgsgc/astro-target-planner/blob/main/helper/docs/direct-send.md")!
+    private let howToURL = URL(string: "https://astroimagingtools.com/astro-target-planner/send/#direct")!
     /// Set when shown as a sheet in the planner app: adds a heading and Done,
     /// and the plans come from the planner rather than a file.
     var onClose: (() -> Void)? = nil
@@ -278,9 +278,9 @@ struct ContentView: View {
                         .disabled(model.running)
                 }
             }
-            Text(onClose != nil
-                 ? "Enters these plans into the ASIAIR app for Mac, exposures included. Each target becomes its own ASIAIR plan; nothing is started."
-                 : "Enters plans from the Astro Target Planner into the ASIAIR app, exposures included. Each plan becomes its own ASIAIR plan; nothing is started.")
+            Text(model.directMode
+                 ? "Writes plans from the Astro Target Planner straight to your ASIAIR, exposures and filters included. Each plan becomes its own ASIAIR plan; nothing is started."
+                 : "Enters plans from the Astro Target Planner through the ASIAIR app for Mac, exposures included. Each plan becomes its own ASIAIR plan; nothing is started.")
                 .font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -438,17 +438,31 @@ struct ContentView: View {
         }
     }
 
-    /// Direct send (advanced): send over the ASIAIR's own port 4700 with the
+    /// What Direct send is, shown while it's off. Built as a plain String first:
+    /// with a Markdown link and two inserted values, SwiftUI's own interpolation
+    /// swapped them.
+    private var directOffHint: String {
+        "Recommended: writes the plans straight to the ASIAIR in a few seconds, without the ASIAIR app. Needs a one-time key setup: see the [step-by-step guide](" + howToURL.absoluteString + "). Unticked, " + appName + " works the ASIAIR app for Mac instead."
+    }
+
+    /// Direct send: send over the ASIAIR's own port 4700 with the
     /// user's own RSA key, instead of driving the ASIAIR app.
     var directArea: some View {
         VStack(alignment: .leading, spacing: 8) {
             Toggle(isOn: Binding(get: { model.directMode }, set: { model.directMode = $0 })) {
-                Text("Direct send (advanced)").font(.subheadline.weight(.medium))
+                Text("Direct send").font(.subheadline.weight(.medium))
             }
             .disabled(model.running)
 
+            if !model.directMode {
+                Text(LocalizedStringKey(directOffHint))
+                    .font(.caption).foregroundStyle(.secondary)
+                    .tint(.plannerTeal)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             if model.directMode {
-                Text("Writes the plans straight to the ASIAIR over its own connection — no ASIAIR app needed, filters and per-line gain included. It needs the ASIAIR's RSA key, which you extract once from your own copy of the ASIAIR app. See the [how-to](\(howToURL.absoluteString)); use at your own risk.")
+                Text("Writes the plans straight to the ASIAIR over its own connection — no ASIAIR app needed, filters and per-line gain included. It needs the ASIAIR's RSA key, which you extract once from your own copy of the ASIAIR app. See the [step-by-step guide](\(howToURL.absoluteString)); use at your own risk.")
                     .font(.caption).foregroundStyle(.secondary)
                     .tint(.plannerTeal)
                     .fixedSize(horizontal: false, vertical: true)
