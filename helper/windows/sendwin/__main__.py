@@ -17,27 +17,30 @@ from . import core, paths, server
 
 
 def load_plans(arg: str | None):
+    """Returns (plans, host): the plans, and the ASIAIR address the planner
+    carried in the file/link (to pre-fill the address), or None."""
     if not arg:
-        return []
+        return [], None
     try:
         if arg.startswith("asiairplan://"):
             data = core.decode_link(arg)
             if not data:
-                return []
-            return core.parse_plan_file(data, "the planner link")
+                return [], None
+            return core.parse_plan_file(data, "the planner link"), core.file_host(data)
         with open(arg, "rb") as f:
-            return core.parse_plan_file(f.read(), arg)
+            data = f.read()
+        return core.parse_plan_file(data, arg), core.file_host(data)
     except core.PlanError:
-        return []
+        return [], None
     except OSError:
-        return []
+        return [], None
 
 
 def main():
     arg = sys.argv[1] if len(sys.argv) > 1 else None
-    plans = load_plans(arg)
+    plans, link_host = load_plans(arg)
 
-    url, httpd, state = server.serve(plans)
+    url, httpd, state = server.serve(plans, link_host=link_host)
     paths.open_app_window(url)
 
     # Stay up while the window is open: it pings; close on an explicit close

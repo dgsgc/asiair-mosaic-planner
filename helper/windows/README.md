@@ -3,7 +3,7 @@
 The Windows version of the [ASIAIR Plan Sender](../README.md). It sends planner
 plans **straight to your ASIAIR** over its own connection (port 4700), with
 exposures, per-line gain and filters — the same "Direct send" the Mac app does.
-Each plan becomes its own ASIAIR plan, **created switched off**; nothing is ever
+Each plan becomes its own ASIAIR plan; **nothing is ever**
 started.
 
 Unofficial. Not made or supported by ZWO.
@@ -27,8 +27,8 @@ direct send is the whole app here, and it needs the one-time key setup in
    whether to open it). Or use **Save as a file** and open the `.asiairplan`.
 3. Enter your **ASIAIR's address**, **Choose** your key file (remembered after),
    tick the plans, and press **Send direct to ASIAIR**.
-4. The plans arrive switched off. Open them in the ASIAIR app, check them, then
-   enable and start.
+4. Nothing is started. Open them in the ASIAIR app, check them, then start
+   when ready.
 
 The window runs on Microsoft Edge in app mode; the app itself is a small local
 program that talks only to your ASIAIR and never to the internet. The key and

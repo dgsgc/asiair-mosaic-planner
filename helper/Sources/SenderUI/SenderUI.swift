@@ -32,10 +32,41 @@ final class Model: ObservableObject {
     @Published var directKeyPath = UserDefaults.standard.string(forKey: "directKeyPath") ?? "" {
         didSet { UserDefaults.standard.set(directKeyPath, forKey: "directKeyPath") }
     }
+    /// ASIAIR addresses used before, newest first (for people with several rigs).
+    @Published var directHostRecents: [String] = UserDefaults.standard.stringArray(forKey: "directHostRecents") ?? [] {
+        didSet { UserDefaults.standard.set(directHostRecents, forKey: "directHostRecents") }
+    }
+
+    /// Shown as a success pop-up when a send finishes without a problem.
+    struct Finish: Identifiable { let id = UUID(); let message: String }
+    @Published var finished: Finish?
 
     /// Called with the plan names after a send finishes without a problem
     /// (the planner app uses it to clear its Waiting to send list).
     var onFinished: (([String]) -> Void)?
+
+    /// Keep an address in the recent list (newest first, no duplicates, capped).
+    func rememberHost(_ host: String) {
+        let h = host.trimmingCharacters(in: .whitespaces)
+        guard !h.isEmpty else { return }
+        var list = directHostRecents.filter { $0.caseInsensitiveCompare(h) != .orderedSame }
+        list.insert(h, at: 0)
+        directHostRecents = Array(list.prefix(6))
+    }
+
+    /// Why Send is disabled (nil when it's ready), shown by the button.
+    var disabledReason: String? {
+        if running { return nil }
+        if chosen.isEmpty { return "Tick at least one plan to send." }
+        if directMode {
+            if directHost.trimmingCharacters(in: .whitespaces).isEmpty { return "Enter your ASIAIR’s address." }
+            if directKeyPath.isEmpty { return "Choose your RSA key file." }
+        } else {
+            if !trusted { return "Allow Accessibility above, then come back." }
+            if !asiairRunning { return "Open the ASIAIR app (above)." }
+        }
+        return nil
+    }
 
     private var sender: Sender?
     private var timer: Timer?
@@ -71,7 +102,9 @@ final class Model: ObservableObject {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [UTType(filenameExtension: "pem") ?? .data, .data, .text]
         panel.allowsMultipleSelection = false
-        panel.message = "Choose your RSA key file (the one you extracted from your own ASIAIR app)."
+        panel.showsHiddenFiles = true   // the key is often a dotfile, e.g. ~/.asiair-key.pem
+        panel.directoryURL = FileManager.default.homeDirectoryForCurrentUser
+        panel.message = "Choose your RSA key file (the one you extracted from your own ASIAIR app). Press ⌘⇧. to show hidden files like .asiair-key.pem."
         if panel.runModal() == .OK, let url = panel.url { directKeyPath = url.path }
     }
 
@@ -85,6 +118,7 @@ final class Model: ObservableObject {
             sourceName = source
             plans = f.plans
             chosen = Set(f.plans.map(\.name))
+            if let h = f.host { directHost = h }   // the planner carried this rig's address
             log = []
         } catch {
             self.error = "\(error)"
@@ -99,6 +133,7 @@ final class Model: ObservableObject {
             sourceName = nil
             plans = f.plans
             chosen = Set(f.plans.map(\.name))
+            if let h = f.host { directHost = h }   // the planner carried this rig's address
             log = []
         } catch {
             self.error = "\(error)"
@@ -140,7 +175,9 @@ final class Model: ObservableObject {
                     self.error = problem
                     self.log.append("Stopped: \(problem)")
                 } else {
+                    self.log.append("Done. The plans are in the ASIAIR app; check them, then start one when ready.")
                     self.onFinished?(todo.map(\.name))
+                    self.finished = Finish(message: "Sent \(todo.count) plan\(todo.count == 1 ? "" : "s") to the ASIAIR app. Check them in the app, then start one when you're ready. You can close \(appName) and the ASIAIR app now.")
                 }
                 NSApp.activate(ignoringOtherApps: true)
             }
@@ -148,7 +185,7 @@ final class Model: ObservableObject {
     }
 
     /// Direct send over 4700. Each plan becomes one ASIAIR plan, created
-    /// DISABLED; nothing is started. Needs the user's own RSA key.
+    /// enabled but not started. Needs the user's own RSA key.
     private func sendDirect() {
         let todo = plans.filter { chosen.contains($0.name) }
         guard !todo.isEmpty else { return }
@@ -164,7 +201,7 @@ final class Model: ObservableObject {
                 let keyPEM = try String(contentsOfFile: keyPath, encoding: .utf8)
                 for plan in todo {
                     let r = try DirectSend.send(plan, host: host, keyPEM: keyPEM, allowAnyName: true)
-                    let line = "✓ \(r.name): plan \(r.planId), \(r.targets) target\(r.targets == 1 ? "" : "s"), created disabled"
+                    let line = "✓ \(r.name): plan \(r.planId), \(r.targets) target\(r.targets == 1 ? "" : "s"), created (not started)"
                     Task { @MainActor in self?.log.append(line) }
                     done.append(plan.name)
                 }
@@ -175,11 +212,17 @@ final class Model: ObservableObject {
                 guard let self else { return }
                 self.running = false
                 if let problem {
-                    self.error = problem
-                    self.log.append("Stopped: \(problem)")
+                    var msg = problem
+                    if problem.contains("Couldn't reach") || problem.contains("Couldn't find") {
+                        msg += " If this is the first time sending direct, allow local network access when macOS asks, then try again."
+                    }
+                    self.error = msg
+                    self.log.append("Stopped: \(msg)")
                 } else {
-                    self.log.append("Done. Open the plans in the ASIAIR app, check them, then enable and start.")
+                    self.log.append("Done. The plans are on the ASIAIR; nothing is started — review them, then start when you're ready.")
+                    self.rememberHost(host)
                     self.onFinished?(done)
+                    self.finished = Finish(message: "Sent \(done.count) plan\(done.count == 1 ? "" : "s") to the ASIAIR at \(host). Nothing is started — review them on the ASIAIR, then start when you're ready. You can close \(appName) now.")
                 }
                 NSApp.activate(ignoringOtherApps: true)
             }
@@ -203,6 +246,8 @@ extension Color {
 struct ContentView: View {
     @EnvironmentObject var model: Model
     @State private var dropping = false
+    @State private var confirmSend = false
+    private let howToURL = URL(string: "https://github.com/dgsgc/astro-target-planner/blob/main/helper/docs/direct-send.md")!
     /// Set when shown as a sheet in the planner app: adds a heading and Done,
     /// and the plans come from the planner rather than a file.
     var onClose: (() -> Void)? = nil
@@ -231,6 +276,8 @@ struct ContentView: View {
                 .font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
+            directArea
+
             if !model.directMode {
                 if !model.trusted {
                     Banner(symbol: "lock.shield", tint: .orange,
@@ -244,17 +291,7 @@ struct ContentView: View {
                 }
             }
 
-            fileArea
-
-            directArea
-
-            if !chosenFilters.isEmpty {
-                Banner(symbol: "camera.filters", tint: .blue,
-                       text: model.directMode
-                       ? "Each line's filter (\(chosenFilters.joined(separator: ", "))) is matched to a slot on your wheel by name (Ha matches H, OIII matches O, and so on). If one doesn't match, the send stops and names it — rename it in the planner or set it on the rig."
-                       : "Each line's filter (\(chosenFilters.joined(separator: ", "))) is picked on your filter wheel by name: Ha also matches H, OIII matches O, and so on. If one doesn't match a slot, the Sender says so at the end; set that one in the ASIAIR app.") { EmptyView() }
-            }
-
+            // The loaded plans come first, with the filter note right below them.
             if !model.plans.isEmpty {
                 List {
                     ForEach(model.plans, id: \.name) { p in
@@ -276,23 +313,35 @@ struct ContentView: View {
                 .frame(minHeight: 120)
             }
 
-            HStack {
+            if !chosenFilters.isEmpty {
+                Banner(symbol: "camera.filters", tint: .blue,
+                       text: model.directMode
+                       ? "Each line's filter (\(chosenFilters.joined(separator: ", "))) is matched to a slot on your wheel by name (Ha matches H, OIII matches O, and so on). If one doesn't match, the send stops and names it — rename it in the planner or set it on the rig."
+                       : "Each line's filter (\(chosenFilters.joined(separator: ", "))) is picked on your filter wheel by name: Ha also matches H, OIII matches O, and so on. If one doesn't match a slot, the Sender says so at the end; set that one in the ASIAIR app.") { EmptyView() }
+            }
+
+            // Send row: the button sits on the right; the left shows why it's off
+            // (when disabled) or the don't-touch warning (Accessibility route).
+            HStack(spacing: 10) {
+                if let reason = model.disabledReason {
+                    Label(reason, systemImage: "info.circle").font(.caption).foregroundStyle(.secondary)
+                } else if !model.directMode && !model.running {
+                    Label("Leave the mouse and keyboard alone while it works.", systemImage: "cursorarrow.rays")
+                        .font(.caption.weight(.semibold)).foregroundStyle(.orange)
+                }
+                Spacer()
+                if model.running {
+                    if !model.directMode { Button("Stop", role: .cancel) { model.stop() } }
+                    ProgressView().controlSize(.small)
+                }
                 Button {
-                    model.send()
+                    if model.directMode { model.send() } else { confirmSend = true }
                 } label: {
                     Label(model.directMode ? "Send direct to ASIAIR" : "Send to ASIAIR", systemImage: "paperplane.fill")
                         .frame(minWidth: 140)
                 }
                 .keyboardShortcut(.defaultAction)
                 .disabled(!model.canSend)
-                if model.running {
-                    if !model.directMode { Button("Stop", role: .cancel) { model.stop() } }
-                    ProgressView().controlSize(.small)
-                }
-                Spacer()
-                if !model.directMode {
-                    Text("Leave the mouse alone while it works.").font(.caption).foregroundStyle(.secondary)
-                }
             }
 
             if let e = model.error {
@@ -317,8 +366,23 @@ struct ContentView: View {
                 .onChange(of: model.log.count) { n in proxy.scrollTo(n - 1) }
             }
             .frame(minHeight: 120)
+
+            // "From the planner" / open a file: an optional step, kept at the bottom.
+            fileArea
         }
         .padding(18)
+        .alert("Start sending to the ASIAIR app?", isPresented: $confirmSend) {
+            Button("Start sending") { model.send() }
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text("\(appName) will bring the ASIAIR app to the front and move the mouse and keyboard for it. Don't touch the mouse or keyboard until it says it's done — about a minute per plan.")
+        }
+        .alert("Sent", isPresented: Binding(get: { model.finished != nil }, set: { if !$0 { model.finished = nil } }),
+               presenting: model.finished) { _ in
+            Button("OK") { model.finished = nil }
+        } message: { f in
+            Text(f.message)
+        }
     }
 
     var fileArea: some View {
@@ -359,8 +423,9 @@ struct ContentView: View {
             .disabled(model.running)
 
             if model.directMode {
-                Text("Writes the plans straight to the ASIAIR over its own connection — no ASIAIR app needed, filters and per-line gain included. It needs the ASIAIR's RSA key, which you extract once from your own copy of the ASIAIR app. See the how-to; use at your own risk.")
+                Text("Writes the plans straight to the ASIAIR over its own connection — no ASIAIR app needed, filters and per-line gain included. It needs the ASIAIR's RSA key, which you extract once from your own copy of the ASIAIR app. See the [how-to](\(howToURL.absoluteString)); use at your own risk.")
                     .font(.caption).foregroundStyle(.secondary)
+                    .tint(.plannerTeal)
                     .fixedSize(horizontal: false, vertical: true)
 
                 HStack(spacing: 8) {
@@ -369,6 +434,18 @@ struct ContentView: View {
                         get: { model.directHost }, set: { model.directHost = $0 }))
                         .textFieldStyle(.roundedBorder)
                         .disabled(model.running)
+                    if !model.directHostRecents.isEmpty {
+                        Menu {
+                            ForEach(model.directHostRecents, id: \.self) { h in
+                                Button(h) { model.directHost = h }
+                            }
+                        } label: {
+                            Image(systemName: "clock.arrow.circlepath")
+                        }
+                        .menuStyle(.borderlessButton).fixedSize()
+                        .help("Recent ASIAIR addresses")
+                        .disabled(model.running)
+                    }
                 }
                 HStack(spacing: 8) {
                     Text("RSA key file").font(.caption).frame(width: 110, alignment: .trailing)
@@ -376,10 +453,15 @@ struct ContentView: View {
                         .font(.caption).foregroundStyle(model.directKeyPath.isEmpty ? .secondary : .primary)
                         .lineLimit(1).truncationMode(.middle)
                     Spacer()
-                    Button("Choose…") { model.chooseKey() }.disabled(model.running)
+                    Button(model.directKeyPath.isEmpty ? "Choose…" : "Change…") { model.chooseKey() }.disabled(model.running)
                 }
+                Text(model.directKeyPath.isEmpty
+                     ? "Don't have the key yet? Get it once from your own ASIAIR app (see the how-to). It's often saved as a hidden file like ~/.asiair-key.pem — the picker shows hidden files."
+                     : (model.directKeyPath as NSString).expandingTildeInPath)
+                    .font(.caption2).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 Banner(symbol: "exclamationmark.shield", tint: .orange,
-                       text: "Direct send uses an interface ZWO doesn't publish, with a key from their app. It can break with a firmware update, and it's unofficial. The plans are created switched off; nothing is ever started, and the mount and camera are never touched.") { EmptyView() }
+                       text: "Direct send uses an interface ZWO doesn't publish, with a key from their app. It can break with a firmware update, and it's unofficial. Nothing is ever started: the plans are created but not run, and the mount and camera are never touched.") { EmptyView() }
             }
         }
         .padding(12)

@@ -76,6 +76,12 @@ every copy of the app, but there's no reason to pass it around, and it isn't
 yours to publish. A sensible home is e.g. `~/.asiair-key.pem` (macOS) or your
 user folder (Windows).
 
+The leading dot in `~/.asiair-key.pem` makes it a hidden file. That's fine — the
+Plan Sender's **Choose…** dialog shows hidden files (on macOS press **⌘⇧.** if
+you don't see it) — but if you'd rather it just appear, save it somewhere plain
+like `~/Documents/asiair-key.pem` (macOS) or `Documents\asiair-key.pem`
+(Windows) instead. The Sender remembers the file once you've picked it.
+
 ## Using direct send
 
 On **macOS**, direct send is a tick-box inside the Plan Sender:
@@ -96,10 +102,10 @@ ticked plans the same way.
 
 What it does, and the limits it keeps:
 
-- Each plan becomes **one ASIAIR plan, created switched off**. Nothing is ever
+- Each plan becomes **one ASIAIR plan**. Nothing is ever
   started: the Plan Sender never begins a plan, never moves the mount and never
-  touches the camera. You review the plan on the ASIAIR, then enable and start
-  it yourself.
+  touches the camera. You review the plan on the ASIAIR, then start it
+  yourself when ready.
 - It refuses to write while a plan is already **running** on that ASIAIR.
 - Each exposure line's **filter** is matched to a slot on your wheel by name
   (`Ha` matches `H`, `OIII` matches `O`, and so on). If a filter doesn't match
@@ -108,8 +114,12 @@ What it does, and the limits it keeps:
 
 ## Troubleshooting
 
+- **First direct send fails, then works** — the first time, macOS asks to let the
+  Plan Sender use your local network. The first attempt can fail (it looks like
+  "couldn't reach the ASIAIR") while that prompt appears; allow it, then press
+  Send again. On Windows, allow the app through the firewall if asked.
 - **"Couldn't reach … on port 4700"** — the ASIAIR is off, on a different
-  address, or not on your network. Check the address.
+  address, or not on your network. Check the address. (First time: see above.)
 - **"The ASIAIR rejected the key"** — the key didn't verify. Make sure you
   extracted a complete PEM block, and that it's the ASIAIR app's key (not some
   other key the scan happened to find). A very different firmware could, in

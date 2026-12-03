@@ -7,7 +7,7 @@
 // copy of the app). This file never contains or extracts that key.
 //
 // Guards, like the Accessibility route: it only ever creates a plan whose name
-// is a test name unless the caller passes allowAnyName, it creates it DISABLED,
+// is a test name unless the caller passes allowAnyName, it creates the plan but never starts it,
 // it refuses when a plan on the rig is already running, and it never starts a
 // plan, moves the mount or touches the camera.
 

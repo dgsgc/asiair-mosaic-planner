@@ -18,8 +18,9 @@ HERE = Path(__file__).resolve().parent
 
 
 class State:
-    def __init__(self, plans):
+    def __init__(self, plans, link_host=None):
         self.plans = plans
+        self.link_host = (link_host or "").strip()  # address the planner carried in the link
         self.token = secrets.token_urlsafe(16)
         self.last_activity = time.time()
         self.shutdown = threading.Event()
@@ -76,8 +77,11 @@ class Handler(BaseHTTPRequestHandler):
             key_path = cfg.get("key_path", "")
             self._json({
                 "version": paths.version(),
-                "host": cfg.get("host", ""),
+                # The planner's address for this send wins over the last one used.
+                "host": _state.link_host or cfg.get("host", ""),
+                "recents": cfg.get("host_recents", []),
                 "keyName": Path(key_path).name if key_path else "",
+                "keyPath": key_path,
                 "hasKey": bool(key_path),
                 "plans": [{"name": p.name, "targets": len(p.targets),
                            "filters": p.filters, "summary": plan_summary(p)}
@@ -143,9 +147,14 @@ class Handler(BaseHTTPRequestHandler):
             for p in todo:
                 r = core.send_plan(p, host, key_pem, allow_any_name=True)
                 log.append(f"✓ {r['name']}: plan {r['plan_id']}, "
-                           f"{r['targets']} target{'' if r['targets'] == 1 else 's'}, created disabled")
-            log.append("Done. Open the plans in the ASIAIR app, check them, then enable and start.")
-            self._json({"ok": True, "log": log})
+                           f"{r['targets']} target{'' if r['targets'] == 1 else 's'}, created (not started)")
+            log.append("Done. The plans are on the ASIAIR; nothing is started — review them, then start when ready.")
+            # Remember the address for next time (newest first, no duplicates, capped).
+            recents = [h for h in cfg.get("host_recents", []) if h.lower() != host.lower()]
+            recents.insert(0, host)
+            cfg["host_recents"] = recents[:6]
+            paths.save_config(cfg)
+            self._json({"ok": True, "count": len(todo), "host": host, "log": log})
         except core.RPCError as e:
             log.append(f"Stopped: {e}")
             self._json({"error": str(e), "log": log})
@@ -154,10 +163,10 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"error": str(e), "log": log})
 
 
-def serve(plans) -> tuple[str, "ThreadingHTTPServer", State]:
+def serve(plans, link_host=None) -> tuple[str, "ThreadingHTTPServer", State]:
     """Start the server on a free localhost port. Returns (url, server, state)."""
     global _state
-    _state = State(plans)
+    _state = State(plans, link_host=link_host)
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     port = httpd.server_address[1]
     threading.Thread(target=httpd.serve_forever, daemon=True).start()

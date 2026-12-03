@@ -2,7 +2,7 @@
 
 The same thing the Mac Plan Sender's AirRPC.swift/DirectSend.swift do, in Python:
 parse a planner send file, do the ASIAIR's RSA handshake with the user's own key,
-and write each plan with `import_plan` — created DISABLED, nothing ever started.
+and write each plan with `import_plan` — created but not started.
 
 Standard library only, except `cryptography` for the RSA signature.
 """
@@ -93,6 +93,16 @@ def parse_plan_file(data: bytes, source: str = "the send file") -> list[Plan]:
             exps.append(exp)
         plans.append(Plan(p["name"], targets, exps))
     return plans
+
+
+def file_host(data: bytes) -> str | None:
+    """The ASIAIR address the planner carried in the send file (rig.host), or None."""
+    try:
+        f = json.loads(data)
+    except ValueError:
+        return None
+    host = ((f.get("rig") or {}).get("host") or "").strip()
+    return host or None
 
 
 def decode_link(url: str) -> bytes | None:
@@ -271,7 +281,7 @@ def is_test_name(name: str) -> bool:
 
 
 def build_calls(plan: Plan, plan_id: int, wheel_names: list[str]):
-    """Ordered (method, params) calls that create `plan` as `plan_id`, DISABLED."""
+    """Ordered (method, params) calls that create `plan` as `plan_id`, enabled but not started."""
     slot_of: dict[str, int] = {}
     unmatched: list[str] = []
     for f in plan.filters:
@@ -288,7 +298,7 @@ def build_calls(plan: Plan, plan_id: int, wheel_names: list[str]):
 
     calls = []
     calls.append(("import_plan", [{
-        "id": plan_id, "plan_name": plan.name, "enable": False,
+        "id": plan_id, "plan_name": plan.name, "enable": True,
         "merid_flip": True, "start_guide": True, "close_cooler": True,
         "wait_cooling": False, "shutdown_pi": False, "mount_end_action": "home",
         "start_time": {"type": "none"}, "end_time": {"type": "none"},
@@ -320,7 +330,7 @@ def build_calls(plan: Plan, plan_id: int, wheel_names: list[str]):
 
 
 def send_plan(plan: Plan, host: str, key_pem: str, allow_any_name: bool = True) -> dict:
-    """Connect, verify, and create the plan DISABLED. Never starts anything."""
+    """Connect, verify, and create the plan (not started). Never starts anything."""
     if not allow_any_name and not is_test_name(plan.name):
         raise RPCError(f'For safety this only creates a plan named like a test. Rename "{plan.name}".')
     air = Air(host)

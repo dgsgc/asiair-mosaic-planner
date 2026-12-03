@@ -57,10 +57,24 @@ public struct Plan: Codable, Equatable, Sendable {
     }
 }
 
+/// The rig the planner made the file for. Only the fields the Sender uses are
+/// decoded; the planner writes more (focal length, fov, angle) that we ignore.
+public struct PlanRig: Codable, Equatable, Sendable {
+    public var name: String?
+    public var host: String?
+}
+
 public struct PlanFile: Codable, Sendable {
     public var format: String
     public var version: Int
     public var plans: [Plan]
+    public var rig: PlanRig?
+
+    /// The ASIAIR address the planner carried along (to pre-fill direct send), or nil.
+    public var host: String? {
+        guard let h = rig?.host?.trimmingCharacters(in: .whitespaces), !h.isEmpty else { return nil }
+        return h
+    }
 
     public static func load(_ url: URL) throws -> PlanFile {
         try load(Data(contentsOf: url), name: url.lastPathComponent)

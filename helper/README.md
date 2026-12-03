@@ -16,7 +16,7 @@ You don't need to handle any files: in the planner (in your browser on the Mac),
 
 ## Install
 
-1. Download `ASIAIR-Plan-Sender.zip` from [its release](https://github.com/dgsgc/astro-target-planner/releases/tag/sender-v0.1.9), unzip it, and move **ASIAIR Plan Sender** to Applications.
+1. Download `ASIAIR-Plan-Sender.zip` from [its release](https://github.com/dgsgc/astro-target-planner/releases/tag/sender-v0.1.10), unzip it, and move **ASIAIR Plan Sender** to Applications.
 2. **First opening:** the app isn't signed with a paid Apple developer certificate, so macOS warns about it. Right-click (or Control-click) the app and choose **Open**, then **Open** again. On recent macOS versions you may instead need System Settings → Privacy & Security → **Open Anyway**. You only do this once.
 3. **Allow it to operate other apps:** the first time, Plan Sender shows a button to open the right settings page. In System Settings → Privacy & Security → **Accessibility**, turn on **ASIAIR Plan Sender**. Updates keep this permission. If Plan Sender ever asks while it is switched on there, the setting belongs to an older copy: remove it with **−**, add the app again with **+** and switch it on.
 
@@ -37,7 +37,7 @@ If the ASIAIR app is on its main screen in another mode (Preview, Live…), Plan
 
 ## Direct send (advanced, optional)
 
-There's also an optional **Direct send** mode that writes the plan straight to the ASIAIR over its own connection — no ASIAIR app needed, and it keeps **per-line gain and per-line filter** and sends a mosaic as one multi-target plan. It's off by default and needs a one-time setup (a key from your own copy of the ASIAIR app), it's unofficial, and you use it at your own risk. The plans are still created switched off and nothing is ever started. See **[docs/direct-send.md](docs/direct-send.md)** for what it is, the reasoning, and how to set it up.
+There's also an optional **Direct send** mode that writes the plan straight to the ASIAIR over its own connection — no ASIAIR app needed, and it keeps **per-line gain and per-line filter** and sends a mosaic as one multi-target plan. It's off by default and needs a one-time setup (a key from your own copy of the ASIAIR app), it's unofficial, and you use it at your own risk. Nothing is ever started: you review each plan on the ASIAIR and start it yourself. See **[docs/direct-send.md](docs/direct-send.md)** for what it is, the reasoning, and how to set it up.
 
 This is also how **[Windows](windows/README.md)** sends: there's no Mac-style ASIAIR app on Windows, so the [ASIAIR Plan Sender for Windows](windows/README.md) is direct send only, using the same key setup.
 

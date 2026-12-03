@@ -164,6 +164,7 @@ async function start() {
     btn.disabled = true;
     const out = $('result');
     out.hidden = false;
+    out.className = 'card';
     out.replaceChildren(el('p', { class: 'meta' }, 'Adding…'));
     const lines = [];
     // A repeat of the same send (a double click, a reload) gets the first answer back;
@@ -188,10 +189,15 @@ async function start() {
       // Tells the planner tab that opened this page, so it can clear Waiting to send.
       // Only this link's id goes back; the planner checks it came from this address.
       try { window.opener?.postMessage({ app: 'mosaic-planner-bridge', added: true, id: plan.id }, '*'); } catch { /* closed */ }
-      out.replaceChildren(el('p', { class: 'ok' }, 'Added to Target Scheduler. It plans them from its next run; you can close this tab.'),
+      out.className = 'card result-ok';
+      out.replaceChildren(
+        el('p', { class: 'ok done-head' }, '✓ Added to Target Scheduler'),
+        el('p', { class: 'meta' }, 'Target Scheduler plans them from its next run. You can close this tab now.'),
         el('ul', {}, ...lines.map((l) => el('li', {}, l))));
       btn.textContent = 'Added';
+      out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } catch (e) {
+      out.className = 'card';
       out.replaceChildren(
         ...(lines.length ? [el('p', {}, 'Added:'), el('ul', {}, ...lines.map((l) => el('li', {}, l)))] : []),
         el('p', { class: 'bad' }, `${lines.length ? 'Then: ' : ''}${e.message}`));

@@ -21,7 +21,7 @@ public enum DirectSend {
     }
 
     /// The ordered import_plan calls that create `plan` as plan id `planId`,
-    /// DISABLED. `wheelNames` maps a line's filter name to its 0-based slot.
+    /// enabled but not started. `wheelNames` maps a line's filter name to its 0-based slot.
     static func calls(for plan: Plan, planId: Int, wheelNames: [String]) throws -> [(String, Any)] {
         // Resolve every filter the plan asks for to a slot index, up front.
         var slotOf: [String: Int] = [:]
@@ -37,11 +37,12 @@ public enum DirectSend {
 
         var out: [(String, Any)] = []
 
-        // 1. the plan envelope, disabled, options at the app's usual defaults.
+        // 1. the plan envelope, enabled (like the ASIAIR app's own new plans —
+        //    nothing is started), options at the app's usual defaults.
         out.append(("import_plan", [[
             "id": planId,
             "plan_name": plan.name,
-            "enable": false,
+            "enable": true,
             "merid_flip": true,
             "start_guide": true,
             "close_cooler": true,
@@ -94,7 +95,7 @@ public enum DirectSend {
 
     public struct Report { public var planId: Int; public var name: String; public var targets: Int }
 
-    /// Connect, verify with the user's key, and create the plan (disabled).
+    /// Connect, verify with the user's key, and create the plan (enabled, not started).
     /// Guards: refuses a non-test name unless allowAnyName; refuses a busy rig.
     public static func send(_ plan: Plan, host: String, keyPEM: String,
                             allowAnyName: Bool = false) throws -> Report {

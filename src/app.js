@@ -977,11 +977,14 @@ function openRigForm(id) {
 function showControllerFields() {
   const form = $('#rig-form');
   const ctl = form.elements.controller.value;
-  // The address: a Star Tracker Controller's, or the N.I.N.A. PC's (for the Mosaic Planner Bridge).
+  // The address: a Star Tracker Controller's, the N.I.N.A. PC's (for the Mosaic
+  // Planner Bridge), or an ASIAIR's (optional, only to pre-fill the Plan Sender's
+  // direct-send address — the ASIAIR-app route doesn't need it).
   const addr = form.querySelector('.addr-row');
-  addr.hidden = ctl !== 'star-adventurer' && ctl !== 'nina-ts';
-  addr.querySelector('.addr-label').textContent = ctl === 'nina-ts' ? 'N.I.N.A. PC' : 'Address';
-  form.elements.address.placeholder = ctl === 'nina-ts' ? '192.168.1.20 (for Send to Target Scheduler)' : 'http://rig.local';
+  addr.hidden = ctl !== 'star-adventurer' && ctl !== 'nina-ts' && ctl !== 'asiair';
+  addr.querySelector('.addr-label').textContent = ctl === 'nina-ts' ? 'N.I.N.A. PC' : ctl === 'asiair' ? 'ASIAIR' : 'Address';
+  form.elements.address.placeholder = ctl === 'nina-ts' ? '192.168.1.20 (for Send to Target Scheduler)'
+    : ctl === 'asiair' ? '192.168.1.10 (optional, for direct send)' : 'http://rig.local';
   // Switching to or from N.I.N.A. keeps the same camera angle, written the other way.
   const was = form.dataset.controller;
   const angle = parseFloat(form.elements.angle.value);
@@ -2111,6 +2114,33 @@ const sendChecked = new Set();
 const rigsWithTargets = () => state.rigs.filter((r) => state.targets.some((t) => t.rigId === r.id));
 const sendTargets = () => state.targets.filter((t) => t.rigId === sendRigId && sendChecked.has(t.id));
 
+// Platform-aware wording for the one-click ASIAIR route (web only; the Mac app
+// uses the data-app text set in setupAppWording). Mac drives the ASIAIR app;
+// Windows writes straight to the rig with the direct-send Plan Sender.
+function setAsiairSenderHint() {
+  if (inApp) return;
+  const head = $('#asiair-mac-head');
+  const hint = $('#asiair-mac-hint');
+  if (!head || !hint) return;
+  if (onWin) {
+    head.textContent = 'Send direct to the ASIAIR';
+    hint.replaceChildren(
+      'Opens the free ',
+      el('a', { href: SENDER_WIN_URL, target: '_blank', rel: 'noopener' }, 'ASIAIR Plan Sender for Windows'),
+      ' with the plans. It writes them straight to the ASIAIR over its own connection — no ASIAIR app needed — after a one-time key setup. Press ',
+      el('b', {}, 'Send direct to ASIAIR'),
+      ' there: each target becomes its own ASIAIR plan; nothing is started.');
+  } else if (onMac) {
+    head.textContent = 'Straight to the ASIAIR app';
+    hint.replaceChildren(
+      'Opens the free ',
+      el('a', { href: SENDER_MAC_URL, target: '_blank', rel: 'noopener' }, 'ASIAIR Plan Sender'),
+      ' on this Mac with the plans. Press ',
+      el('b', {}, 'Send to ASIAIR'),
+      ' there, with the ASIAIR app for Mac open and connected: each target becomes its own ASIAIR plan, exposures included.');
+  }
+}
+
 function renderSend() {
   const rigs = rigsWithTargets();
   if (!rigs.some((r) => r.id === sendRigId)) {
@@ -2143,10 +2173,12 @@ function renderSend() {
   const what = sel.length === 1 ? sel[0].name : `${sel.length} targets`;
   const say = (base, sep = ': ') => (sel.length ? `${base}${sep}${what}` : base);
   $('#send-go').textContent = say('Send to ASIAIR');
-  // Sending whole plans needs the ASIAIR app for Mac (and, in a browser, the Plan Sender).
-  $('#asiair-mac').hidden = !inApp && !onMac;
-  $('#asiair-mac-note').hidden = inApp || onMac;
-  if (!$('#asiair-hand').dataset.set) { $('#asiair-hand').open = !inApp && !onMac; $('#asiair-hand').dataset.set = '1'; }
+  // Sending whole plans needs a Plan Sender: the ASIAIR app for Mac, or on
+  // Windows the direct-send Plan Sender. Elsewhere, paste by hand.
+  $('#asiair-mac').hidden = !hasSender;
+  $('#asiair-mac-note').hidden = hasSender;
+  if (!$('#asiair-hand').dataset.set) { $('#asiair-hand').open = !hasSender; $('#asiair-hand').dataset.set = '1'; }
+  setAsiairSenderHint();
   $('#copy-go').textContent = say('Copy', ' ');
   $('#sa-send').textContent = say('Send', ' ');
   $('#sa-file').textContent = say('Save send file');
@@ -2163,7 +2195,7 @@ function renderSend() {
   // The Plan Sender (0.1.4 and later) picks each line's filter on the wheel by name.
   const used = rigMono(rig) ? [...new Set(sel.flatMap((t) => t.seqs.filter((q) => q.filter && q.type !== 'Dark' && q.type !== 'Bias').map((q) => filterLabel(q.filter))))] : [];
   const fw = $('#asiair-filters');
-  fw.hidden = !used.length || isSa(rig) || isNina(rig) || !(inApp || onMac);   // only where the Plan Sender runs
+  fw.hidden = !used.length || isSa(rig) || isNina(rig) || !hasSender;   // only where the Plan Sender runs
   fw.textContent = used.length ? `The Plan Sender picks each line’s filter (${used.join(', ')}) on your wheel by name: Hα also matches H, OIII matches O, and so on. If one doesn’t match, it says so at the end; set that one in the ASIAIR app.` : '';
   $('#ts-send').textContent = sel.length > 1 ? `Send ${sel.length} targets to Target Scheduler` : 'Send to Target Scheduler';
   if (!inApp) {
@@ -2324,7 +2356,13 @@ function base64url(text) {
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-/** From a web page: opens the plugin's Add page with the plan after # (never sent over the network). */
+/** From a web page: shows a clear confirmation and an explicit link that opens
+ *  the plugin's Add page (the plan rides in the #, nothing goes over the
+ *  network). An https page can't silently check the plugin first (browsers block
+ *  it from a plain-http LAN address), so rather than dump the user into a raw
+ *  "site can't be reached", we say what's needed and let them open it with one
+ *  click. rel="opener" keeps window.opener so the plugin's "added" reply still
+ *  reaches the planner. */
 function openAddPage() {
   const rig = rigById(sendRigId);
   const sel = sendTargets();
@@ -2338,11 +2376,14 @@ function openAddPage() {
     const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
     addPageSends.set(id, { origin: base, ids: sel.map((t) => t.id) });
     const link = `${base}/add#p=${base64url(JSON.stringify({ v: 1, id, rig: rig.name, items: bridgeItems(rig, sel) }))}`;
-    const tab = window.open(link, '_blank');
-    out.textContent = tab
-      ? 'Opened a new tab with the plugin’s Add page. Check the targets there and press Add. If it doesn’t load, is N.I.N.A. running with the Mosaic Planner Bridge plugin, and is this device on the same network or Tailscale?'
-      : 'The browser blocked the new tab. Allow pop-ups for this page, then press Send again.';
-    if (!tab) out.classList.add('warn');
+    const n = sel.length;
+    const open = el('a', { class: 'button send-open', href: link, target: '_blank', rel: 'opener' }, 'Open N.I.N.A.’s Add page ↗');
+    open.addEventListener('click', () => clearLater(sel.map((t) => t.id)));
+    out.replaceChildren(
+      el('p', {}, `Ready to add ${n} target${n > 1 ? 's' : ''} to N.I.N.A. “${rig.name}” at `, el('b', {}, base.replace(/^https?:\/\//, '')), '.'),
+      el('p', { class: 'hint' }, 'N.I.N.A. must be running with the Mosaic Planner Bridge plugin enabled, on this network or Tailscale. The Add page opens in a new tab: check the targets there and press Add.'),
+      open,
+      el('p', { class: 'hint' }, 'If that tab shows “can’t be reached”, N.I.N.A. isn’t running, the plugin is turned off, or the address is wrong (it listens on port 1891).'));
   } catch (e) {
     out.classList.add('warn');
     out.textContent = e.message;
@@ -2685,7 +2726,7 @@ function setupCsv() {
       // Filters only for mono rigs (a colour rig's lines may still hold old ones).
       exposures: rigMono(rigById(t.rigId)) ? t.seqs : t.seqs.map(({ filter, ...q }) => q),
       angle: targetAngle(t),
-    })), { rig: rig ? { name: rig.name, focalLength: rig.focalLength, fov: rigFov(rig), angle: rigAngle(rig) } : null });
+    })), { rig: rig ? { name: rig.name, host: rig.address || null, focalLength: rig.focalLength, fov: rigFov(rig), angle: rigAngle(rig) } : null });
   };
   handFile = buildSendFile;
   const sendFile = (targets, out = status) => {
@@ -2827,6 +2868,15 @@ const ask = (msg) => host.postMessage(msg);
 const onMac = (() => {
   try { return /Mac/.test(navigator.platform || navigator.userAgent) && !(navigator.maxTouchPoints > 1); } catch { return false; }
 })();
+// Windows: the ASIAIR Plan Sender for Windows (direct send) can run here.
+const onWin = (() => {
+  try { return /Win/.test(navigator.platform || navigator.userAgent); } catch { return false; }
+})();
+// Where a one-click Plan Sender exists (opened by the asiairplan:// link): the
+// Mac app, a Mac browser, or Windows. Elsewhere (iPad, Linux…) it's paste by hand.
+const hasSender = inApp || onMac || onWin;
+const SENDER_MAC_URL = 'https://github.com/dgsgc/astro-target-planner/releases/tag/sender-v0.1.10';
+const SENDER_WIN_URL = 'https://github.com/dgsgc/astro-target-planner/releases/tag/sender-win-v0.1.0';
 
 /** Swap in the app's own wording, and hide what only applies to the web page. */
 function setupAppWording() {
