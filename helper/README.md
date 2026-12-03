@@ -16,7 +16,7 @@ You don't need to handle any files: in the planner (in your browser on the Mac),
 
 ## Install
 
-1. Download `ASIAIR-Plan-Sender.zip` from [its release](https://github.com/dgsgc/astro-target-planner/releases/tag/sender-v0.1.8), unzip it, and move **ASIAIR Plan Sender** to Applications.
+1. Download `ASIAIR-Plan-Sender.zip` from [its release](https://github.com/dgsgc/astro-target-planner/releases/tag/sender-v0.1.9), unzip it, and move **ASIAIR Plan Sender** to Applications.
 2. **First opening:** the app isn't signed with a paid Apple developer certificate, so macOS warns about it. Right-click (or Control-click) the app and choose **Open**, then **Open** again. On recent macOS versions you may instead need System Settings → Privacy & Security → **Open Anyway**. You only do this once.
 3. **Allow it to operate other apps:** the first time, Plan Sender shows a button to open the right settings page. In System Settings → Privacy & Security → **Accessibility**, turn on **ASIAIR Plan Sender**. Updates keep this permission. If Plan Sender ever asks while it is switched on there, the setting belongs to an older copy: remove it with **−**, add the app again with **+** and switch it on.
 
@@ -34,6 +34,10 @@ Prefer to build it yourself? See [Building](#building) below.
 Nothing opens? Check Plan Sender is in Applications and has been opened once, then press **Send to ASIAIR** in the planner again. You can also use the planner's **Save as a file** and open the `.asiairplan` file in Plan Sender (double-click it, drop it on the window, or use **Open…**).
 
 If the ASIAIR app is on its main screen in another mode (Preview, Live…), Plan Sender switches it to Plan mode and opens the plan page first.
+
+## Direct send (advanced, optional)
+
+There's also an optional **Direct send** mode that writes the plan straight to the ASIAIR over its own connection — no ASIAIR app needed, and it keeps **per-line gain and per-line filter** and sends a mosaic as one multi-target plan. It's off by default and needs a one-time setup (a key from your own copy of the ASIAIR app), it's unofficial, and you use it at your own risk. The plans are still created switched off and nothing is ever started. See **[docs/direct-send.md](docs/direct-send.md)** for what it is, the reasoning, and how to set it up.
 
 ## What it does and doesn't do
 
@@ -77,6 +81,14 @@ build/asiair-send dump                        # list the ASIAIR app's controls (
 ```
 
 The command-line version needs the same Accessibility permission, given to the Terminal app you run it from.
+
+Direct send (see [docs/direct-send.md](docs/direct-send.md)) has its own commands; these don't need the ASIAIR app or Accessibility, but they do need your own key:
+
+```bash
+build/asiair-send rpc-read  --host 192.168.1.10 --key ~/.asiair-key.pem                 # list plans on the rig
+build/asiair-send rpc-send  my-plans.asiairplan --host 192.168.1.10 --key ~/.asiair-key.pem   # write them (created off)
+build/asiair-send rpc-delete --host 192.168.1.10 --key ~/.asiair-key.pem --plan-id 3    # delete a test plan
+```
 
 **Links:** Plan Sender opens `asiairplan://send#p=<base64url send file>` links; that's how the planner hands it plans (`Sources/App/App.swift`). The plan stays after the `#`, so nothing goes over the network.
 

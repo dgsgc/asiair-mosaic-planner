@@ -16,7 +16,22 @@ func fail(_ msg: String) -> Never {
 let args = Array(CommandLine.arguments.dropFirst())
 guard let cmd = args.first else {
     print("usage: asiair-send dump | check FILE | send FILE [--plan NAME]")
+    print("       rpc-read --host H --key FILE | rpc-send FILE --host H --key FILE [--plan NAME] [--yes]")
+    print("       rpc-delete --host H --key FILE --plan-id N")
     exit(2)
+}
+
+// Value of a `--flag value` option, or nil.
+func opt(_ name: String) -> String? {
+    guard let i = args.firstIndex(of: name), i + 1 < args.count else { return nil }
+    return args[i + 1]
+}
+// The --host and --key the direct-send (4700) commands need.
+func rpcHostKey() throws -> (host: String, keyPEM: String) {
+    guard let host = opt("--host") else { fail("needs --host (the ASIAIR's address)") }
+    guard let key = opt("--key") else { fail("needs --key (your RSA key PEM file)") }
+    let pem = try String(contentsOfFile: (key as NSString).expandingTildeInPath, encoding: .utf8)
+    return (host, pem)
 }
 
 do {
@@ -128,6 +143,42 @@ do {
         sender.debugFolder = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
         sender.verbose = args.contains("--verbose")
         try sender.send(file.plans)
+
+    case "rpc-read":  // direct route, read-only: list the plans on the rig over 4700
+        let (host, keyPEM) = try rpcHostKey()
+        let air = AirRPC(host: host)
+        try air.connect()
+        defer { air.close() }
+        try air.verify(keyPEM: keyPEM)
+        let plans = try air.listPlans()
+        print("\(plans.count) plan(s) on \(host):")
+        for p in plans {
+            print("  \(p["id"] ?? "?"): \(p["plan_name"] ?? "?")")
+        }
+        if !plans.isEmpty {
+            let wheel = try air.wheelNames()
+            if !wheel.isEmpty { print("wheel slots: \(wheel.joined(separator: ", "))") }
+        }
+
+    case "rpc-send":  // direct route: write the plan(s) over 4700 (guarded)
+        guard args.count >= 2, !args[1].hasPrefix("-") else { fail("usage: asiair-send rpc-send FILE --host H --key FILE [--plan NAME] [--yes]") }
+        var file = try PlanFile.load(URL(fileURLWithPath: args[1]))
+        if let name = opt("--plan") {
+            file.plans = file.plans.filter { $0.name == name }
+            if file.plans.isEmpty { fail("No plan called \(name) in the file.") }
+        }
+        let (host, keyPEM) = try rpcHostKey()
+        let allowAny = args.contains("--yes")
+        for plan in file.plans {
+            let r = try DirectSend.send(plan, host: host, keyPEM: keyPEM, allowAnyName: allowAny)
+            print("sent \(r.name) as plan id \(r.planId) (\(r.targets) target(s), disabled) to \(host)")
+        }
+
+    case "rpc-delete":  // direct route: delete a test plan over 4700
+        guard let idStr = opt("--plan-id"), let id = Int(idStr) else { fail("needs --plan-id N") }
+        let (host, keyPEM) = try rpcHostKey()
+        try DirectSend.deleteTest(planId: id, host: host, keyPEM: keyPEM)
+        print("deleted plan id \(id) on \(host)")
 
     default:
         fail("unknown command \(cmd)")
