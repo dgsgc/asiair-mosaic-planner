@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sending plans to your rig: Astro Target Planner</title>
+<meta name="description" content="Step by step: send plans from the Astro Target Planner to an ASIAIR (direct send from a Mac or Windows PC, through the ASIAIR app, or by hand), to N.I.N.A.'s Target Scheduler, or to a Star Tracker Controller.">
+<meta property="og:title" content="Sending plans to your rig: Astro Target Planner">
+<meta property="og:image" content="https://astroimagingtools.com/astro-target-planner/img/send/mac-direct-sender.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M6 24L14 9L26 20' fill='none' stroke='%23c9d1ff' stroke-width='1.6' stroke-opacity='.55'/%3E%3Ccircle cx='14' cy='9' r='6.2' fill='none' stroke='%234fb06d' stroke-width='2'/%3E%3Ccircle cx='6' cy='24' r='3.4' fill='%233bb3a1'/%3E%3Ccircle cx='14' cy='9' r='2.6' fill='%23f2802e'/%3E%3Ccircle cx='26' cy='20' r='3.4' fill='%235b8ff0'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="send.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="short" href="../" style="--c:#3bb3a1"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="14" height="11" rx="1.5" fill="none" stroke="#3bb3a1" stroke-width="2.6"/><rect x="14" y="15" width="14" height="11" rx="1.5" fill="none" stroke="#3bb3a1" stroke-width="2.6"/></svg><span><b>ATP</b><small>Astro Target Planner</small></span></a>
+    <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <nav id="site-nav"><a href="../#why">Why</a><a href="../#features">Features</a><a href="../#get">Get it</a><a href="./" aria-current="page">Sending</a><a href="../#start">Getting started</a><a href="https://astroimagingtools.com/">More tools</a><a href="https://github.com/dgsgc/astro-target-planner">GitHub</a></nav>
+  </div>
+</header>
+
+<main>
+<section class="shero">
+  <div class="wrap">
+    <p class="crumb"><a href="../">Astro Target Planner</a> › Sending plans</p>
+    <h1>Send your plans to the rig</h1>
+    <p class="lead">Plan in the daytime, then send each target to the rig with its panels, exposures and filters, so there's nothing to type in at the telescope. Pick your rig below for step-by-step instructions.</p>
+    <p class="safe"><b>Nothing is ever started.</b> Every way of sending only adds plans. None of them starts a plan, moves the mount or touches the camera: you check the plan on the rig and start it yourself.</p>
+    <div class="picker" hidden>
+      <label>My rig is run by <select data-pick="ctl" aria-label="Rig controller"><option value="asiair">an ASIAIR</option><option value="nina">N.I.N.A. (Target Scheduler)</option><option value="tracker">a Star Tracker Controller</option></select></label>
+      <label data-for="asiair">and I plan on <select data-pick="os" aria-label="Your computer"><option value="mac">a Mac</option><option value="win">a Windows PC</option><option value="other">an iPad, phone or Linux</option></select></label>
+    </div>
+</div>
+  </div>
+</section>
+
+<section id="direct" data-for="asiair:mac asiair:win">
+  <div class="wrap">
+    <p class="kicker">ASIAIR · Mac or Windows · recommended</p>
+    <h2>Direct send</h2>
+    <p class="lead">The free <b>ASIAIR Plan Sender</b> writes each plan straight to the ASIAIR over the ASIAIR's own connection: every mosaic panel as a target, and every exposure line with its filter, gain, count and binning. It takes a few seconds, and it doesn't need the ASIAIR app or the mouse.</p>
+    <div class="need card">
+      <h3>What you need</h3>
+      <ul>
+        <li>An <b>ASIAIR</b>, switched on and on the same network as your computer (or reachable over Tailscale). Tested with an ASIAIR Mini on firmware 14.39.</li>
+        <li>A <b>Mac</b> (Apple silicon, macOS 13 or later) or a <b>Windows 10 or 11</b> PC, with the <a href="../app/">planner</a> open in a browser.</li>
+        <li>Your <b>ASIAIR key</b>, a small file you take once from your own copy of the ASIAIR app (step 1, about five minutes).</li>
+      </ul>
+      <p class="small">Unofficial: ZWO doesn't publish this connection, and doesn't make or support the Plan Sender. <a href="#why-key">Why there's a key</a>.</p>
+    </div>
+
+    <ol class="gsteps">
+      <li id="key">
+        <h3>Get your key (once)</h3>
+        <p>The ASIAIR only accepts a connection signed with a key that ZWO ships inside their own app. The Plan Sender doesn't include it (it isn't ours to hand out), so you copy it from <b>your own</b> copy of the ASIAIR app into a file called <code>asiair-key.pem</code>. Every ASIAIR you own accepts it.</p>
+        <ol class="sub">
+          <li><b>Get the ASIAIR Android app package</b> (<code>.apk</code> or <code>.xapk</code>), from an Android device you own or a mirror of the same app. The Mac and iPhone apps hold the key too, but the Android package is the easiest to open.</li>
+          <li><b>Open it like a zip</b> (rename it to <code>.zip</code> if your computer won't). In an <code>.xapk</code>, open the inner <code>.apk</code> the same way. Find <code>lib/&lt;any folder&gt;/libopenssllib.so</code>: every folder holds the same key.</li>
+          <li><b>Copy the key out</b> with one command, in the folder holding <code>libopenssllib.so</code>:
+            <div data-for="asiair:mac"><p class="oslabel small">Mac or Linux (Terminal):</p><pre><code>strings libopenssllib.so | \
+  awk '/-----BEGIN .*PRIVATE KEY-----/{f=1} f{print} /-----END .*PRIVATE KEY-----/{f=0}' \
+  &gt; asiair-key.pem</code></pre></div><div data-for="asiair:win"><p class="oslabel small">Windows (PowerShell):</p><pre><code>$t = [IO.File]::ReadAllText("$PWD\libopenssllib.so", [Text.Encoding]::ASCII)
+if ($t -match '(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----') {
+  $Matches[0] | Set-Content asiair-key.pem -NoNewline
+}</code></pre></div>
+            <span class="small">Community tools such as air-control's <code>extract_key.py</code> do the same and open the nested zip for you.</span></li>
+          <li><b>Check it:</b> open <code>asiair-key.pem</code> in a text editor. It should start with <code>-----BEGIN PRIVATE KEY-----</code> and end with <code>-----END PRIVATE KEY-----</code>.</li>
+          <li><b>Keep it somewhere private</b>, such as your Documents folder, and don't share or publish it: it's ZWO's key.</li>
+        </ol>
+      </li>
+
+      <li id="install">
+        <h3>Install the Plan Sender</h3>
+        <div data-for="asiair:mac"><h4 class="oslabel">On a Mac</h4>
+            <p>Download the Plan Sender, unzip it and move <b>ASIAIR Plan Sender</b> to Applications. The first time, right-click it and choose <b>Open</b>, then <b>Open</b> again (it isn't signed with a paid Apple certificate; on recent macOS you may need System Settings → Privacy &amp; Security → <b>Open Anyway</b> instead).</p>
+            <p><a class="btn" data-asset="sender" href="https://github.com/dgsgc/astro-target-planner/releases/download/sender-v0.1.11/ASIAIR-Plan-Sender.zip">Download for Mac</a></p>
+            <p class="small">Direct send doesn't need the Accessibility permission the Plan Sender may ask about: that's only for <a href="#asiair-app">sending through the ASIAIR app</a>.</p>
+          </div>
+        <div data-for="asiair:win"><h4 class="oslabel">On Windows</h4>
+            <p>Download the installer and run it. It installs for your user only, so no administrator is needed. If SmartScreen says it protected your PC, press <b>More info</b> and <b>Run anyway</b>.</p>
+            <p><a class="btn" data-asset="sender-win" href="https://github.com/dgsgc/astro-target-planner/releases/download/sender-win-v0.1.1/ASIAIR-Plan-Sender-Setup.exe">Download for Windows</a></p>
+            <p class="small">The window runs in Microsoft Edge's app mode, which every Windows 10 and 11 PC has. It talks only to your ASIAIR, never to the internet.</p>
+          </div>
+      </li>
+
+      <li id="address">
+        <h3>Give the rig its ASIAIR address</h3>
+        <p>In the planner, open the rig's settings (the cog beside it under <b>Rigs</b>), check <b>Sends to</b> is <b>ASIAIR app</b>, and type the ASIAIR's network address into <b>ASIAIR</b>, for example <code>192.168.1.10</code>. The planner passes it to the Plan Sender with every send, so each rig goes to the right ASIAIR.</p>
+        <p class="small">Find the address in your router's list of connected devices. If it changes now and then, give the ASIAIR a fixed address in the router (a "DHCP reservation").</p>
+      </li>
+
+      <li id="send">
+        <h3>Send</h3>
+        <div data-for="asiair:mac"><h4 class="oslabel">On a Mac</h4>
+            <div class="pair"><div>
+              <p><b>In the planner,</b> plan the target and add its exposure lines (with a filter on each line for a mono camera). Press <b>Send…</b>, tick the targets and press <b>Send to ASIAIR</b>. The first time, your browser asks whether to open ASIAIR Plan Sender: allow it.</p>
+            </div><a class="shot zoom" href="../img/send/mac-planner-send.jpg"><img src="../img/send/mac-planner-send.jpg" width="900" height="822" loading="lazy" alt="The planner's Send window on a Mac, with Send to ASIAIR"></a></div>
+            <div class="pair"><div>
+              <p><b>In the Plan Sender, tick Direct send</b> (it stays ticked). Check the <b>ASIAIR address</b>, and the first time press <b>Change…</b> to pick your <code>asiair-key.pem</code> (it's remembered). Then press <b>Send direct to ASIAIR</b>.</p>
+              <p class="small">The first time, macOS asks whether the Plan Sender may find devices on your local network: allow it, then send again if the first try couldn't reach the ASIAIR.</p>
+            </div><a class="shot zoom" href="../img/send/mac-direct-sender.jpg"><img src="../img/send/mac-direct-sender.jpg" width="1200" height="713" loading="lazy" alt="The Plan Sender with Direct send ticked, the ASIAIR address and key file filled in"></a></div>
+            <div class="pair"><div>
+              <p><b>In a few seconds it says Sent.</b> The plan is in the ASIAIR's plan list, not started.</p>
+            </div><a class="shot zoom" href="../img/send/mac-direct-sent.jpg"><img src="../img/send/mac-direct-sent.jpg" width="1200" height="843" loading="lazy" alt="The Plan Sender after sending: Sent, the plan created and not started"></a></div>
+          </div>
+        <div data-for="asiair:win"><h4 class="oslabel">On Windows</h4>
+            <div class="pair"><div>
+              <p><b>In the planner,</b> plan the target and add its exposure lines. Press <b>Send…</b>, tick the targets and press <b>Send to ASIAIR</b>.</p>
+            </div><a class="shot zoom" href="../img/send/win-planner-send.jpg"><img src="../img/send/win-planner-send.jpg" width="585" height="525" loading="lazy" alt="The planner's Send window on Windows: Send direct to the ASIAIR"></a></div>
+            <div class="pair"><div>
+              <p><b>Let the browser open the Plan Sender.</b> The first time it asks; tick "Always allow" if you'd rather not be asked again.</p>
+            </div><a class="shot zoom" href="../img/send/win-open-sender-prompt.jpg"><img src="../img/send/win-open-sender-prompt.jpg" width="600" height="270" loading="lazy" alt="Chrome asking to open the ASIAIR Plan Sender"></a></div>
+            <div class="pair narrow"><div>
+              <p><b>Check the address and choose your key.</b> The Plan Sender opens with the plans ticked. Check the <b>ASIAIR address</b>, and the first time press <b>Choose…</b> and pick your <code>asiair-key.pem</code> (it's remembered). If Windows Firewall asks, allow it on private networks. Press <b>Send direct to ASIAIR</b>.</p>
+            </div><a class="shot zoom" href="../img/send/win-sender.jpg"><img src="../img/send/win-sender.jpg" width="554" height="822" loading="lazy" alt="The Windows Plan Sender with the plan, the ASIAIR address and the key file"></a></div>
+            <div class="pair narrow"><div>
+              <p><b>It says Sent in a few seconds.</b> Close the window when you're done.</p>
+            </div><a class="shot zoom" href="../img/send/win-sender-sent.jpg"><img src="../img/send/win-sender-sent.jpg" width="554" height="822" loading="lazy" alt="The Windows Plan Sender after sending: Sent, nothing started"></a></div>
+          </div>
+      </li>
+
+      <li id="check">
+        <h3>Check the plan on the ASIAIR and start it</h3>
+        <div class="pair"><div>
+          <p>Open the ASIAIR app (on a phone, tablet or Mac) and go to <b>Plan</b>. The new plan is in the plan list, named after the target, with a target for each panel (<code>M33_1-1</code>, <code>M33_1-2</code>…). Pick it, look it over, change anything you want, and start it when you're ready.</p>
+        </div><a class="shot zoom" href="../img/send/asiair-app-plan.jpg"><img src="../img/send/asiair-app-plan.jpg" width="1200" height="932" loading="lazy" alt="The sent plan in the ASIAIR app: four panels of a 2×2 mosaic, waiting to start"></a></div>
+        <a class="shot zoom wide" href="../img/send/asiair-app-panel.jpg"><img src="../img/send/asiair-app-panel.jpg" width="1200" height="343" loading="lazy" alt="One panel's exposure lines in the ASIAIR app: Ha and OIII, 300 s each"></a>
+      </li>
+    </ol>
+
+    <div class="grid2 facts">
+      <div class="card">
+        <h3>What gets sent</h3>
+        <ul>
+          <li><b>One ASIAIR plan per target</b>, named after it. A mosaic's panels are its targets, named <code>_row-col</code> the way the ASIAIR app names its own mosaics.</li>
+          <li><b>Every exposure line on every panel:</b> type, exposure, count, binning, gain (or the camera's default) and filter.</li>
+          <li><b>Filters by name:</b> Hα finds a slot called H or Ha, OIII finds O, L finds Lum, in any case. If a filter matches no slot, nothing is sent and the Plan Sender says which.</li>
+          <li><b>Plan options</b> are the ASIAIR app's usual defaults: auto guiding and meridian flip on, mount home at the end, no start or end time.</li>
+          <li><b>It only adds.</b> Plans already on the ASIAIR are left alone; sending a target twice makes a second plan. It won't write while a plan is running.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>If something goes wrong</h3>
+        <ul>
+          <li><b>"Couldn't reach … on port 4700":</b> the ASIAIR is off, has another address or isn't on your network. On a Mac, allow local network access when asked and send again; on Windows, allow the firewall prompt.</li>
+          <li><b>"The ASIAIR rejected the key":</b> check the key file's first and last lines (step 1).</li>
+          <li><b>"A plan is running on the rig":</b> stop it first, or use Send later.</li>
+          <li><b>"The wheel has no slot matching …":</b> rename the filter in the planner, or the slot on the ASIAIR. "No filter wheel was found": connect the wheel in the ASIAIR app.</li>
+          <li><b>Nothing opens from the planner:</b> check the Plan Sender is installed (on a Mac, opened once), or use <b>Save as a file</b> and open the file in the Plan Sender.</li>
+          <li><b>Stopped working after an ASIAIR update?</b> Please <a href="https://github.com/dgsgc/astro-target-planner/issues">report it</a>. Meanwhile a Mac can send <a href="#asiair-app">through the ASIAIR app</a>.</li>
+        </ul>
+      </div>
+    </div>
+    <details id="why-key" class="why">
+      <summary>Why there's a key</summary>
+      <p>ZWO doesn't publish the ASIAIR's plan connection (port 4700), and the ASIAIR only accepts it after a challenge-and-signature handshake with a key that ships inside ZWO's own app. The Plan Sender doesn't contain that key and never will: it's ZWO's file, not ours to distribute. Instead you use <b>your own</b> copy of the key, from <b>your own</b> copy of the app, to talk to <b>your own</b> ASIAIR. In the United States that kind of personal interoperability is what the DMCA's §1201(f) reverse-engineering exemption covers; other countries have their own rules. It's unofficial and unsupported by ZWO, it can stop working after a firmware or app update, and you use it at your own risk. Other community projects (for example seestar_alp) work the same way.</p>
+    </details>
+  </div>
+</section>
+
+<section id="asiair-app" data-for="asiair:mac">
+  <div class="wrap">
+    <p class="kicker">ASIAIR · Mac · no key</p>
+    <h2>Through the ASIAIR app for Mac</h2>
+    <p class="lead">No key? The same Mac Plan Sender can enter the plans into ZWO's ASIAIR app for Mac the way you would, through macOS Accessibility. It's slower (about a minute per plan) and you leave the mouse alone while it works.</p>
+    <ol class="gsteps">
+      <li><h3>Install and allow it</h3><p>Install the Mac Plan Sender as <a href="#install">above</a>. The first time, it offers to open System Settings → Privacy &amp; Security → <b>Accessibility</b>: turn on <b>ASIAIR Plan Sender</b>.</p></li>
+      <li><h3>Open the ASIAIR app</h3><p>Connect it to the ASIAIR and go into the device, so it shows its main screen, not the list of devices.</p></li>
+      <li><div class="pair"><div><h3>Send with Direct send unticked</h3><p>In the planner press <b>Send to ASIAIR</b>; in the Plan Sender leave <b>Direct send</b> unticked and press <b>Send to ASIAIR</b>. Don't use the mouse or keyboard until it says it's done, and keep the Mac unlocked.</p></div><a class="shot zoom" href="../img/send/mac-app-sender.jpg"><img src="../img/send/mac-app-sender.jpg" width="1200" height="520" loading="lazy" alt="The Plan Sender with a plan, ready to send through the ASIAIR app"></a></div></li>
+      <li><h3>Check the plan and start it</h3><p>As with direct send. Plan options (guiding, flip, cooling, times) are left at the app's defaults, and a filter it can't match is listed at the end for you to set.</p></li>
+    </ol>
+    <p class="small">More detail and known limits: <a href="https://github.com/dgsgc/astro-target-planner/tree/main/helper#sending-through-the-asiair-app">the Plan Sender guide</a>.</p>
+  </div>
+</section>
+
+<section id="by-hand" data-for="asiair">
+  <div class="wrap">
+    <p class="kicker">ASIAIR · any device · nothing to install</p>
+    <h2>By hand, from an iPad, phone or Linux</h2>
+    <div class="pair phonepair"><div>
+      <p class="lead">The planner hands your plans to the phone or tablet that runs the ASIAIR app with a QR code. The panels paste in one go; the exposure lines you add yourself.</p>
+      <ol class="sub">
+        <li>In the planner, press <b>Send…</b> and open <b>Paste into the ASIAIR app by hand</b>.</li>
+        <li>Scan the QR code with the phone or tablet's camera. The copy page opens there, with your plans in the link.</li>
+        <li>Tap <b>Copy</b> for a plan's panels.</li>
+        <li>In the ASIAIR app, open <b>Plan</b>, make a new plan, tap <b>Import</b> and paste. Each panel becomes a target.</li>
+        <li>Open one panel, add the exposure lines the copy page lists, then use its copy button and <b>Copy Schedule to All</b> so every panel gets them.</li>
+      </ol>
+      <p class="small">iPhone or iPad on the same Apple ID as a Mac? <b>Copy</b> in the planner and paste on the device: Universal Clipboard carries it across.</p>
+    </div><div class="shot handpic"><img src="../img/copy-page.jpg" width="585" height="1052" loading="lazy" alt="The copy page on a phone: a Copy 6 panels button, then the exposure lines to add in the ASIAIR app"></div></div>
+  </div>
+</section>
+
+<section id="nina" data-for="nina">
+  <div class="wrap">
+    <p class="kicker">N.I.N.A. · Target Scheduler</p>
+    <h2>N.I.N.A. Target Scheduler</h2>
+    <p class="lead">The free <b>Mosaic Planner Bridge</b> plugin runs inside N.I.N.A. Each target goes into Target Scheduler as a project, with a target per panel and an exposure plan per filter. Your filter names don't need to match: it pairs them up and asks about any it can't.</p>
+    <ol class="gsteps">
+      <li><div class="pair"><div><h3>Install the plugin (once)</h3><p>Download it from <a href="https://github.com/dgsgc/astro-target-planner/releases?q=nina">its release</a>, unblock the zip (right-click → Properties → <b>Unblock</b>), close N.I.N.A. and extract it into <code>%LOCALAPPDATA%\NINA\Plugins\3.0.0\</code>. Start N.I.N.A. and allow it on private networks. It's listed under <b>Plugins</b>, and <code>http://localhost:1891/</code> on that PC says it's running.</p><p class="small">You need N.I.N.A. 3 with Target Scheduler.</p></div><a class="shot zoom" href="../img/send/nina-plugin.jpg"><img src="../img/send/nina-plugin.jpg" width="1000" height="260" loading="lazy" alt="Mosaic Planner Bridge in N.I.N.A.'s plugin list"></a></div></li>
+      <li><h3>Set up the rig in the planner</h3><p>In the rig's settings set <b>Sends to</b> to <b>N.I.N.A. Target Scheduler</b> and type the N.I.N.A. PC's address into <b>N.I.N.A. PC</b> (on that PC, <code>ipconfig</code> shows it as the IPv4 Address; a Tailscale address works too).</p></li>
+      <li><div class="pair narrow"><div><h3>Send</h3><p>Plan the target and add its exposure lines. Press <b>Send…</b>, tick the targets and press <b>Send to N.I.N.A.</b>, then <b>Open N.I.N.A.'s Add page</b>. N.I.N.A. has to be running.</p></div><a class="shot zoom" href="../img/send/nina-planner-ready.jpg"><img src="../img/send/nina-planner-ready.jpg" width="585" height="675" loading="lazy" alt="The planner's Send window for a N.I.N.A. rig, ready to add"></a></div></li>
+      <li><div class="pair narrow"><div><h3>Confirm on the Add page</h3><p>Check which of your N.I.N.A. filters each planner filter becomes, pick a project (or leave New project) and press <b>Add to Target Scheduler</b>. Your filter choices are remembered.</p></div><a class="shot zoom" href="../img/send/nina-add-page.jpg"><img src="../img/send/nina-add-page.jpg" width="695" height="700" loading="lazy" alt="The plugin's Add page: filters matched, a 6-panel mosaic going into a new project"></a></div></li>
+      <li><div class="pair"><div><h3>Look in Target Scheduler</h3><p>In N.I.N.A., <b>Plugins → Target Scheduler → Target Management</b>. The new project is there, and Target Scheduler picks it up the next time it plans.</p></div><a class="shot zoom" href="../img/send/nina-ts-project.jpg"><img src="../img/send/nina-ts-project.jpg" width="1040" height="810" loading="lazy" alt="The new project in Target Scheduler with its six panels"></a></div></li>
+    </ol>
+    <p class="small">Full details, including how it keeps your Target Scheduler data safe: <a href="https://github.com/dgsgc/astro-target-planner/tree/main/nina-plugin#readme">the plugin guide</a>.</p>
+  </div>
+</section>
+
+<section id="tracker" data-for="tracker">
+  <div class="wrap">
+    <p class="kicker">Star Tracker Controller</p>
+    <h2>Star Tracker Controller</h2>
+    <p class="lead">Nothing to install. Set the rig's <b>Address</b> in the planner (for example <code>http://rig.local</code>). <b>Send</b> opens the controller's page in a new tab with the plan: press <b>Save plan</b> there. It stores the panels and the first Light line; nothing moves until you start it on the controller.</p>
+    <p class="small"><a href="https://astroimagingtools.com/star-tracker-controller/">About the Star Tracker Controller</a></p>
+  </div>
+</section>
+
+<section id="later">
+  <div class="wrap">
+    <p class="kicker">Any rig</p>
+    <h2>Send later</h2>
+    <p class="lead">Your computer has to be on the same network as the rig (or on Tailscale), with the rig switched on. Planning in the daytime with the rig packed away? In the Send window press <b>Send later</b>: the targets wait under <b>Waiting to send</b>, the planner reminds you the next time you open it, and <b>Send now</b> sends them once the rig is on.</p>
+    <p><a class="btn primary" href="../app/">Open the planner</a></p>
+  </div>
+</section>
+</main>
+
+<dialog id="zoom" aria-label="Larger picture"><img alt=""><div class="zbar"><span id="zoomCap"></span><button type="button" id="zoomClose" aria-label="Close">×</button></div></dialog>
+
+<footer>
+  <div class="wrap fgrid">
+    <div class="fmain">
+    <a class="foot-brand" href="https://astroimagingtools.com/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 24L14 9L26 20" fill="none" stroke="#c9d1ff" stroke-width="1.6" stroke-opacity=".55"/><circle cx="14" cy="9" r="6.2" fill="none" stroke="#4fb06d" stroke-width="1.6"/><path d="M14 1v3.2M14 13.8V17M6 9h3.2M18.8 9H22" stroke="#4fb06d" stroke-width="1.6"/><circle cx="6" cy="24" r="3.2" fill="#3bb3a1"/><circle cx="14" cy="9" r="2.4" fill="#f2802e"/><circle cx="26" cy="20" r="3.2" fill="#5b8ff0"/></svg>Astro imaging tools</a>
+    <p class="maker">Hi! I'm Dave, an amateur astrophotographer and software developer. I wanted simple tools that each do one job really well, and where I found gaps, I've tried to fill them. I hope you find them useful too.</p>
+    <p>Free, with the source on GitHub. These tools aren't made by or connected with ZWO or the N.I.N.A. and PHD2 projects.</p>
+    <p class="small">Sky images in the planner come from the CDS (Strasbourg) through Aladin Lite.</p>
+    <p class="coffee">They'll always be free, but if you'd like to support my work:</p>
+    <div class="bmc"><script type="text/javascript" src="https://cdnjs.buymeacoffee.com/1.0.0/button.prod.min.js" data-name="bmc-button" data-slug="GGkl5SdDcp" data-color="#FFDD00" data-emoji="" data-font="Cookie" data-text="Buy me a coffee" data-outline-color="#000000" data-font-color="#000000" data-coffee-color="#ffffff"></script><noscript><a href="https://buymeacoffee.com/ggkl5sddcp">Buy me a coffee</a></noscript></div>
+    </div>
+    <div class="fbtns fstack"><a class="fbtn gh" href="https://github.com/dgsgc"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>All the projects on GitHub</a><a class="fbtn" href="https://github.com/dgsgc/astro-rig-monitor"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="#4fb06d" stroke-width="3"/><path d="M16 2v8M16 22v8M2 16h8M22 16h8" stroke="#4fb06d" stroke-width="3"/></svg>Astro Rig Monitor on GitHub</a><a class="fbtn" href="https://github.com/dgsgc/astro-target-planner"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="14" height="11" rx="1.5" fill="none" stroke="#3bb3a1" stroke-width="2.6"/><rect x="14" y="15" width="14" height="11" rx="1.5" fill="none" stroke="#3bb3a1" stroke-width="2.6"/></svg>Astro Target Planner on GitHub</a><a class="fbtn" href="https://github.com/dgsgc/star-tracker-controller"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="12" width="20" height="14" rx="3" fill="none" stroke="#5b8ff0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="14" cy="19" r="4" fill="none" stroke="#5b8ff0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 12l2-3h6l2 3" fill="none" stroke="#5b8ff0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M26.5 2.2l1.06 2.74 2.74 1.06-2.74 1.06-1.06 2.74-1.06-2.74-2.74-1.06 2.74-1.06z" fill="#5b8ff0"/></svg>Star Tracker Controller on GitHub</a><a class="fbtn" href="https://astroimagingtools.com/solar-finder-tracker/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 10V5a2 2 0 0 1 2-2h5M22 3h5a2 2 0 0 1 2 2v5M29 22v5a2 2 0 0 1-2 2h-5M10 29H5a2 2 0 0 1-2-2v-5" fill="none" stroke="#f2802e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="16" r="4.5" fill="none" stroke="#f2802e" stroke-width="2.6"/><path d="M16 7.5v1.5M16 23v1.5M7.5 16h1.5M23 16h1.5M10 10l1 1M21 21l1 1M22 10l-1 1M11 21l-1 1" fill="none" stroke="#f2802e" stroke-width="2" stroke-linecap="round"/></svg>Solar Finder &amp; Tracker (code coming)</a></div>
+  </div>
+</footer>
+
+<script>
+// Closer look: open the picture large in a pop-up (without JavaScript the link opens the picture).
+(() => {
+  const d = document.getElementById("zoom");
+  if (!d || typeof d.showModal !== "function") return;
+  const img = d.querySelector("img"), cap = document.getElementById("zoomCap");
+  document.querySelectorAll("a.zoom").forEach(a => a.addEventListener("click", e => {
+    e.preventDefault();
+    const small = a.querySelector("img");
+    img.src = small.currentSrc || small.src;          // show the page's copy at once…
+    const big = new Image(); big.onload = () => { if (d.open) img.src = big.src; }; big.src = a.href;   // …then the sharper one
+    img.alt = small.alt;
+    cap.textContent = (a.parentElement.querySelector(".cap") || {}).textContent || "";
+    d.showModal();
+  }));
+  const close = () => d.close();
+  document.getElementById("zoomClose").addEventListener("click", close);
+  img.addEventListener("click", close);
+  d.addEventListener("click", e => { if (e.target === d) close(); });
+})();
+// Feature details in a pop-up (without JavaScript the button does nothing; the Get it section has the same).
+(() => {
+  document.querySelectorAll("[data-info]").forEach(b => {
+    const d = document.getElementById(b.dataset.info);
+    if (!d || typeof d.showModal !== "function") { b.hidden = true; return; }
+    b.addEventListener("click", () => d.showModal());
+  });
+  document.querySelectorAll("dialog.info").forEach(d => {
+    d.querySelector(".iclose").addEventListener("click", () => d.close());
+    d.addEventListener("click", e => { if (e.target === d) d.close(); });
+    d.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener("click", () => d.close()));
+  });
+})();
+</script>
+<script>
+(function () {
+  var h = document.querySelector('header'), b = h && h.querySelector('.menu-btn');
+  if (!b) return;
+  function set(open) { h.classList.toggle('open', open); b.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+  b.addEventListener('click', function (e) { e.stopPropagation(); set(!h.classList.contains('open')); });
+  h.querySelectorAll('nav a').forEach(function (a) { a.addEventListener('click', function () { set(false); }); });
+  document.addEventListener('click', function (e) { if (!h.contains(e.target)) set(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') set(false); });
+})();
+</script>
+<script src="../pick.js"></script>
+</body>
+</html>

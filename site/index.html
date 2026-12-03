@@ -9,260 +9,7 @@
 <meta property="og:description" content="Plan mosaics on real sky images, every rig side by side, and send them to an ASIAIR or N.I.N.A.'s Target Scheduler with exposures.">
 <meta property="og:image" content="https://astroimagingtools.com/astro-target-planner/img/plan-a-mosaic.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M6 24L14 9L26 20' fill='none' stroke='%23c9d1ff' stroke-width='1.6' stroke-opacity='.55'/%3E%3Ccircle cx='14' cy='9' r='6.2' fill='none' stroke='%234fb06d' stroke-width='2'/%3E%3Ccircle cx='6' cy='24' r='3.4' fill='%233bb3a1'/%3E%3Ccircle cx='14' cy='9' r='2.6' fill='%23f2802e'/%3E%3Ccircle cx='26' cy='20' r='3.4' fill='%235b8ff0'/%3E%3C/svg%3E">
-<style>
-:root { color-scheme: dark;
-  --bg: #0f1216; --panel: #171b21; --line: #2a3038; --text: #e6e9ee; --text2: #a9b2bf;
-  --ok: #4fb06d; --accent: #3bb3a1; --warn: #e0a43a; --alert: #e25b4b; --link: #7cb8ff;
-  --r: 12px; --max: 1080px;
-}
-* { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg) radial-gradient(1100px 520px at 70% -120px, rgba(59,179,161,.10), transparent 70%) no-repeat; color: var(--text); font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-a { color: var(--link); }
-img { max-width: 100%; height: auto; display: block; }
-.wrap { max-width: var(--max); margin: 0 auto; padding: 0 20px; }
-section { padding: 64px 0; }
-/* sections told apart by a slight change of shade, each with a very gentle gradient */
-section:nth-of-type(odd)  { background: linear-gradient(180deg, #14181e 0%, #101318 100%); }
-section:nth-of-type(even) { background: linear-gradient(180deg, #0e1013 0%, #12151a 100%); }
-section#install { background: linear-gradient(180deg, #121820 0%, #0f141a 100%); }
-h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.12; margin: 0 0 14px; letter-spacing: -0.02em; }
-h2 { font-size: clamp(23px, 3.2vw, 30px); line-height: 1.2; margin: 0 0 18px; letter-spacing: -0.01em; }
-h3 { font-size: 18px; margin: 0 0 6px; }
-p { margin: 0 0 14px; }
-.lead { font-size: clamp(18px, 2.2vw, 21px); color: var(--text2); max-width: 720px; }
-.muted { color: var(--text2); }
-small, .small { font-size: 14px; color: var(--text2); }
-
-/* top */
-header { padding: 18px 0; }
-header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--text); text-decoration: none; }
-.brand svg { width: 24px; height: 24px; }
-header nav a { color: var(--text2); text-decoration: none; margin-left: 18px; font-size: 15px; }
-header nav a:hover { color: var(--text); }
-.hero { padding: 36px 0 56px; }
-.hero .shot { margin-top: 34px; }
-
-/* hero mock-up: a tablet in landscape with a phone in front of it, drawn in CSS */
-.devices { position: relative; margin: 40px 0 0; padding: 0 9% 6% 0; }
-.tablet, .handset { background: linear-gradient(145deg, #2a2f37, #0b0d10 55%, #1b1f25); box-shadow: 0 30px 70px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.07); }
-.tablet { border-radius: clamp(16px, 3vw, 34px); padding: clamp(8px, 1.6vw, 18px); }
-.tablet .screen { border-radius: clamp(8px, 1.4vw, 16px); overflow: hidden; background: #000; aspect-ratio: 1600 / 1000; }
-.handset { position: absolute; right: 0; bottom: 0; width: 23%; border-radius: clamp(16px, 3.2vw, 36px); padding: clamp(4px, .7vw, 8px); }
-.handset .screen { border-radius: clamp(12px, 2.6vw, 29px); overflow: hidden; background: #000; aspect-ratio: 9 / 19.5; }
-.handset .screen img, .tablet .screen img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
-.devices + .cap { margin-top: 14px; }
-
-/* buttons */
-.dl { display: flex; flex-wrap: wrap; gap: 10px; margin: 26px 0 8px; }
-.btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 10px; font-weight: 600; font-size: 16px;
-       text-decoration: none; border: 1px solid #3c434e; color: var(--text); background: #20252c; }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: #04201b; }
-.btn:hover { filter: brightness(1.1); }
-button.btn { font-family: inherit; cursor: pointer; }
-.btn .sub { font-weight: 400; font-size: 13px; opacity: .8; }
-
-/* screenshots */
-.shot { border-radius: var(--r); border: 1px solid var(--line); overflow: hidden; background: #000; }
-.cap { font-size: 14px; color: var(--text2); margin-top: 8px; }
-.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.phone { aspect-ratio: 600 / 1298; }
-.phone img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
-
-/* points */
-.points { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px 34px; margin-top: 8px; }
-.point { padding-left: 16px; border-left: 3px solid var(--line); }
-.point p { color: var(--text2); margin: 0; }
-.point.ok { border-color: var(--ok); } .point.warn { border-color: var(--warn); } .point.alert { border-color: var(--alert); }
-
-/* levels table */
-.levels { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 16px; }
-.levels td { padding: 10px 12px; border-top: 1px solid var(--line); vertical-align: top; }
-.levels td:first-child { white-space: nowrap; font-weight: 600; width: 1%; }
-.tag { display: inline-block; padding: 1px 9px; border-radius: 99px; font-size: 13px; font-weight: 700; }
-.tag.ok { background: rgba(79,176,109,.18); color: var(--ok); }
-.tag.warn { background: rgba(224,164,58,.18); color: var(--warn); }
-.tag.alert { background: rgba(226,91,75,.2); color: var(--alert); }
-
-.steps { list-style: none; counter-reset: st; padding: 0; margin: 8px 0 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px 34px; }
-.steps li { counter-increment: st; position: relative; padding-left: 46px; }
-.steps li::before { content: counter(st); position: absolute; left: 0; top: -2px; width: 32px; height: 32px; border-radius: 50%;
-  display: grid; place-items: center; font-weight: 700; font-size: 15px; color: var(--accent); background: rgba(59,179,161,.14); border: 1px solid rgba(59,179,161,.35); }
-.steps p { color: var(--text2); margin: 0; }
-
-/* settings pop-up */
-dialog#settings { width: min(720px, calc(100vw - 32px)); max-height: min(86vh, 900px); overflow: auto; padding: 0; border: 1px solid var(--line); border-radius: var(--r);
-  background: linear-gradient(180deg, #181c22, #121519); color: var(--text); box-shadow: 0 30px 80px rgba(0,0,0,.6); }
-dialog#settings::backdrop { background: rgba(5,7,9,.7); backdrop-filter: blur(2px); }
-.dlg-head { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px;
-  background: #181c22; border-bottom: 1px solid var(--line); }
-.dlg-head h2 { margin: 0; font-size: 21px; }
-.dlg-x { background: none; border: 1px solid var(--line); color: var(--text2); border-radius: 8px; width: 34px; height: 34px; font-size: 22px; line-height: 1; cursor: pointer; }
-.dlg-x:hover { color: var(--text); }
-.dlg-body { padding: 16px 20px 22px; font-size: 15.5px; }
-.dlg-body h3 { margin: 20px 0 8px; font-size: 15px; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
-.dlg-body dl { margin: 0; display: grid; grid-template-columns: 11em 1fr; gap: 8px 16px; }
-.dlg-body dt { font-weight: 600; }
-.dlg-body dd { margin: 0; color: var(--text2); }
-@media (max-width: 560px) { .dlg-body dl { grid-template-columns: 1fr; gap: 2px; } .dlg-body dd { margin-bottom: 8px; } }
-
-/* install */
-.install { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 20px; }
-.card ol { margin: 10px 0 0; padding-left: 20px; color: var(--text2); }
-.card li { margin-bottom: 6px; }
-.card .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-code { font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: #0a0c0f; border: 1px solid var(--line);
-       border-radius: 6px; padding: 2px 6px; word-break: break-all; }
-pre { margin: 10px 0 0; } pre code { display: block; padding: 10px; white-space: pre-wrap; }
-.copy { margin-top: 8px; font-size: 13px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: none; color: var(--text2); cursor: pointer; }
-
-footer { padding: 36px 0 60px; background: #0a0c0f; color: var(--text2); font-size: 15px; }
-footer a { color: var(--text2); }
-
-@media (max-width: 820px) {
-  .points, .install, .steps { grid-template-columns: 1fr; }
-  header nav { display: none; }
-  section { padding: 48px 0; }
-}
-@media (max-width: 520px) {
-  .grid3 { grid-template-columns: 1fr 1fr; }
-  .grid3 > :nth-child(3) { display: none; }
-  .wrap { padding: 0 16px; }
-  .btn { width: 100%; justify-content: center; }
-  .devices { padding: 0 14% 10% 0; }
-  .handset { width: 30%; }
-}
-
-/* planner: the Send panel floating in front of the tablet, like a Mac window */
-.tablet .screen.wide { aspect-ratio: 1600 / 964; }
-.window { position: absolute; right: -2%; bottom: 0; width: 44%; border-radius: 12px; overflow: hidden; border: 1px solid #3a3f47;
-  box-shadow: 0 30px 70px rgba(0,0,0,.6); background: #1c1f24; }
-.window img { width: 100%; }
-/* features */
-.feats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 26px 22px; }
-.feat { display: flex; flex-direction: column; gap: 12px; }
-.feat .shot { aspect-ratio: 16 / 10; }
-.feat .shot img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
-.feat.tall .shot { background: #11151a; }
-.feat.tall .shot img { object-fit: contain; }
-.feat .cap { font-size: 16px; margin: 0; }
-.feat h3 { margin-bottom: 4px; }
-h3.sub { font-size: 21px; margin: 44px 0 0; }
-@media (max-width: 820px) { .feats { grid-template-columns: 1fr; } }
-.grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
-.install.two { grid-template-columns: repeat(2, 1fr); }
-@media (max-width: 820px) { .grid2, .install.two { grid-template-columns: 1fr; } }
-.more-btn { margin-top: 10px; background: none; border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 7px 12px; font: inherit; font-size: 15px; cursor: pointer; }
-.more-btn::after { content: " →"; color: var(--accent); }
-.more-btn:hover { border-color: var(--accent); }
-.minis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 16px; }
-.mini { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; }
-.mini h4 { margin: 0 0 6px; font-size: 16.5px; }
-.mini p { margin: 0; font-size: 15px; color: var(--text2); }
-@media (max-width: 1000px) { .minis { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 520px) { .minis { grid-template-columns: 1fr; } }
-dialog.info { width: min(94vw, 980px); max-height: 92vh; padding: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); color: var(--text); overflow: auto; }
-dialog.info::backdrop { background: rgba(5,7,9,.82); backdrop-filter: blur(2px); }
-dialog.info .ihead { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; background: var(--bg); border-bottom: 1px solid var(--line); z-index: 1; }
-dialog.info .ihead h3 { margin: 0; }
-dialog.info .ibody { padding: 4px 18px 18px; }
-dialog.info .ilist { color: var(--text2); padding-left: 20px; margin: 18px 0 10px; }
-.qr-route { display: grid; grid-template-columns: 230px 1fr; gap: 20px; align-items: start; margin-top: 14px; }
-.qr-route .ilist { margin-top: 0; }
-@media (max-width: 620px) { .qr-route { grid-template-columns: 1fr; } .qr-route .handpic { max-width: 220px; } }
-dialog.info h4 { margin: 18px 0 0; font-size: 16px; }
-dialog.info p { color: var(--text2); }
-dialog.info code { font-size: .9em; color: var(--text); word-break: break-word; }
-dialog.info .ilist li { margin-bottom: 8px; }
-dialog.info .iclose { background: none; border: 1px solid var(--line); color: var(--text2); border-radius: 8px; width: 34px; height: 34px; font-size: 22px; line-height: 1; cursor: pointer; }
-/* Get it: step 1 the planner, step 2 a card per rig type */
-h3.step { display: flex; align-items: center; gap: 10px; margin: 30px 0 12px; }
-h3.step span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; color: var(--accent); background: rgba(59,179,161,.14); border: 1px solid rgba(59,179,161,.35); flex: none; }
-.get-app { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
-.get-app p { margin: 0 0 8px; }
-.get-app .tips { margin: 0; padding-left: 20px; color: var(--text2); font-size: 15.5px; }
-.get-app .tips li { margin-bottom: 4px; }
-.get-app .btn { flex: none; }
-.get-routes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-.route { display: flex; flex-direction: column; }
-.route h4 { margin: 0 0 8px; font-size: 17px; }
-.route p { margin: 0 0 8px; color: var(--text2); font-size: 15.5px; }
-.route b { color: var(--text); }
-.route .small { margin-bottom: 14px; }
-.route .btn { margin-top: auto; justify-content: center; }
-@media (max-width: 1000px) { .get-routes { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 680px) { .get-app { flex-direction: column; align-items: stretch; } .get-app .btn { justify-content: center; } }
-@media (max-width: 560px) { .get-routes { grid-template-columns: 1fr; } }
-/* the two ASIAIR routes: the Plan Sender on a Mac, and the copy page on a phone */
-.routes { display: grid; grid-template-columns: 1.75fr 1fr; gap: 16px; margin-top: 16px; align-items: start; }
-.routes .handpic { border-radius: 22px; }
-.routes img { display: block; width: 100%; height: auto; }
-@media (max-width: 820px) { .routes { grid-template-columns: 1fr; } .routes .handpic { max-width: 320px; } }
-@media (max-width: 520px) { .window { width: 52%; } }
-
-/* closer look: click a picture to see it large */
-a.zoom { display: block; cursor: zoom-in; position: relative; }
-a.zoom::after { content: "⤢"; position: absolute; right: 10px; bottom: 10px; width: 30px; height: 30px; border-radius: 8px;
-  display: grid; place-items: center; font-size: 17px; color: var(--text); background: rgba(15,18,22,.75); border: 1px solid var(--line); opacity: .85; }
-a.zoom:hover img { filter: brightness(1.06); }
-dialog#zoom { width: min(96vw, 1800px); max-height: 94vh; padding: 0; border: 1px solid var(--line); border-radius: var(--r);
-  background: #0b0d10; color: var(--text); box-shadow: 0 30px 80px rgba(0,0,0,.7); overflow: hidden; }
-dialog#zoom::backdrop { background: rgba(5,7,9,.82); backdrop-filter: blur(2px); }
-dialog#zoom img { display: block; width: 100%; height: auto; max-height: calc(94vh - 56px); object-fit: contain; cursor: zoom-out; background: #000; }
-dialog#zoom .zbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; font-size: 14.5px; color: var(--text2); }
-dialog#zoom .zbar button { background: none; border: 1px solid var(--line); color: var(--text2); border-radius: 8px; width: 34px; height: 34px; font-size: 22px; line-height: 1; cursor: pointer; flex: none; }
-dialog#zoom .zbar button:hover { color: var(--text); }
-
-/* the tool's short name above the headline, as on the suite home */
-.short { display: flex; align-items: center; gap: 16px; margin: 0; text-decoration: none; }
-.short svg { width: 52px; height: 52px; flex: none; }
-.short b { display: block; font-size: 38px; letter-spacing: .06em; line-height: 1; color: var(--c); }
-.short small { display: block; font-size: 17px; font-weight: 600; color: var(--text); margin-top: 6px; }
-header:has(.short) { padding: 26px 0 30px; }
-@media (max-width: 520px) { .short { gap: 12px; } .short svg { width: 42px; height: 42px; } .short b { font-size: 30px; } .short small { font-size: 15px; } }
-
-footer .foot-brand { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 6px; font-weight: 600; font-size: 17px; color: var(--c, #c9d1ff); text-decoration: none; }
-footer .foot-brand svg { width: 30px; height: 30px; flex: none; }
-footer a.ti { display: inline-flex; align-items: center; gap: 6px; vertical-align: bottom; }
-footer a.ti svg { width: 17px; height: 17px; flex: none; }
-footer .fgrid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 48px; align-items: start; }
-footer .fmain > p:first-of-type { max-width: 60ch; }
-footer .fstack { flex-direction: column; align-items: stretch; margin: 4px 0 0; }
-footer .fside .flabel { margin-top: 22px; }
-footer .fside > .flabel:first-child { margin-top: 6px; }
-footer .fside .flabel + .fbtns { margin-top: 10px; }
-@media (max-width: 760px) { footer .fgrid { grid-template-columns: 1fr; } footer .fstack { align-items: flex-start; } }
-footer .coffee { margin: 4px 0 0; }
-footer .bmc { margin: 10px 0 0; zoom: .8; }
-footer .fbtns { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
-footer .fbtns + .flabel { margin-top: 22px; }
-footer .flabel { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted, #8a94a3); }
-footer .flabel + .fbtns { margin-top: 10px; }
-footer a.fbtn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); font-size: 14px; font-weight: 500; text-decoration: none; line-height: 1.2; }
-footer a.fbtn:hover { border-color: #3a424d; background: #1d222a; }
-footer a.fbtn svg { width: 17px; height: 17px; flex: none; }
-/* same header height on every page of the suite, so the menu sits in the same place */
-header .wrap { min-height: 72px; }
-@media (min-width: 1101px) { header nav { display: flex; align-items: center; } header nav a { line-height: 28px; } }
-@media (max-width: 520px) { header .wrap { min-height: 60px; } }
-/* Phone menu */
-.menu-btn { display: none; }
-.menu-btn .x { display: none; }
-@media (max-width: 1100px) {
-  header { position: relative; z-index: 20; }
-  .menu-btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-left: auto; padding: 0; background: none; border: 1px solid var(--line); border-radius: 8px; color: var(--text); cursor: pointer; }
-  .menu-btn svg { width: 22px; height: 22px; }
-  header.open .menu-btn .bars { display: none; }
-  header.open .menu-btn .x { display: block; }
-  header nav { display: none !important; position: absolute; top: calc(100% - 8px); left: 16px; right: 16px; flex-direction: column; align-items: stretch; gap: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 6px; box-shadow: 0 18px 40px rgba(0,0,0,.5); }
-  header.open nav { display: flex !important; }
-  header nav a, header nav a.navtool { margin: 0; padding: 12px 14px; border-radius: 8px; font-size: 16px; color: var(--text); }
-  header nav a:hover { background: rgba(255,255,255,.05); }
-  header nav a.navtool svg { width: 22px; height: 22px; }
-}
-</style>
+<link rel="stylesheet" href="site.css">
 </head>
 <body>
 
@@ -270,7 +17,7 @@ header .wrap { min-height: 72px; }
   <div class="wrap">
     <a class="short" href="#" style="--c:#3bb3a1"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="14" height="11" rx="1.5" fill="none" stroke="#3bb3a1" stroke-width="2.6"/><rect x="14" y="15" width="14" height="11" rx="1.5" fill="none" stroke="#3bb3a1" stroke-width="2.6"/></svg><span><b>ATP</b><small>Astro Target Planner</small></span></a>
     <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-    <nav id="site-nav"><a href="#why">Why</a><a href="#features">Features</a><a href="#get">Get it</a><a href="#start">Getting started</a><a href="https://astroimagingtools.com/">More tools</a><a href="https://github.com/dgsgc/astro-target-planner">GitHub</a></nav>
+    <nav id="site-nav"><a href="#why">Why</a><a href="#features">Features</a><a href="#get">Get it</a><a href="send/">Sending</a><a href="#start">Getting started</a><a href="https://astroimagingtools.com/">More tools</a><a href="https://github.com/dgsgc/astro-target-planner">GitHub</a></nav>
   </div>
 </header>
 
@@ -315,7 +62,7 @@ header .wrap { min-height: 72px; }
       <article class="feat"><a class="shot zoom" href="img/features/large/pictures.jpg" aria-label="Show larger: A Heart Nebula picture laid over the sky survey in place, beside the Soul Nebula targets"><img src="img/features/pictures.jpg" width="1200" height="833" alt="A Heart Nebula picture laid over the sky survey in place, beside the Soul Nebula targets" loading="lazy"></a><div><h3>Your pictures on the sky</h3><p class="cap">Add your finished images and they sit on the sky in place, to plan the next panel or the next season. Pictures without a plate solution are solved through astrometry.net with your own free key: the planner starts it near the object named in the file, at your rigs' scale, so even dense 20-panel Milky Way mosaics solve.</p><button type="button" class="more-btn" data-info="info-pictures">Adding and solving pictures</button></div></article>
       <article class="feat"><a class="shot zoom" href="img/large/target-settings.jpg" aria-label="Show larger: A target's settings: exposure lines with filters"><img src="img/target-settings.jpg" width="1600" height="964" alt="A target's settings: exposure lines with filters" loading="lazy"></a><div><h3>Exposures for every panel</h3><p class="cap">Exposure lines with filters for mono cameras, the time per panel and for the whole mosaic, and, with the Astro Rig Monitor, how many frames each panel has so far.</p></div></article>
       <article class="feat"><a class="shot zoom" href="img/features/large/share.jpg" aria-label="Show larger: A shared link opening in the planner: Add Heart Nebula?"><img src="img/features/share.jpg" width="1200" height="750" alt="A shared link opening in the planner: Add Heart Nebula?" loading="lazy"></a><div><h3>Share a target</h3><p class="cap"><b>Share</b> copies a link with the target, its mosaic and angle. Whoever opens it is asked to add it, refitted to their own rig's frame. Your rigs, exposures and notes stay with you.</p></div></article>
-      <article class="feat"><a class="shot zoom" href="img/sender-direct.jpg" aria-label="Show larger: The ASIAIR Plan Sender with Direct send ticked and a 4-panel plan, ready to send"><img src="img/sender-direct.jpg" width="1100" height="654" alt="The ASIAIR Plan Sender with Direct send ticked and a 4-panel plan, ready to send" loading="lazy"></a><div><h3>Straight to your rig</h3><p class="cap">The free Plan Sender writes plans straight to an ASIAIR from a Mac or Windows PC in seconds, every panel with its exposures, gain and filters. Or send into N.I.N.A.'s Target Scheduler, or to a Star Tracker Controller. <b>Send later</b> keeps them until the rig is on.</p><button type="button" class="more-btn" data-info="info-send">How sending works</button></div></article>
+      <article class="feat"><a class="shot zoom" href="img/sender-direct.jpg" aria-label="Show larger: The ASIAIR Plan Sender with Direct send ticked and a 4-panel plan, ready to send"><img src="img/sender-direct.jpg" width="1100" height="654" alt="The ASIAIR Plan Sender with Direct send ticked and a 4-panel plan, ready to send" loading="lazy"></a><div><h3>Straight to your rig</h3><p class="cap">The free Plan Sender writes plans straight to an ASIAIR from a Mac or Windows PC in seconds, every panel with its exposures, gain and filters. Or send into N.I.N.A.'s Target Scheduler, or to a Star Tracker Controller. <b>Send later</b> keeps them until the rig is on.</p><a class="more-btn" href="send/">How sending works</a></div></article>
     </div>
     <h3 class="sub">And also</h3>
     <div class="minis">
@@ -343,38 +90,65 @@ header .wrap { min-height: 72px; }
       <a class="btn primary" href="app/">Open the planner</a>
     </div>
     <h3 class="sub step"><span>2</span>To send plans, add your rig's helper</h3>
-    <div class="get-routes">
-      <div class="card route">
-        <h4>ASIAIR, with a Mac</h4>
-        <p>The free <b>ASIAIR Plan Sender</b> writes your plans straight to the ASIAIR, exposures, gain and filters included, after a one-time key setup (<a href="https://github.com/dgsgc/astro-target-planner/blob/main/helper/docs/direct-send.md" target="_blank" rel="noopener">step by step</a>). No key? It can enter them through the ASIAIR app for Mac instead.</p>
-        <p class="small" id="ver">Apple silicon, macOS 13 or later. The first time, right-click it and choose Open.</p>
-        <a class="btn" data-asset="sender" href="https://github.com/dgsgc/astro-target-planner/releases/download/sender-v0.1.11/ASIAIR-Plan-Sender.zip">Download for Mac</a>
+    <div class="picker" hidden>
+      <label>My rig is run by <select data-pick="ctl" aria-label="Rig controller"><option value="asiair">an ASIAIR</option><option value="nina">N.I.N.A. (Target Scheduler)</option><option value="tracker">a Star Tracker Controller</option></select></label>
+      <label data-for="asiair">and I plan on <select data-pick="os" aria-label="Your computer"><option value="mac">a Mac</option><option value="win">a Windows PC</option><option value="other">an iPad, phone or Linux</option></select></label>
+    </div>
+    <div class="choice" data-for="asiair:mac">
+      <div class="card">
+        <h4>ASIAIR Plan Sender for Mac <span class="badge">Recommended</span></h4>
+        <p><b>Direct send</b> writes your plans straight to the ASIAIR in a few seconds, every panel with its exposures, gain and filters. Nothing is started. It needs a one-time key setup, about five minutes.</p>
+        <p class="small" data-ver="sender">Apple silicon, macOS 13 or later.</p>
+        <div class="btns"><a class="btn primary" data-asset="sender" href="https://github.com/dgsgc/astro-target-planner/releases/download/sender-v0.1.11/ASIAIR-Plan-Sender.zip">Download for Mac</a><a class="btn" href="send/#direct">Step by step</a></div>
       </div>
-      <div class="card route">
-        <h4>ASIAIR, on Windows</h4>
-        <p>The free <b>ASIAIR Plan Sender for Windows</b> writes your plans straight to the ASIAIR, exposures, gain and filters included, after the same one-time key setup.</p>
-        <p class="small" id="verwin">Windows 10 or 11. <a href="https://github.com/dgsgc/astro-target-planner/blob/main/helper/docs/direct-send.md" target="_blank" rel="noopener">Step-by-step guide</a>.</p>
-        <a class="btn" data-asset="sender-win" href="https://github.com/dgsgc/astro-target-planner/releases/download/sender-win-v0.1.1/ASIAIR-Plan-Sender-Setup.exe">Download for Windows</a>
-      </div>
-      <div class="card route">
-        <h4>ASIAIR, iPad, phone or Linux</h4>
-        <p>Scan a QR code with the phone or tablet that runs the ASIAIR app, then copy and paste the panels there.</p>
-        <p class="small">Nothing to install.</p>
-        <button type="button" class="btn" data-info="info-qr">How it works</button>
-      </div>
-      <div class="card route">
-        <h4>N.I.N.A.</h4>
-        <p>The free <b>Mosaic Planner Bridge</b> plugin on the N.I.N.A. PC puts targets into Target Scheduler with their exposures.</p>
-        <p class="small">A test version for now.</p>
-        <a class="btn" href="https://github.com/dgsgc/astro-target-planner/tree/main/nina-plugin#readme">Get the plugin</a>
-      </div>
-      <div class="card route">
-        <h4>Star Tracker Controller</h4>
-        <p>Nothing to add: <b>Send</b> opens the controller's page on the rig to confirm.</p>
-        <p class="small">For star trackers with ST-4.</p>
-        <a class="btn" href="https://astroimagingtools.com/star-tracker-controller/">About the controller</a>
+      <div class="card alt">
+        <h4>No key?</h4>
+        <p>The same app can enter the plans through ZWO's ASIAIR app for Mac instead, about a minute per plan.</p>
+        <p><a href="send/#asiair-app">Sending through the ASIAIR app</a></p>
       </div>
     </div>
+    <div class="choice" data-for="asiair:win">
+      <div class="card">
+        <h4>ASIAIR Plan Sender for Windows <span class="badge">Recommended</span></h4>
+        <p><b>Direct send</b> writes your plans straight to the ASIAIR in a few seconds, every panel with its exposures, gain and filters. Nothing is started. It needs a one-time key setup, about five minutes.</p>
+        <p class="small" data-ver="sender-win">Windows 10 or 11.</p>
+        <div class="btns"><a class="btn primary" data-asset="sender-win" href="https://github.com/dgsgc/astro-target-planner/releases/download/sender-win-v0.1.1/ASIAIR-Plan-Sender-Setup.exe">Download for Windows</a><a class="btn" href="send/#direct">Step by step</a></div>
+      </div>
+      <div class="card alt">
+        <h4>No key?</h4>
+        <p>Paste the panels into the ASIAIR app on your phone or tablet with the planner's QR code, and add the exposure lines there.</p>
+        <p><a href="send/#by-hand">Sending by hand</a></p>
+      </div>
+    </div>
+    <div class="choice" data-for="asiair:other">
+      <div class="card">
+        <h4>Nothing to install</h4>
+        <p>Scan the planner's QR code with the phone or tablet that runs the ASIAIR app. One tap copies the panels to paste with <b>Import</b>, and the exposure lines to add are listed.</p>
+        <div class="btns"><a class="btn" href="send/#by-hand">How it works</a></div>
+      </div>
+      <div class="card alt">
+        <h4>Have a Mac or Windows PC too?</h4>
+        <p>Plan there and the free Plan Sender writes whole plans, exposures and filters included, straight to the ASIAIR.</p>
+        <p><a href="send/#direct">Direct send</a></p>
+      </div>
+    </div>
+    <div class="choice" data-for="nina">
+      <div class="card">
+        <h4>Mosaic Planner Bridge for N.I.N.A.</h4>
+        <p>A free plugin on the N.I.N.A. PC. Each target goes into Target Scheduler as a project, with a target per panel and its exposures; you confirm on its Add page. Plan on any device.</p>
+        <p class="small">N.I.N.A. 3 with Target Scheduler. A test version for now.</p>
+        <div class="btns"><a class="btn primary" href="https://github.com/dgsgc/astro-target-planner/tree/main/nina-plugin#readme">Get the plugin</a><a class="btn" href="send/#nina">Step by step</a></div>
+      </div>
+    </div>
+    <div class="choice" data-for="tracker">
+      <div class="card">
+        <h4>Nothing to add</h4>
+        <p><b>Send</b> opens the controller's page on the rig with the plan: press <b>Save plan</b> there. Plan on any device.</p>
+        <p class="small">The Star Tracker Controller runs star trackers with an ST-4 port.</p>
+        <div class="btns"><a class="btn" href="https://astroimagingtools.com/star-tracker-controller/">About the controller</a><a class="btn" href="send/#tracker">How it works</a></div>
+      </div>
+    </div>
+    <p class="small">Planning ahead with the rig switched off? <b>Send later</b> keeps the plans until it's back. <a href="send/">All the ways to send</a>.</p>
   </div>
 </section>
 
@@ -387,7 +161,7 @@ header .wrap { min-height: 72px; }
       <li><h3>Frame it</h3><p>Set columns and rows, then drag the sky underneath the frame. <b>Save</b> locks it in place when you're happy.</p></li>
       <li><h3>Send it</h3><p>Add the exposure lines and press <b>Send these targets to your rig</b>. Planning ahead? <b>Send later</b> keeps them until the rig is on, and the planner reminds you.</p></li>
     </ol>
-    <p class="small" style="margin-top:22px">Unofficial and not made by ZWO. Direct send uses the ASIAIR's own connection with a key from your own copy of ZWO's app (<a href="https://github.com/dgsgc/astro-target-planner/blob/main/helper/docs/direct-send.md">step-by-step guide</a>). More detail is in the <a href="https://github.com/dgsgc/astro-target-planner#readme">guide on GitHub</a>.</p>
+    <p class="small" style="margin-top:22px">Unofficial and not made by ZWO. Direct send uses the ASIAIR's own connection with a key from your own copy of ZWO's app (<a href="send/#direct">step-by-step guide</a>). More detail is in the <a href="https://github.com/dgsgc/astro-target-planner#readme">guide on GitHub</a>.</p>
   </div>
 </section>
 </main>
@@ -424,77 +198,23 @@ header .wrap { min-height: 72px; }
     <p class="small">The copy sent to astrometry.net is kept in your account there, marked not public (unlisted, not private). It can't be deleted, only hidden on its page there.</p>
   </div>
 </dialog>
-<dialog id="info-qr" class="info" aria-labelledby="info-qr-h">
-  <div class="ihead"><h3 id="info-qr-h">ASIAIR without a Mac</h3><button type="button" class="iclose" aria-label="Close">×</button></div>
-  <div class="ibody">
-    <div class="qr-route">
-      <div><div class="shot handpic"><img src="img/copy-page.jpg" width="585" height="1052" alt="The copy page on a phone: a Copy 6 panels button, then the exposure lines to add in the ASIAIR app" loading="lazy"></div></div>
-      <div>
-        <p>On Windows, Linux or an iPad, the planner hands your plans to the phone or tablet that runs the ASIAIR app with a QR code. Nothing to install.</p>
-        <ol class="ilist">
-          <li>In the planner, press <b>Send these targets to your rig</b> and open <b>Paste into the ASIAIR app by hand</b>.</li>
-          <li>Scan the QR code with the phone or tablet's camera. The copy page opens there, with your plans in the link.</li>
-          <li>Tap <b>Copy</b> for a plan's panels.</li>
-          <li>In the ASIAIR app, open <b>Plan</b>, make a new plan, tap <b>Import</b> and paste. Each panel becomes a target.</li>
-          <li>Open one panel, add the exposure lines the copy page lists, then use its copy button and <b>Copy Schedule to All</b> so every panel gets them.</li>
-        </ol>
-        <p class="small">iPhone or iPad on the same Apple ID as a Mac? <b>Copy</b> in the planner and paste on the device: Universal Clipboard carries it across. On a Mac or Windows PC, the free Plan Sender sends straight to the ASIAIR instead, exposures and filters included.</p>
-      </div>
-    </div>
-  </div>
-</dialog>
-<dialog id="info-send" class="info" aria-labelledby="info-send-h">
-  <div class="ihead"><h3 id="info-send-h">How sending works</h3><button type="button" class="iclose" aria-label="Close">×</button></div>
-  <div class="ibody">
-    <div class="routes">
-      <div><div class="shot"><img src="img/sender-direct.jpg" width="1100" height="654" alt="The ASIAIR Plan Sender with Direct send ticked and a 4-panel plan, ready to send" loading="lazy"></div><p class="cap"><b>ASIAIR, on a Mac or Windows PC:</b> the free ASIAIR Plan Sender writes each plan straight to the ASIAIR in seconds, every panel with its exposures, gain and filters, after a one-time key setup. Nothing is started.</p></div>
-      <div><div class="shot handpic"><img src="img/copy-page.jpg" width="585" height="1052" alt="The copy page on a phone: a Copy 6 panels button, then the exposure lines to add in the ASIAIR app" loading="lazy"></div><p class="cap"><b>ASIAIR, no Mac:</b> scan the Send window's QR code and this page opens on the phone or tablet with the ASIAIR app. One tap copies the panels to paste with Import; the exposure lines to add are listed.</p></div>
-    </div>
-    <ul class="ilist">
-      <li><b>ASIAIR without a key:</b> on a Mac, untick Direct send and the Plan Sender enters the plans through ZWO's ASIAIR app for Mac instead (about a minute per plan).</li>
-      <li><b>N.I.N.A.:</b> the free Mosaic Planner Bridge plugin on the N.I.N.A. PC. Send opens a tab to confirm, and the targets go into Target Scheduler with their exposures.</li>
-      <li><b>Star Tracker Controller:</b> nothing to add. Send opens the controller's page to confirm.</li>
-      <li><b>Send later:</b> plan ahead with the rig switched off. The planner keeps the plans and reminds you when the rig is back.</li>
-    </ul>
-    <p class="small"><a href="#get">Get the helpers</a> · <a href="https://github.com/dgsgc/astro-target-planner/blob/main/helper/docs/direct-send.md">Direct send, step by step</a> · <a href="https://github.com/dgsgc/astro-target-planner/tree/main/nina-plugin#readme">N.I.N.A. plugin, step by step</a></p>
-  </div>
-</dialog>
 <dialog id="zoom" aria-label="Larger picture"><img alt=""><div class="zbar"><span id="zoomCap"></span><button type="button" id="zoomClose" aria-label="Close">×</button></div></dialog>
 
 <footer>
   <div class="wrap fgrid">
     <div class="fmain">
-    <a class="foot-brand" href="#" style="--c:#3bb3a1"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="14" height="11" rx="1.5" fill="none" stroke="#3bb3a1" stroke-width="2.6"/><rect x="14" y="15" width="14" height="11" rx="1.5" fill="none" stroke="#3bb3a1" stroke-width="2.6"/></svg>Astro Target Planner</a>
-    <p>Astro Target Planner is free and open source. It isn't made by or connected with ZWO or the N.I.N.A. project. Sky images come from the CDS (Strasbourg) through Aladin Lite. Part of <a href="https://astroimagingtools.com/">Astro imaging tools</a>.</p>
+    <a class="foot-brand" href="https://astroimagingtools.com/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 24L14 9L26 20" fill="none" stroke="#c9d1ff" stroke-width="1.6" stroke-opacity=".55"/><circle cx="14" cy="9" r="6.2" fill="none" stroke="#4fb06d" stroke-width="1.6"/><path d="M14 1v3.2M14 13.8V17M6 9h3.2M18.8 9H22" stroke="#4fb06d" stroke-width="1.6"/><circle cx="6" cy="24" r="3.2" fill="#3bb3a1"/><circle cx="14" cy="9" r="2.4" fill="#f2802e"/><circle cx="26" cy="20" r="3.2" fill="#5b8ff0"/></svg>Astro imaging tools</a>
+    <p class="maker">Hi! I'm Dave, an amateur astrophotographer and software developer. I wanted simple tools that each do one job really well, and where I found gaps, I've tried to fill them. I hope you find them useful too.</p>
+    <p>Free, with the source on GitHub. These tools aren't made by or connected with ZWO or the N.I.N.A. and PHD2 projects.</p>
+    <p class="small">Sky images in the planner come from the CDS (Strasbourg) through Aladin Lite.</p>
     <p class="coffee">They'll always be free, but if you'd like to support my work:</p>
     <div class="bmc"><script type="text/javascript" src="https://cdnjs.buymeacoffee.com/1.0.0/button.prod.min.js" data-name="bmc-button" data-slug="GGkl5SdDcp" data-color="#FFDD00" data-emoji="" data-font="Cookie" data-text="Buy me a coffee" data-outline-color="#000000" data-font-color="#000000" data-coffee-color="#ffffff"></script><noscript><a href="https://buymeacoffee.com/ggkl5sddcp">Buy me a coffee</a></noscript></div>
     </div>
-    <div class="fside">
-    <div class="fbtns fstack"><a class="fbtn" href="https://github.com/dgsgc/astro-target-planner">Source on GitHub</a><a class="fbtn" href="https://github.com/dgsgc/astro-target-planner/releases">All releases</a><a class="fbtn" href="https://github.com/dgsgc/astro-target-planner/issues">Questions and problems</a></div>
-    <p class="flabel">More tools</p>
-    <div class="fbtns fstack"><a class="fbtn" href="https://astroimagingtools.com/astro-rig-monitor/"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="#4fb06d" stroke-width="3"/><path d="M16 2v8M16 22v8M2 16h8M22 16h8" stroke="#4fb06d" stroke-width="3"/></svg>Astro Rig Monitor</a><a class="fbtn" href="https://astroimagingtools.com/star-tracker-controller/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="12" width="20" height="14" rx="3" fill="none" stroke="#5b8ff0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="14" cy="19" r="4" fill="none" stroke="#5b8ff0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 12l2-3h6l2 3" fill="none" stroke="#5b8ff0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M26.5 2.2l1.06 2.74 2.74 1.06-2.74 1.06-1.06 2.74-1.06-2.74-2.74-1.06 2.74-1.06z" fill="#5b8ff0"/></svg>Star Tracker Controller</a><a class="fbtn" href="https://astroimagingtools.com/solar-finder-tracker/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 10V5a2 2 0 0 1 2-2h5M22 3h5a2 2 0 0 1 2 2v5M29 22v5a2 2 0 0 1-2 2h-5M10 29H5a2 2 0 0 1-2-2v-5" fill="none" stroke="#f2802e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="16" r="4.5" fill="none" stroke="#f2802e" stroke-width="2.6"/><path d="M16 7.5v1.5M16 23v1.5M7.5 16h1.5M23 16h1.5M10 10l1 1M21 21l1 1M22 10l-1 1M11 21l-1 1" fill="none" stroke="#f2802e" stroke-width="2" stroke-linecap="round"/></svg>Solar Finder &amp; Tracker</a><a class="fbtn" href="https://astroimagingtools.com/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 24L14 9L26 20" fill="none" stroke="#c9d1ff" stroke-width="1.6" stroke-opacity=".55"/><circle cx="14" cy="9" r="6.2" fill="none" stroke="#4fb06d" stroke-width="1.6"/><path d="M14 1v3.2M14 13.8V17M6 9h3.2M18.8 9H22" stroke="#4fb06d" stroke-width="1.6"/><circle cx="6" cy="24" r="3.2" fill="#3bb3a1"/><circle cx="14" cy="9" r="2.4" fill="#f2802e"/><circle cx="26" cy="20" r="3.2" fill="#5b8ff0"/></svg>All the tools</a></div>
-    </div>
+    <div class="fbtns fstack"><a class="fbtn gh" href="https://github.com/dgsgc"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>All the projects on GitHub</a><a class="fbtn" href="https://github.com/dgsgc/astro-rig-monitor"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="#4fb06d" stroke-width="3"/><path d="M16 2v8M16 22v8M2 16h8M22 16h8" stroke="#4fb06d" stroke-width="3"/></svg>Astro Rig Monitor on GitHub</a><a class="fbtn" href="https://github.com/dgsgc/astro-target-planner"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="14" height="11" rx="1.5" fill="none" stroke="#3bb3a1" stroke-width="2.6"/><rect x="14" y="15" width="14" height="11" rx="1.5" fill="none" stroke="#3bb3a1" stroke-width="2.6"/></svg>Astro Target Planner on GitHub</a><a class="fbtn" href="https://github.com/dgsgc/star-tracker-controller"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="12" width="20" height="14" rx="3" fill="none" stroke="#5b8ff0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="14" cy="19" r="4" fill="none" stroke="#5b8ff0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 12l2-3h6l2 3" fill="none" stroke="#5b8ff0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M26.5 2.2l1.06 2.74 2.74 1.06-2.74 1.06-1.06 2.74-1.06-2.74-2.74-1.06 2.74-1.06z" fill="#5b8ff0"/></svg>Star Tracker Controller on GitHub</a><a class="fbtn" href="https://astroimagingtools.com/solar-finder-tracker/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 10V5a2 2 0 0 1 2-2h5M22 3h5a2 2 0 0 1 2 2v5M29 22v5a2 2 0 0 1-2 2h-5M10 29H5a2 2 0 0 1-2-2v-5" fill="none" stroke="#f2802e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="16" r="4.5" fill="none" stroke="#f2802e" stroke-width="2.6"/><path d="M16 7.5v1.5M16 23v1.5M7.5 16h1.5M23 16h1.5M10 10l1 1M21 21l1 1M22 10l-1 1M11 21l-1 1" fill="none" stroke="#f2802e" stroke-width="2" stroke-linecap="round"/></svg>Solar Finder &amp; Tracker (code coming)</a></div>
   </div>
 </footer>
 
 <script>
-// Point the Plan Sender download at its newest release (the link in the page is a fallback).
-(async () => {
-  try {
-    const r = await fetch("https://api.github.com/repos/dgsgc/astro-target-planner/releases?per_page=30");
-    if (!r.ok) return;
-    const rels = await r.json();
-    const rel = rels.find(x => !x.draft && !x.prerelease && x.tag_name.startsWith("sender-v"));
-    const url = rel && (rel.assets.find(a => a.name === "ASIAIR-Plan-Sender.zip") || {}).browser_download_url;
-    if (url) document.querySelectorAll('[data-asset="sender"]').forEach(a => a.href = url);
-    if (rel) document.getElementById("ver").textContent = "Version " + rel.tag_name.slice(8) + ". Apple silicon, macOS 13 or later. The first time, right-click it and choose Open.";
-    // The Windows Plan Sender (a separate release series).
-    const relw = rels.find(x => !x.draft && !x.prerelease && x.tag_name.startsWith("sender-win-v"));
-    const urlw = relw && (relw.assets.find(a => a.name === "ASIAIR-Plan-Sender-Setup.exe") || {}).browser_download_url;
-    if (urlw) document.querySelectorAll('[data-asset="sender-win"]').forEach(a => a.href = urlw);
-  } catch (e) { /* keep the link in the page */ }
-})();
-
 // Closer look: open the picture large in a pop-up (without JavaScript the link opens the picture).
 (() => {
   const d = document.getElementById("zoom");
@@ -539,5 +259,6 @@ header .wrap { min-height: 72px; }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') set(false); });
 })();
 </script>
+<script src="pick.js"></script>
 </body>
 </html>

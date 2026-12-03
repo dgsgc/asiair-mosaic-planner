@@ -2880,7 +2880,7 @@ const hasSender = inApp || onMac || onWin;
 const SENDER_MAC_URL = 'https://github.com/dgsgc/astro-target-planner/releases/tag/sender-v0.1.11';
 const SENDER_WIN_URL = 'https://github.com/dgsgc/astro-target-planner/releases/tag/sender-win-v0.1.1';
 // How to set up direct send (the key), for both Plan Senders.
-const DIRECT_HOWTO_URL = 'https://github.com/dgsgc/astro-target-planner/blob/main/helper/docs/direct-send.md';
+const DIRECT_HOWTO_URL = 'https://astroimagingtools.com/astro-target-planner/send/#direct';
 
 /** Swap in the app's own wording, and hide what only applies to the web page. */
 function setupAppWording() {
