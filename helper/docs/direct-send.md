@@ -147,7 +147,10 @@ different, and start it when you're ready.
 
 ![The sent plan in the ASIAIR app: four panels of a 2×2 mosaic, waiting to start](../../docs/screenshots/send/asiair-app-plan.jpg)
 
-![One panel's exposure lines in the ASIAIR app: Ha and OIII, 10 × 300 s each](../../docs/screenshots/send/asiair-app-panel.jpg)
+Open a panel to see its exposure lines: every panel has the lines you planned, each on its filter slot (here Hα
+and OIII at 300 s, on the wheel's slots H and O).
+
+<img src="../../docs/screenshots/send/asiair-app-panel.jpg" width="560" alt="One panel opened in the ASIAIR app: two Light lines of 300 s, on filter slots H and O">
 
 ## What gets sent
 
