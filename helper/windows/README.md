@@ -1,38 +1,38 @@
 # ASIAIR Plan Sender for Windows
 
-The Windows version of the [ASIAIR Plan Sender](../README.md). It sends planner
-plans **straight to your ASIAIR** over its own connection (port 4700), with
-exposures, per-line gain and filters — the same "Direct send" the Mac app does.
-Each plan becomes its own ASIAIR plan; **nothing is ever**
-started.
+The Windows version of the [ASIAIR Plan Sender](../README.md). It sends plans from the
+[Astro Target Planner](../../README.md) **straight to your ASIAIR** over the ASIAIR's own connection: every mosaic
+panel as a target, every exposure line with its filter, gain, count and binning. Each planner target becomes its own
+ASIAIR plan, in a few seconds. **Nothing is ever started.**
 
 Unofficial. Not made or supported by ZWO.
 
-There's no Accessibility route on Windows (that drives the Mac ASIAIR app), so
-direct send is the whole app here, and it needs the one-time key setup in
-[docs/direct-send.md](../docs/direct-send.md).
+<img src="../../docs/screenshots/send/win-sender.jpg" width="420" alt="The Windows Plan Sender with a plan, the ASIAIR address and the key file, ready to send">
+
+**Full step-by-step instructions, with screenshots: [Send plans straight to your ASIAIR](../docs/direct-send.md).**
 
 ## What you need
 
-- Windows 10 or 11 (x64), with Microsoft Edge (every Windows 10/11 PC has it).
-- The [planner](https://astroimagingtools.com/astro-target-planner/app/) open in
-  a browser on the same PC.
-- Your own ASIAIR RSA key — see [docs/direct-send.md](../docs/direct-send.md).
+- Windows 10 or 11 (x64), with Microsoft Edge (every Windows 10 and 11 PC has it; the window uses it).
+- The [planner](https://astroimagingtools.com/astro-target-planner/app/) open in a browser on the same PC.
+- Your own ASIAIR key file, taken once from your own copy of the ASIAIR app:
+  [step 1 of the guide](../docs/direct-send.md#step-1-get-your-key-once).
+- The ASIAIR switched on and on the same network (or Tailscale).
 
-## Using it
+## In short
 
-1. Install `ASIAIR-Plan-Sender-Setup.exe` (per-user; no admin needed).
-2. In the planner, open **Send**, tick the targets and press **Send to ASIAIR**.
-   The sender opens with the plans loaded (the first time, your browser asks
-   whether to open it). Or use **Save as a file** and open the `.asiairplan`.
-3. Enter your **ASIAIR's address**, **Choose** your key file (remembered after),
-   tick the plans, and press **Send direct to ASIAIR**.
-4. Nothing is started. Open them in the ASIAIR app, check them, then start
-   when ready.
+1. Download `ASIAIR-Plan-Sender-Setup.exe` from
+   [the latest release](https://github.com/dgsgc/astro-target-planner/releases/tag/sender-win-v0.1.1) and run it
+   (it installs for your user only; no administrator needed).
+2. In the planner, give the rig its ASIAIR address (the cog beside the rig → **ASIAIR**).
+3. Press **Send…**, tick the targets and press **Send to ASIAIR**. The browser asks to open the Plan Sender the
+   first time; allow it. (Or use **Save as a file** and open the `.asiairplan` file.)
+4. Check the address, **Choose** your key file the first time (it's remembered), and press
+   **Send direct to ASIAIR**.
+5. Open the plan in the ASIAIR app, check it, and start it when you're ready.
 
-The window runs on Microsoft Edge in app mode; the app itself is a small local
-program that talks only to your ASIAIR and never to the internet. The key and
-the plans stay on your PC (the window is served from 127.0.0.1 only).
+The window is a small local program shown in Microsoft Edge's app mode. It talks only to your ASIAIR, never to the
+internet; the key and the plans stay on your PC (the window is served from 127.0.0.1 only).
 
 ## Building
 

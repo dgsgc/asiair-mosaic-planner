@@ -45,9 +45,9 @@ in DEC, or **West first** (the order they set: the most westerly column first, b
 
 **5. Send it.** Press **Send these targets to your rig** (under the target list) or **Send…** in a target's panel,
 tick the targets and send them: see [Sending to your rig](#sending-to-your-rig). For an ASIAIR, the free Plan Sender
-opens with the plans; press **Send to ASIAIR** there.
+opens with the plans and writes them straight to the ASIAIR.
 
-<img src="docs/screenshots/send-panel.png" alt="The ASIAIR Plan Sender with a 6-panel plan and its filters, ready to send" width="520">
+![The ASIAIR Plan Sender with Direct send ticked and a 4-panel plan ready to send](docs/screenshots/send/mac-direct-sender.jpg)
 
 The screenshots use example rigs and targets.
 
@@ -55,8 +55,8 @@ The screenshots use example rigs and targets.
 
 | Your rig | What you need | Press |
 |---|---|---|
-| **ASIAIR** (Mac) | The ASIAIR app for Mac and the free [ASIAIR Plan Sender](https://github.com/dgsgc/astro-target-planner/releases/tag/sender-v0.1.11) | **Send to ASIAIR**: the Plan Sender opens with your plans; press **Send to ASIAIR** there |
-| **ASIAIR** (Windows, iPad, phone) | Nothing extra | **Paste into the ASIAIR app by hand**: scan the QR code with the phone or tablet running the ASIAIR app, tap **Copy** there and paste with **Import** |
+| **ASIAIR** (Mac or Windows) | The free ASIAIR Plan Sender for [Mac](https://github.com/dgsgc/astro-target-planner/releases/tag/sender-v0.1.11) or [Windows](https://github.com/dgsgc/astro-target-planner/releases/tag/sender-win-v0.1.1), and your ASIAIR key (set up once) | **Send to ASIAIR**: the Plan Sender opens with your plans; press **Send direct to ASIAIR** there. [Step by step](helper/docs/direct-send.md) |
+| **ASIAIR** (iPad, phone, Linux) | Nothing extra | **Paste into the ASIAIR app by hand**: scan the QR code with the phone or tablet running the ASIAIR app, tap **Copy** there and paste with **Import** |
 | **N.I.N.A. Target Scheduler** | The free [Mosaic Planner Bridge](nina-plugin/) plugin on the N.I.N.A. PC | **Send to N.I.N.A.**: a new tab opens in your browser to confirm; press **Add** |
 | **Star Tracker Controller** | Nothing extra | **Send**: a new tab opens on the controller's page to confirm; press **Save plan** |
 
@@ -66,26 +66,36 @@ Your device needs to be on the same network as the rig (or on Tailscale), and th
 
 ### ASIAIR
 
-The ASIAIR only takes plans from ZWO's own app, so the planner works through it and never connects to an ASIAIR
-itself. With the ASIAIR app for Mac open and connected to your ASIAIR, **Send to ASIAIR** opens the Plan Sender with
-the plans (your browser asks the first time). Press **Send to ASIAIR** there and leave the mouse alone while it works:
-each target becomes its own ASIAIR plan, every panel with its exposure lines and filters (matched to your wheel's
-names, so Hα also finds a slot called H or Ha). A mosaic's lines go on one panel and the app's own **Copy Schedule to
-All** gives them to the others. Nothing is started.
+**Direct send (recommended, Mac and Windows).** The free **ASIAIR Plan Sender** writes each plan straight to the
+ASIAIR over its own connection, in a few seconds: each target becomes its own ASIAIR plan, every panel with its
+exposure lines, gain and filters (matched to your wheel's names, so Hα also finds a slot called H or Ha). Nothing is
+started. It needs a one-time setup: a key you copy from your own copy of the ASIAIR app (ZWO doesn't publish this
+connection, so it's unofficial). Give the rig its ASIAIR address in its settings, then **Send to ASIAIR** opens the
+Plan Sender with the plans and the address; press **Send direct to ASIAIR** there.
+**[Step-by-step guide with screenshots](helper/docs/direct-send.md)** (key, install, sending from a Mac or Windows,
+troubleshooting).
 
-**No Mac?** On Windows, an iPad or a phone, open **Paste into the ASIAIR app by hand** in the Send window. On a
-computer it shows a QR code: scan it with the phone or tablet that runs the ASIAIR app, and a page opens there with a
-**Copy** button for each plan's panels and the exposure lines (filters, exposures, gain) to add. In the ASIAIR app,
-make a plan, tap **Import** and paste, add the lines to one panel, then tap its copy button, **Copy Schedule to All**
-and **OK** (every panel gets the lines, gain and filters included). On an iPad the same page opens with **Open the
-copy page**; on a Mac with an iPhone, **Copy** and Universal Clipboard work too. The plan travels in the link itself,
-not through any server.
+<img src="docs/screenshots/send/win-sender-sent.jpg" width="380" alt="The Windows Plan Sender after sending a plan direct to the ASIAIR">
+
+**Through the ASIAIR app for Mac (no key).** Untick **Direct send** in the Mac Plan Sender and it enters the plans
+into the ASIAIR app for Mac the way you would, through macOS Accessibility: about a minute per plan, with the app
+open and connected and the mouse left alone while it works. A mosaic's lines go on one panel and the app's own
+**Copy Schedule to All** gives them to the others. See [the Plan Sender guide](helper/README.md).
+
+**By hand, from any device.** On an iPad, a phone or Linux, open **Paste into the ASIAIR app by hand** in the Send
+window. On a computer it shows a QR code: scan it with the phone or tablet that runs the ASIAIR app, and a page
+opens there with a **Copy** button for each plan's panels and the exposure lines (filters, exposures, gain) to add.
+In the ASIAIR app, make a plan, tap **Import** and paste, add the lines to one panel, then tap its copy button,
+**Copy Schedule to All** and **OK** (every panel gets the lines, gain and filters included). On an iPad the same
+page opens with **Open the copy page**; on a Mac with an iPhone, **Copy** and Universal Clipboard work too. The plan
+travels in the link itself, not through any server.
 
 <img src="docs/screenshots/copy-page.jpg" width="260" alt="The copy page on a phone: a Copy 6 panels button, then the exposure lines to add in the ASIAIR app">
 
-**Installing the Plan Sender:** download it, unzip it and move it to Applications. The first time, right-click it
-and choose **Open** (it isn't signed with a paid Apple certificate). To send, allow it under System Settings →
-Privacy & Security → **Accessibility** (its window has a button for this). More: [helper/README.md](helper/README.md).
+**Installing the Plan Sender:** on a Mac, download it, unzip it and move it to Applications; the first time,
+right-click it and choose **Open** (it isn't signed with a paid Apple certificate). On Windows, run the installer
+(no administrator needed). More: [helper/README.md](helper/README.md) (Mac) and
+[helper/windows/README.md](helper/windows/README.md) (Windows).
 
 ### N.I.N.A. Target Scheduler
 
@@ -231,9 +241,9 @@ uploaded. Press **Save rigs & targets** now and then to keep a copy (the planner
 its own window. An installed copy keeps its own rigs and targets, so move them across with **Save rigs & targets**
 and **Open saved file**.
 
-**Can I use it on an iPad or Windows?** Yes. For an ASIAIR, the copy page (see **No Mac?** above) gets the panels
-into the ASIAIR app with one tap and lists the lines to add; for N.I.N.A. and the Star Tracker Controller, sending
-works as on a Mac.
+**Can I use it on Windows or an iPad?** Yes. On Windows, the Windows Plan Sender sends to an ASIAIR directly, as on a
+Mac. On an iPad, the copy page (see **By hand** above) gets the panels into the ASIAIR app with one tap and lists
+the lines to add. N.I.N.A. and the Star Tracker Controller work the same everywhere.
 
 **What about the Mac app?** The planner used to come as a Mac app too. It's been retired now that the browser can do
 everything: its last version (0.1.7) still works, and says how to move your rigs and targets to the browser
@@ -284,8 +294,8 @@ published by `.github/workflows/pages.yml` (the project page from `site/` at the
 - `src/layers.js`: the sky overlays. `src/sky.js`: sun and moon positions for the altitude chart.
   `src/planets.js`: the Moon and planets on the sky. `src/zone.js`: rigs' time zones (`data/zones.json`, made by
   `tools/build_zones.py` from the IANA time zone database's zone.tab).
-- `helper/`: the ASIAIR Plan Sender (Mac) and the command-line `asiair-send`; also the retired planner Mac app. See
-  [helper/README.md](helper/README.md).
+- `helper/`: the ASIAIR Plan Sender for Mac, the command-line `asiair-send`, and the Plan Sender for Windows
+  (`helper/windows/`). See [helper/README.md](helper/README.md).
 - `nina-plugin/`: the Mosaic Planner Bridge plugin for N.I.N.A.
 
 ## Credits
@@ -317,5 +327,5 @@ It's free. If it helps your imaging, you can [buy me a coffee](https://buymeacof
 
 ## Licence
 
-MIT: see [LICENSE](LICENSE). The planner, the Plan Sender and the N.I.N.A. plugin are all under it. Data and services
+MIT: see [LICENSE](LICENSE). The planner, the Plan Senders and the N.I.N.A. plugin are all under it. Data and services
 from others keep their own licences (see Credits).

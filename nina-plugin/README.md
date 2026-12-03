@@ -31,7 +31,9 @@ It isn't in N.I.N.A.'s plugin list yet, so it's installed by hand. It takes a co
    holding `MosaicPlannerBridge.dll`.
 5. **Start N.I.N.A.** If Windows asks whether N.I.N.A. may use the network, tick **Private networks** and allow it.
 6. **Check it's running:** on the N.I.N.A. PC, open <http://localhost:1891/> in a browser. It should say the bridge
-   is running and show your profile and filters.
+   is running and show your profile and filters. It's also listed under **Plugins** in N.I.N.A.
+
+   ![Mosaic Planner Bridge in N.I.N.A.'s plugin list](../docs/screenshots/send/nina-plugin.jpg)
 
 ## Send your first target
 
@@ -43,13 +45,26 @@ It isn't in N.I.N.A.'s plugin list yet, so it's installed by hand. It takes a co
    (L, R, G, B, Ha, SII or OIII). Your N.I.N.A. filters don't need the same names: the plugin matches them up
    (Ha to H, H-Alpha or Halpha, OIII to O or O3, L to Lum, and so on) and asks you to choose any it can't match.
 4. **Send it:** press **Send these targets to your rig** (under the target list), tick the targets and press
-   **Send to N.I.N.A.** A new tab opens in your browser (on the device you're planning on) with the plugin's Add
-   page, showing what will be added. Check the **Filters** (which of your N.I.N.A. filters each planner filter
-   becomes), pick a project (or leave "New project"), then press **Add**.
+   **Send to N.I.N.A.** The planner says what it's about to add and offers **Open N.I.N.A.'s Add page**.
 
-   Your filter choices are remembered, so you only set them once.
-5. **Look in Target Scheduler:** the new project is there, with a target per panel and an exposure plan per
-   filter. Target Scheduler picks it up the next time it plans.
+   <img src="../docs/screenshots/send/nina-planner-ready.jpg" width="480" alt="The planner's Send window for a N.I.N.A. rig: Send to N.I.N.A., ready to add, and Open N.I.N.A.'s Add page">
+
+5. **Confirm on the Add page.** A new tab opens in your browser (on the device you're planning on) with the
+   plugin's Add page, showing what will be added. Check the **Filters** (which of your N.I.N.A. filters each planner
+   filter becomes), pick a project (or leave "New project"), then press **Add to Target Scheduler**. Your filter
+   choices are remembered, so you only set them once.
+
+   <img src="../docs/screenshots/send/nina-add-page.jpg" width="520" alt="The plugin's Add page: filters matched, a 6-panel mosaic going into a new project">
+
+   It says **Added to Target Scheduler** when it's done.
+
+   <img src="../docs/screenshots/send/nina-added.jpg" width="520" alt="The Add page after adding: 6 panels into a new project">
+
+6. **Look in Target Scheduler:** in N.I.N.A., **Plugins → Target Scheduler → Target Management**. The new project
+   is there, with a target per panel and an exposure plan per filter. Target Scheduler picks it up the next time it
+   plans.
+
+   ![The new project in Target Scheduler with its six panels](../docs/screenshots/send/nina-ts-project.jpg)
 
 **Planning ahead?** N.I.N.A. has to be running to receive a send. In the planner's Send window, press **Send later**
 during the day; when you open the planner at dusk it reminds you, and **Send now** sends them.

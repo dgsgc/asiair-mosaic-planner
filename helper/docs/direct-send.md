@@ -1,57 +1,54 @@
-# Direct send to an ASIAIR (advanced)
+# Send plans straight to your ASIAIR (direct send)
 
-The normal way the Plan Sender puts a plan on an ASIAIR is to drive the **ASIAIR
-app for Mac** through macOS Accessibility: it types your plan into the app the
-same way you would. That works without anything unofficial, but it can only set
-what the app's plan screen exposes, and it needs the app open and in front.
+**Direct send** is the quickest way to get plans from the [Astro Target Planner](../../README.md) onto an ASIAIR,
+and the one we recommend on a Mac or a Windows PC. The free **ASIAIR Plan Sender** writes each plan straight to the
+ASIAIR over the ASIAIR's own connection: every mosaic panel as a target, and every exposure line with its filter,
+gain, count and binning. It takes a few seconds, and it doesn't need the ASIAIR app or the mouse.
 
-**Direct send** is an optional, advanced alternative. It writes the plan straight
-to the ASIAIR over the same connection the ASIAIR app uses (its port 4700),
-so:
+It needs a one-time setup: a key you take from your own copy of the ASIAIR app (step 1 below, about five minutes).
 
-- no ASIAIR app needed — the plan lands on the ASIAIR itself;
-- **per-line gain and per-line filter go in directly**, with no clicking through
-  the app's screens (the Accessibility route sets them too, but only when the
-  wheel is connected in the ASIAIR app, and more slowly);
-- a mosaic arrives as one plan with a target per panel, exactly as the planner
-  laid it out.
+**Nothing is ever started.** The Plan Sender creates the plans and stops there. It never starts a plan, never moves
+the mount and never touches the camera. You open the plan in the ASIAIR app, check it, and start it yourself.
 
-It is **off by default** and most people don't need it. Turn it on only if you
-want N.I.N.A.-style, one-click sending and you're willing to do the one-time
-setup below.
+Unofficial. Not made or supported by ZWO.
 
-## Why there's a setup step
+- [What you need](#what-you-need)
+- [Step 1: get your key (once)](#step-1-get-your-key-once)
+- [Step 2: install the Plan Sender](#step-2-install-the-plan-sender)
+- [Step 3: give the rig its address in the planner](#step-3-give-the-rig-its-address-in-the-planner)
+- [Step 4: send from a Mac](#step-4-send-from-a-mac)
+- [Step 4: send from Windows](#step-4-send-from-windows)
+- [Step 5: check the plan on the ASIAIR and start it](#step-5-check-the-plan-on-the-asiair-and-start-it)
+- [What gets sent](#what-gets-sent)
+- [Troubleshooting](#troubleshooting)
+- [Why there's a key](#why-theres-a-key)
+- [Other ways to send to an ASIAIR](#other-ways-to-send-to-an-asiair)
 
-ZWO doesn't publish the 4700 interface, and the ASIAIR gates it behind a
-challenge-and-signature handshake. Signing the challenge needs an RSA key that
-ZWO ships **inside their own app**. The Plan Sender does **not** contain that key
-and never will: it would be ZWO's file, not ours to distribute.
+## What you need
 
-Instead, direct send uses **your own** copy of the key, which you take out of
-**your own** copy of the ASIAIR app, for talking to **your own** ASIAIR. In the
-United States that kind of personal interoperability is what the DMCA's
-§1201(f) reverse-engineering exemption is about; other countries have their own
-rules. This is unofficial and unsupported by ZWO, it can stop working after a
-firmware or app update, and you use it **at your own risk**. If that's not for
-you, the normal Accessibility route needs none of this.
+- An **ASIAIR** (tested with an ASIAIR Mini on firmware 14.39), switched on and on the same network as your
+  computer (or reachable over Tailscale).
+- A **Mac** (Apple silicon, macOS 13 or later) or a **Windows 10 or 11** PC.
+- The **planner** open in a browser on that computer: <https://astroimagingtools.com/astro-target-planner/app/>
+- Your **ASIAIR key** file (step 1).
 
-Other community projects (for example `seestar_alp`) take the same approach:
-each user supplies a key from the app they already own.
+## Step 1: get your key (once)
 
-## Getting your key (once)
+The ASIAIR only accepts a connection that is signed with a key ZWO ships inside their own app. The Plan Sender
+doesn't include that key (it isn't ours to hand out), so you take a copy from **your own** copy of the ASIAIR app.
+It's a short block of text in a file you'll call `asiair-key.pem`. You do this once, and every ASIAIR you own
+accepts it.
 
-The key is a short PEM text block (`-----BEGIN PRIVATE KEY----- … -----END
-PRIVATE KEY-----`) embedded in the ASIAIR Android app's native library
-`libopenssllib.so`. You pull it out of an app package **you downloaded for your
-own device**:
+1. **Get the ASIAIR Android app package** (`.apk` or `.xapk`): from an Android device you own, or from a mirror
+   that serves the same app. (The Mac and iPhone apps hold the key too, but the Android package is the easiest to
+   open.)
+2. **Open it like a zip.** An `.apk` or `.xapk` is a zip file: rename it to `.zip` if your computer won't open it.
+   In an `.xapk`, the library is inside the inner `.apk` (open that as a zip too). Find
+   `lib/<some folder>/libopenssllib.so`. Every folder under `lib` holds the same key; any one will do.
+3. **Copy the key out of that file** into `asiair-key.pem`, with one command in the folder where
+   `libopenssllib.so` is:
 
-1. Get the ASIAIR Android app package (`.apk` or `.xapk`) — from a device you
-   own, or from a mirror that serves the APK you're licensed to use.
-2. An `.xapk`/`.apk` is just a zip. Unzip it and find `lib/<arch>/libopenssllib.so`
-   (any architecture's copy holds the same key).
-3. Pull the PEM block out of that file. A one-liner with no extra tools:
-
-   On **macOS or Linux**, a one-liner with no extra tools:
+   On a **Mac** (Terminal) or Linux:
 
    ```bash
    strings libopenssllib.so | \
@@ -59,73 +56,166 @@ own device**:
      > asiair-key.pem
    ```
 
-   On **Windows** (PowerShell), read the library and pull the block out:
+   On **Windows** (PowerShell):
 
    ```powershell
-   $t = [IO.File]::ReadAllText("libopenssllib.so", [Text.Encoding]::ASCII)
+   $t = [IO.File]::ReadAllText("$PWD\libopenssllib.so", [Text.Encoding]::ASCII)
    if ($t -match '(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----') {
      $Matches[0] | Set-Content asiair-key.pem -NoNewline
    }
    ```
 
-   (Community extractors such as `air-control`'s `extract_key.py` or
-   `seestar_alp` do the same thing and also scan the nested zip for you.)
-4. Check it looks like a key: the file should start with `-----BEGIN PRIVATE KEY-----`.
+   (Community tools such as `air-control`'s `extract_key.py` or `seestar_alp` do the same and open the nested zip
+   for you.)
+4. **Check it.** Open `asiair-key.pem` in a text editor: it should start with `-----BEGIN PRIVATE KEY-----` and
+   end with `-----END PRIVATE KEY-----`.
+5. **Keep it somewhere private**, such as your Documents folder. Don't share or publish it: it's ZWO's key, and
+   there's no reason to pass it around. (A name starting with a dot, such as `~/.asiair-key.pem`, hides it on a Mac;
+   press **⌘⇧.** in the file picker to see hidden files.)
 
-Keep `asiair-key.pem` somewhere private on your computer — it's the same key in
-every copy of the app, but there's no reason to pass it around, and it isn't
-yours to publish. A sensible home is e.g. `~/.asiair-key.pem` (macOS) or your
-user folder (Windows).
+## Step 2: install the Plan Sender
 
-The leading dot in `~/.asiair-key.pem` makes it a hidden file. That's fine — the
-Plan Sender's **Choose…** dialog shows hidden files (on macOS press **⌘⇧.** if
-you don't see it) — but if you'd rather it just appear, save it somewhere plain
-like `~/Documents/asiair-key.pem` (macOS) or `Documents\asiair-key.pem`
-(Windows) instead. The Sender remembers the file once you've picked it.
+**Mac:** download `ASIAIR-Plan-Sender.zip` from
+[the latest Mac release](https://github.com/dgsgc/astro-target-planner/releases/tag/sender-v0.1.11), unzip it and
+move **ASIAIR Plan Sender** to Applications. The first time, right-click it and choose **Open**, then **Open** again
+(it isn't signed with a paid Apple certificate; on recent macOS you may need System Settings → Privacy & Security →
+**Open Anyway** instead). Direct send doesn't need the Accessibility permission the Sender asks about; that's only
+for sending through the ASIAIR app.
 
-## Using direct send
+**Windows:** download `ASIAIR-Plan-Sender-Setup.exe` from
+[the latest Windows release](https://github.com/dgsgc/astro-target-planner/releases/tag/sender-win-v0.1.1) and run it.
+It installs for your user only (no administrator needed). If Windows SmartScreen says it protected your PC, press
+**More info** and **Run anyway**.
 
-On **macOS**, direct send is a tick-box inside the Plan Sender:
+## Step 3: give the rig its address in the planner
 
-1. In the Plan Sender, tick **Direct send (advanced)**.
-2. Enter your **ASIAIR's address** (its IP, e.g. `192.168.1.10`, or its
-   `.local` name).
-3. Choose your **RSA key file** (the `asiair-key.pem` from above). The app
-   remembers both for next time.
-4. Load the plan(s) as usual (from the planner's *Send to ASIAIR*, or a saved
-   send file), tick the ones you want, and press **Send direct to ASIAIR**.
+In the planner, open the rig's settings (the cog beside it in **Rigs**), check **Sends to** is **ASIAIR app**, and
+type the ASIAIR's network address into **ASIAIR**, for example `192.168.1.10`. The planner hands it to the Plan
+Sender with every send, so each rig goes to the right ASIAIR. (You can also type the address in the Plan Sender
+itself; it remembers the last few.)
 
-On **Windows**, direct send *is* the whole app (there's no Mac-style ASIAIR app
-to drive): install the [ASIAIR Plan Sender for Windows](../windows/README.md),
-then in the planner press **Send to ASIAIR** (or open a saved `.asiairplan`
-file). Its window asks for the same ASIAIR address and key file, and sends the
-ticked plans the same way.
+To find the address, look in your router's list of connected devices for the ASIAIR. If the address changes now
+and then, give the ASIAIR a fixed one in your router (a "DHCP reservation").
 
-What it does, and the limits it keeps:
+## Step 4: send from a Mac
 
-- Each plan becomes **one ASIAIR plan**. Nothing is ever
-  started: the Plan Sender never begins a plan, never moves the mount and never
-  touches the camera. You review the plan on the ASIAIR, then start it
-  yourself when ready.
-- It refuses to write while a plan is already **running** on that ASIAIR.
-- Each exposure line's **filter** is matched to a slot on your wheel by name
-  (`Ha` matches `H`, `OIII` matches `O`, and so on). If a filter doesn't match
-  any slot, the send stops and tells you which one — rename it in the planner,
-  or set that line on the rig.
+1. **Plan the target** and add its exposure lines (with a filter on each line for a mono camera).
+2. **Press Send…** in the target's settings (or **Send these targets to your rig** under the target list), tick the
+   targets and press **Send to ASIAIR**. The first time, your browser asks whether to open ASIAIR Plan Sender: allow
+   it.
+
+   ![The planner's Send window on a Mac, with Send to ASIAIR](../../docs/screenshots/send/mac-planner-send.jpg)
+
+3. **In the Plan Sender, tick Direct send** (it stays ticked from then on). Check the **ASIAIR address**, and press
+   **Choose…** to pick your `asiair-key.pem` (remembered too).
+
+   ![The Plan Sender with Direct send ticked, the ASIAIR address and key file filled in, and the plan ready](../../docs/screenshots/send/mac-direct-sender.jpg)
+
+4. **Press Send direct to ASIAIR.** In a few seconds it says **Sent**: the plan is in the ASIAIR's plan list, not
+   started. The first time, macOS asks whether the Plan Sender may find devices on your local network: allow it,
+   then press Send again if the first try said it couldn't reach the ASIAIR.
+
+   ![The Plan Sender after sending: Sent, with the plan created and not started](../../docs/screenshots/send/mac-direct-sent.jpg)
+
+## Step 4: send from Windows
+
+1. **Plan the target** and add its exposure lines, as on a Mac.
+2. **Press Send…**, tick the targets and press **Send to ASIAIR**.
+
+   ![The planner's Send window on Windows: Send direct to the ASIAIR](../../docs/screenshots/send/win-planner-send.jpg)
+
+3. **Let the browser open the Plan Sender.** The first time, it asks; tick "Always allow" if you'd rather not be
+   asked again.
+
+   ![Chrome asking to open the ASIAIR Plan Sender](../../docs/screenshots/send/win-open-sender-prompt.jpg)
+
+4. **Check the address and choose your key.** The Plan Sender opens in its own window with the plans ticked. Check
+   the **ASIAIR address**, and the first time press **Choose…** and pick your `asiair-key.pem` (it's remembered).
+   If Windows Firewall asks, allow it on private networks.
+
+   <img src="../../docs/screenshots/send/win-sender.jpg" width="420" alt="The Windows Plan Sender with the plan, the ASIAIR address and the key file">
+
+5. **Press Send direct to ASIAIR.** It says **Sent** in a few seconds. Close the window when you're done.
+
+   <img src="../../docs/screenshots/send/win-sender-sent.jpg" width="420" alt="The Windows Plan Sender after sending: Sent, nothing started">
+
+## Step 5: check the plan on the ASIAIR and start it
+
+Open the ASIAIR app (on a phone, tablet or Mac) and go to **Plan**. The new plan is in the plan list, named after
+the target, with a target for each panel (`M33_1-1`, `M33_1-2`…). Pick it, look it over, set anything you want
+different, and start it when you're ready.
+
+![The sent plan in the ASIAIR app: four panels of a 2×2 mosaic, waiting to start](../../docs/screenshots/send/asiair-app-plan.jpg)
+
+![One panel's exposure lines in the ASIAIR app: Ha and OIII, 10 × 300 s each](../../docs/screenshots/send/asiair-app-panel.jpg)
+
+## What gets sent
+
+- **One ASIAIR plan per planner target**, named after the target. A mosaic's panels are its targets, in the
+  planner's panel order, named `_<row>-<col>` the way the ASIAIR app names its own mosaics.
+- **Every exposure line on every panel**: type (Light, Dark, Flat, Bias), exposure, count, binning, gain (or the
+  camera's default gain when the planner line has none) and filter.
+- **Filters by name:** each line's filter is matched to a slot on the ASIAIR's filter wheel by name, so Hα finds a
+  slot called H or Ha, OIII finds O, SII finds S, L finds Lum, and so on, in any case. If a filter matches no slot,
+  nothing is sent and the Plan Sender names the filter and lists the wheel's slots: rename the filter in the planner
+  (or the slot on the ASIAIR) and send again.
+- **Plan options** are the ASIAIR app's usual defaults: auto guiding and meridian flip on, cooler off and mount home
+  at the end, no start or end time. Change them in the ASIAIR app if you want something else.
+- **It only adds.** Plans already on the ASIAIR are left alone. Sending the same target twice makes a second plan
+  with the same name.
+- **Not while imaging:** if a plan is running on the ASIAIR, the Plan Sender refuses to write and says so.
 
 ## Troubleshooting
 
-- **First direct send fails, then works** — the first time, macOS asks to let the
-  Plan Sender use your local network. The first attempt can fail (it looks like
-  "couldn't reach the ASIAIR") while that prompt appears; allow it, then press
-  Send again. On Windows, allow the app through the firewall if asked.
-- **"Couldn't reach … on port 4700"** — the ASIAIR is off, on a different
-  address, or not on your network. Check the address. (First time: see above.)
-- **"The ASIAIR rejected the key"** — the key didn't verify. Make sure you
-  extracted a complete PEM block, and that it's the ASIAIR app's key (not some
-  other key the scan happened to find). A very different firmware could, in
-  principle, use a different key.
-- **"A plan is running on the rig"** — stop the current plan on the ASIAIR
-  first; direct send won't write over a live run.
-- **A filter won't match** — the message names it. Rename the planner's filter
-  to match your wheel's slot label, or set that one line on the rig by hand.
+- **"Couldn't reach … on port 4700":** the ASIAIR is off, has a different address, or isn't on your network. Check
+  the address (step 3). On a Mac, the very first send can fail while macOS asks about local network access: allow
+  it and send again. On Windows, allow the Plan Sender through the firewall if asked.
+- **"The ASIAIR rejected the key":** the key file isn't right. Check it starts with `-----BEGIN PRIVATE KEY-----`
+  and ends with `-----END PRIVATE KEY-----`, with nothing missing (step 1).
+- **"A plan is running on the rig":** stop the running plan on the ASIAIR first, or send later.
+- **"The wheel has no slot matching …":** see *Filters by name* above. "No filter wheel was found" means the ASIAIR
+  doesn't see a wheel: connect it in the ASIAIR app, or leave the filters off the lines.
+- **Nothing opens when you press Send to ASIAIR in the planner:** check the Plan Sender is installed and (on a Mac)
+  has been opened once from Applications, then press it again. You can also press **Save as a file** in the planner
+  and open the `.asiairplan` file in the Plan Sender.
+- **The plan doesn't show in the ASIAIR app:** go back to the plan list, or reconnect the app to the ASIAIR, to
+  refresh it.
+- **It stopped working after an ASIAIR update:** ZWO can change this connection at any time. Please
+  [report it](https://github.com/dgsgc/astro-target-planner/issues). Until it's fixed, a Mac can still send through
+  the ASIAIR app (untick Direct send), and anywhere else the planner's copy page works.
+
+## Why there's a key
+
+ZWO doesn't publish the ASIAIR's plan connection (port 4700), and the ASIAIR only accepts it after a
+challenge-and-signature handshake signed with a key that ships inside ZWO's own app. The Plan Sender doesn't contain
+that key and never will: it's ZWO's file, not ours to distribute. Instead, you use **your own** copy of the key, from
+**your own** copy of the ASIAIR app, to talk to **your own** ASIAIR. In the United States that kind of personal
+interoperability is what the DMCA's §1201(f) reverse-engineering exemption covers; other countries have their own
+rules. This is unofficial and unsupported by ZWO, it can stop working after a firmware or app update, and you use
+it **at your own risk**. Other community projects (for example `seestar_alp`) work the same way, each user supplying
+a key from the app they already own.
+
+## Other ways to send to an ASIAIR
+
+- **Through the ASIAIR app for Mac (no key):** untick **Direct send** in the Mac Plan Sender and it enters the plan
+  into the ASIAIR app for Mac the way you would, through macOS Accessibility. It takes about a minute per plan and
+  you leave the mouse alone while it works. See [the Plan Sender guide](../README.md).
+- **By hand, from any device:** in the planner's Send window, open **Paste into the ASIAIR app by hand**. A QR code
+  opens a copy page on the phone or tablet that runs the ASIAIR app: one tap copies the panels to paste with
+  **Import**, and it lists the exposure lines to add. See the
+  [main guide](../../README.md#asiair).
+
+## For developers
+
+The command-line `asiair-send` (built with the Mac app, see [the Plan Sender guide](../README.md#building)) has the
+same direct send:
+
+```bash
+build/asiair-send rpc-read  --host 192.168.1.10 --key ~/.asiair-key.pem                       # list plans on the ASIAIR
+build/asiair-send rpc-send  my-plans.asiairplan --host 192.168.1.10 --key ~/.asiair-key.pem   # write them (not started)
+build/asiair-send rpc-delete --host 192.168.1.10 --key ~/.asiair-key.pem --plan-id 3          # delete a test plan
+```
+
+`rpc-send` only writes plans named like a test ("Sender test …") unless you add `--yes`, and `rpc-delete` only
+deletes those. The Windows Plan Sender's client is `helper/windows/sendwin/core.py`; the Mac's is
+`Sources/Core/AirRPC.swift` and `DirectSend.swift`.

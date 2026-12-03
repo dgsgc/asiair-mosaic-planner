@@ -1,47 +1,67 @@
 # ASIAIR Plan Sender
 
-A small Mac app that puts complete plans from the [Astro Target Planner](../README.md) into the ASIAIR app for Mac: every mosaic panel as a target, with its exposure lines. Each planner target becomes its own ASIAIR plan. You can do it in daylight with the ASIAIR on a desk; nothing is ever started.
+A small, free app for Mac (and [Windows](windows/README.md)) that puts complete plans from the
+[Astro Target Planner](../README.md) onto your ASIAIR: every mosaic panel as a target, with its exposure lines and
+filters. Each planner target becomes its own ASIAIR plan. You can do it in daylight with the ASIAIR on a desk;
+**nothing is ever started**.
 
-It works the ASIAIR app the way you would, through macOS accessibility: it creates the plan, pastes the panels with the app's own Import, and adds the exposure lines to every panel (see [What it does](#what-it-does-and-doesnt-do)). ZWO's app does the actual saving to the ASIAIR.
+You don't need to handle any files: in the planner (in your browser), **Send to ASIAIR** opens the Plan Sender with
+the plans already loaded.
 
 Unofficial. Not made or supported by ZWO.
 
-You don't need to handle any files: in the planner (in your browser on the Mac), **Send to ASIAIR** opens Plan Sender with the plans already loaded.
+## Two ways to send
+
+| | **Direct send** (recommended) | **Through the ASIAIR app** |
+|---|---|---|
+| How | Writes the plan straight to the ASIAIR over its own connection | Works the ASIAIR app for Mac the way you would, through macOS Accessibility |
+| Speed | A few seconds | About a minute per plan; leave the mouse alone while it works |
+| Needs | Your own ASIAIR key, taken once from your copy of the ASIAIR app | The ASIAIR app for Mac, open and connected, and the Accessibility permission |
+| Filters and gain | Every line, matched to the wheel's slots by name | Every line, when the wheel is connected in the ASIAIR app |
+| Windows | Yes: the [Windows Plan Sender](windows/README.md) is direct send | No (Mac only) |
+
+**Direct send:** tick **Direct send** in the Plan Sender, enter the ASIAIR's address and choose your key file. Full
+step-by-step instructions, with screenshots: **[Send plans straight to your ASIAIR](docs/direct-send.md)**.
+
+![The Plan Sender with Direct send ticked, ready to send a 4-panel plan](../docs/screenshots/send/mac-direct-sender.jpg)
+
+**Through the ASIAIR app:** leave **Direct send** unticked. The rest of this page is about this way.
 
 ## What you need
 
-- A Mac with Apple silicon (M1 or later), macOS 13 or later. The ASIAIR app only runs on these.
-- The ASIAIR app for Mac, from the App Store, connected to your ASIAIR. Tested with ASIAIR app 3.0.0 and ASIAIR firmware 14.39 (2-panel plans with exposure lines at gain 100 and gain 0, sent to an ASIAIR Mini on 26 Nov 2026, from Plan Sender and from the planner app).
+- A Mac with Apple silicon (M1 or later), macOS 13 or later.
 - The [planner](https://astroimagingtools.com/astro-target-planner/app/) open in a browser on the same Mac.
+- For direct send: your ASIAIR key ([how to get it](docs/direct-send.md#step-1-get-your-key-once)).
+- For sending through the ASIAIR app: the ASIAIR app for Mac, from the App Store, connected to your ASIAIR. Tested
+  with ASIAIR app 3.0.0 and ASIAIR firmware 14.39.
 
 ## Install
 
 1. Download `ASIAIR-Plan-Sender.zip` from [its release](https://github.com/dgsgc/astro-target-planner/releases/tag/sender-v0.1.11), unzip it, and move **ASIAIR Plan Sender** to Applications.
 2. **First opening:** the app isn't signed with a paid Apple developer certificate, so macOS warns about it. Right-click (or Control-click) the app and choose **Open**, then **Open** again. On recent macOS versions you may instead need System Settings → Privacy & Security → **Open Anyway**. You only do this once.
-3. **Allow it to operate other apps:** the first time, Plan Sender shows a button to open the right settings page. In System Settings → Privacy & Security → **Accessibility**, turn on **ASIAIR Plan Sender**. Updates keep this permission. If Plan Sender ever asks while it is switched on there, the setting belongs to an older copy: remove it with **−**, add the app again with **+** and switch it on.
+3. **For sending through the ASIAIR app only, allow it to operate other apps:** the first time, Plan Sender shows a button to open the right settings page. In System Settings → Privacy & Security → **Accessibility**, turn on **ASIAIR Plan Sender**. Updates keep this permission. If Plan Sender ever asks while it is switched on there, the setting belongs to an older copy: remove it with **−**, add the app again with **+** and switch it on. Direct send doesn't need this.
 
 Prefer to build it yourself? See [Building](#building) below.
 
-## Using it
+## Sending through the ASIAIR app
 
-1. Open the ASIAIR app and connect it to the ASIAIR the plans are for.
-2. In the planner, open **Send**, tick the targets and press **Send to ASIAIR**. Plan Sender opens with the plans (the first time, your browser asks whether to open it). Untick any you don't want.
-3. Press **Send to ASIAIR** in Plan Sender. Plan Sender brings the ASIAIR app to the front and works through each plan, about a minute per plan.
+1. Open the ASIAIR app and connect it to the ASIAIR the plans are for. Go into the device, so the app shows its main screen (not the list of devices).
+2. In the planner, open **Send**, tick the targets and press **Send to ASIAIR**. Plan Sender opens with the plans (the first time, your browser asks whether to open it). Untick any you don't want, and leave **Direct send** unticked.
+
+   ![The Plan Sender with a plan, ready to send through the ASIAIR app](../docs/screenshots/send/mac-app-sender.jpg)
+
+3. Press **Send to ASIAIR** in Plan Sender and confirm. Plan Sender brings the ASIAIR app to the front and works through each plan, about a minute per plan.
    - **Don't use the mouse or keyboard until it says it's done.** A few of the app's buttons only respond to a real click, so Plan Sender moves the pointer.
    - Keep the Mac unlocked. Plan Sender keeps the screen awake while it works.
 4. Check the plans in the ASIAIR app, then start one when you're ready, as usual.
 
 Nothing opens? Check Plan Sender is in Applications and has been opened once, then press **Send to ASIAIR** in the planner again. You can also use the planner's **Save as a file** and open the `.asiairplan` file in Plan Sender (double-click it, drop it on the window, or use **Open…**).
 
-If the ASIAIR app is on its main screen in another mode (Preview, Live…), Plan Sender switches it to Plan mode and opens the plan page first.
+If the ASIAIR app is on its main screen in another mode (Preview, Live…), Plan Sender switches it to Plan mode and opens the plan page first. If it's still on the list of devices, Plan Sender stops and says it couldn't find the app's main screen: go into the device in the ASIAIR app and send again.
 
-## Direct send (advanced, optional)
+<img src="../docs/screenshots/send/mac-app-error-main-screen.jpg" width="600" alt="Plan Sender saying it couldn't find the ASIAIR app's main screen">
 
-There's also an optional **Direct send** mode that writes the plan straight to the ASIAIR over its own connection — no ASIAIR app needed, and it keeps **per-line gain and per-line filter** and sends a mosaic as one multi-target plan. It's off by default and needs a one-time setup (a key from your own copy of the ASIAIR app), it's unofficial, and you use it at your own risk. Nothing is ever started: you review each plan on the ASIAIR and start it yourself. See **[docs/direct-send.md](docs/direct-send.md)** for what it is, the reasoning, and how to set it up.
-
-This is also how **[Windows](windows/README.md)** sends: there's no Mac-style ASIAIR app on Windows, so the [ASIAIR Plan Sender for Windows](windows/README.md) is direct send only, using the same key setup.
-
-## What it does and doesn't do
+## Through the ASIAIR app: what it does and doesn't do
 
 For each plan in the file it:
 
@@ -53,7 +73,7 @@ For each plan in the file it:
 
 It never starts a plan, never presses the shutter or any mount, guiding, focus or camera control, and never changes or deletes your existing plans. It stops at the first thing it doesn't expect and says what happened. When it stops, it saves a description of the screen to your Desktop (`plan-sender-debug-….txt`), which helps if you report a problem.
 
-## Known limits
+## Through the ASIAIR app: known limits
 
 - **Filters:** each line's filter is picked from the wheel's slot names (L, R, G, B, Ha, OIII and SII also match Lum, Red, Grn, Blu, H, O, S, Sul and the like, in any case). A filter that matches no slot, or more than one, is left as the app had it and listed at the end; set it in the ASIAIR app. The wheel must be connected in the ASIAIR app, so its slots show.
 - **Plan options** (auto guiding, meridian flip, cooling, start and end times, end-of-plan actions) are left at the app's defaults. Set them in the app afterwards.

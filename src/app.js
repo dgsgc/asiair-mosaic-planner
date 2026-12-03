@@ -984,7 +984,7 @@ function showControllerFields() {
   addr.hidden = ctl !== 'star-adventurer' && ctl !== 'nina-ts' && ctl !== 'asiair';
   addr.querySelector('.addr-label').textContent = ctl === 'nina-ts' ? 'N.I.N.A. PC' : ctl === 'asiair' ? 'ASIAIR' : 'Address';
   form.elements.address.placeholder = ctl === 'nina-ts' ? '192.168.1.20 (for Send to Target Scheduler)'
-    : ctl === 'asiair' ? '192.168.1.10 (optional, for direct send)' : 'http://rig.local';
+    : ctl === 'asiair' ? '192.168.1.10 (for direct send)' : 'http://rig.local';
   // Switching to or from N.I.N.A. keeps the same camera angle, written the other way.
   const was = form.dataset.controller;
   const angle = parseFloat(form.elements.angle.value);
@@ -2131,13 +2131,15 @@ function setAsiairSenderHint() {
       el('b', {}, 'Send direct to ASIAIR'),
       ' there: each target becomes its own ASIAIR plan; nothing is started.');
   } else if (onMac) {
-    head.textContent = 'Straight to the ASIAIR app';
+    head.textContent = 'Send to the ASIAIR';
     hint.replaceChildren(
       'Opens the free ',
       el('a', { href: SENDER_MAC_URL, target: '_blank', rel: 'noopener' }, 'ASIAIR Plan Sender'),
-      ' on this Mac with the plans. Press ',
-      el('b', {}, 'Send to ASIAIR'),
-      ' there, with the ASIAIR app for Mac open and connected: each target becomes its own ASIAIR plan, exposures included.');
+      ' on this Mac with the plans. With ',
+      el('b', {}, 'Direct send'),
+      ' set up (a one-time key setup, see the ',
+      el('a', { href: DIRECT_HOWTO_URL, target: '_blank', rel: 'noopener' }, 'how-to'),
+      '), it writes them straight to the ASIAIR; otherwise it enters them through the ASIAIR app for Mac, open and connected. Each target becomes its own ASIAIR plan, exposures and filters included; nothing is started.');
   }
 }
 
@@ -2196,7 +2198,7 @@ function renderSend() {
   const used = rigMono(rig) ? [...new Set(sel.flatMap((t) => t.seqs.filter((q) => q.filter && q.type !== 'Dark' && q.type !== 'Bias').map((q) => filterLabel(q.filter))))] : [];
   const fw = $('#asiair-filters');
   fw.hidden = !used.length || isSa(rig) || isNina(rig) || !hasSender;   // only where the Plan Sender runs
-  fw.textContent = used.length ? `The Plan Sender picks each line’s filter (${used.join(', ')}) on your wheel by name: Hα also matches H, OIII matches O, and so on. If one doesn’t match, it says so at the end; set that one in the ASIAIR app.` : '';
+  fw.textContent = used.length ? `The Plan Sender picks each line’s filter (${used.join(', ')}) on your wheel by name: Hα also matches H, OIII matches O, and so on. If one doesn’t match, it tells you which.` : '';
   $('#ts-send').textContent = sel.length > 1 ? `Send ${sel.length} targets to Target Scheduler` : 'Send to Target Scheduler';
   if (!inApp) {
     // A web page can't call the N.I.N.A. PC itself (https to http), so it opens the plugin's Add page.
@@ -2479,7 +2481,7 @@ function laterRows() {
     const how = isNina(rig)
       ? (inApp ? 'Sends straight to Target Scheduler.' : 'Opens a new tab to confirm, then adds them.')
       : isSa(rig) ? (inApp ? 'Sends straight to the controller.' : 'Opens the controller’s page in a new tab; press Save plan there.')
-      : (inApp ? 'Opens the Send panel; press Send to ASIAIR there with the ASIAIR app connected.' : 'Opens the ASIAIR Plan Sender; press Send to ASIAIR there with the ASIAIR app connected.');
+      : (inApp ? 'Opens the Send panel; press Send to ASIAIR there with the ASIAIR app connected.' : 'Opens the ASIAIR Plan Sender; press Send there.');
     return el('div', { class: 'later-rig' },
       el('div', { class: 'who' }, el('strong', {}, rig.name), el('span', {}, targets.map((t) => t.name).join(', '))),
       send, drop, el('p', { class: 'note' }, how));
@@ -2748,7 +2750,7 @@ function setupCsv() {
     const link = `asiairplan://send#p=${base64url(JSON.stringify(file))}`;
     window.location.href = link;
     asiairStatus.replaceChildren(
-      `Opening ${file.plans.length === 1 ? 'the plan' : `${file.plans.length} plans`} in the ASIAIR Plan Sender. Press Send to ASIAIR there, with the ASIAIR app connected.`
+      `Opening ${file.plans.length === 1 ? 'the plan' : `${file.plans.length} plans`} in the ASIAIR Plan Sender. Press Send there.`
         + (empty.length ? ` No exposures yet for: ${empty.join(', ')}.` : '')
         + ' Nothing opened? Install the Plan Sender (link above), then ',
       el('a', { href: link, id: 'sender-again' }, 'open it again'), ', or use Save as a file.');
@@ -2877,6 +2879,8 @@ const onWin = (() => {
 const hasSender = inApp || onMac || onWin;
 const SENDER_MAC_URL = 'https://github.com/dgsgc/astro-target-planner/releases/tag/sender-v0.1.11';
 const SENDER_WIN_URL = 'https://github.com/dgsgc/astro-target-planner/releases/tag/sender-win-v0.1.1';
+// How to set up direct send (the key), for both Plan Senders.
+const DIRECT_HOWTO_URL = 'https://github.com/dgsgc/astro-target-planner/blob/main/helper/docs/direct-send.md';
 
 /** Swap in the app's own wording, and hide what only applies to the web page. */
 function setupAppWording() {
