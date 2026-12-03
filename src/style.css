@@ -186,6 +186,7 @@ button.fold .current:empty { display: none; }
 .form label.check input { width: auto; accent-color: var(--accent); }
 .angle-hint { align-self: end; }
 .warn { color: var(--warn); }
+.warn-box { margin: 8px 0; padding: 8px 10px; border: 1px solid var(--warn); border-radius: 8px; background: color-mix(in srgb, var(--warn) 14%, transparent); font-size: 12px; line-height: 1.45; color: var(--text); }
 input:disabled { opacity: 0.55; }
 .pair { display: grid; grid-template-columns: minmax(0, 1fr) 72px; gap: 8px; align-items: center; }
 input, select { font: inherit; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; min-width: 0; }

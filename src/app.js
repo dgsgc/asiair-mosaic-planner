@@ -2381,7 +2381,7 @@ function openAddPage() {
     open.addEventListener('click', () => clearLater(sel.map((t) => t.id)));
     out.replaceChildren(
       el('p', {}, `Ready to add ${n} target${n > 1 ? 's' : ''} to N.I.N.A. “${rig.name}” at `, el('b', {}, base.replace(/^https?:\/\//, '')), '.'),
-      el('p', { class: 'hint' }, 'N.I.N.A. must be running with the Mosaic Planner Bridge plugin enabled, on this network or Tailscale. The Add page opens in a new tab: check the targets there and press Add.'),
+      el('p', { class: 'warn-box' }, 'N.I.N.A. must be running with the Mosaic Planner Bridge plugin enabled, on this network or Tailscale. The Add page opens in a new tab: check the targets there and press Add.'),
       open,
       el('p', { class: 'hint' }, 'If that tab shows “can’t be reached”, N.I.N.A. isn’t running, the plugin is turned off, or the address is wrong (it listens on port 1891).'));
   } catch (e) {
