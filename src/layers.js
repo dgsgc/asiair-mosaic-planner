@@ -61,6 +61,8 @@ export const LAYERS = [
 ];
 const byId = new Map(LAYERS.map((l) => [l.id, l]));
 const COLOURS = Object.fromEntries(LAYERS.map((l) => [l.id, l.colour]));
+// Constellation lines and borders, the coordinate grid and the alt-az grid: half strength over the sky.
+const SKY_LINE_OPACITY = 0.5;
 
 /** Older saved choices had grouped layers; turn them into the catalogue ones. */
 export function upgradeLayers(layers = {}) {
@@ -341,13 +343,14 @@ export function skyLayers(A, aladin, { onMove = () => {} } = {}) {
   async function make(id) {
     if (id === 'lines' || id === 'borders') {
       const data = await load(id === 'lines' ? 'constellations.lines.json' : 'constellations.borders.json');
-      const overlay = quiet(A.graphicOverlay({ color: COLOURS[id], lineWidth: id === 'lines' ? 1.2 : 1, opacity: id === 'lines' ? 0.55 : 0.5 }));
+      // Aladin ignores an overlay's opacity, so it goes on each line: half strength, so they don't overpower the sky.
+      const overlay = quiet(A.graphicOverlay({ color: COLOURS[id], lineWidth: id === 'lines' ? 1.2 : 1 }));
       aladin.addOverlay(overlay);
       const fill = id === 'lines' ? greatCircle : alongRaDec;
       for (const f of data.features) {
         for (const line of f.geometry.coordinates) {
           const pts = filled(line.map(([ra, dec]) => [normRa(ra), dec]), fill);
-          overlay.add(A.polyline(pts, { color: COLOURS[id] }));
+          overlay.add(A.polyline(pts, { color: COLOURS[id], opacity: SKY_LINE_OPACITY }));
         }
       }
       return overlay;
@@ -376,7 +379,7 @@ export function skyLayers(A, aladin, { onMove = () => {} } = {}) {
     }
     if (byId.get(id)?.local) {
       const colour = COLOURS[id];
-      const shapes = quiet(A.graphicOverlay({ color: colour, lineWidth: id === 'altaz' ? 1 : 1.5, opacity: id === 'altaz' ? 0.55 : 0.85 }));
+      const shapes = quiet(A.graphicOverlay({ color: colour, lineWidth: id === 'altaz' ? 1 : 1.5, }));
       aladin.addOverlay(shapes);
       const labels = A.catalog({ name: 'Local sky', sourceSize: 0, color: 'rgba(0,0,0,0)', displayLabel: true, labelColumn: 'label', labelColor: colour, labelFont: id === 'horizon' ? '13px sans-serif' : '11px sans-serif' });
       aladin.addCatalog(labels);
@@ -651,9 +654,10 @@ export function skyLayers(A, aladin, { onMove = () => {} } = {}) {
   // altitude and azimuth turned into RA and Dec (then back to J2000).
   const localParts = new Map();
   let localAt = { date: new Date(), site: null, minAlt: null, horizon: null };
-  function line(points, shapes, dashed = false) {
-    if (!dashed) { shapes.add(A.polyline(points), false); return; }
-    for (let i = 0; i + 1 < points.length; i += 2) shapes.add(A.polyline([points[i], points[i + 1]]), false);
+  function line(points, shapes, dashed = false, opacity) {
+    const opts = opacity ? { opacity } : undefined;
+    if (!dashed) { shapes.add(A.polyline(points, opts), false); return; }
+    for (let i = 0; i + 1 < points.length; i += 2) shapes.add(A.polyline([points[i], points[i + 1]], opts), false);
   }
   function drawLocal(id) {
     const parts = localParts.get(id);
@@ -685,11 +689,11 @@ export function skyLayers(A, aladin, { onMove = () => {} } = {}) {
         label(25, site.lat >= 0 ? 180 : 0, 'meridian');
       } else {
         for (const alt of [15, 30, 45, 60, 75]) {
-          line(ring(alt, 3), shapes);
+          line(ring(alt, 3), shapes, false, SKY_LINE_OPACITY);
           label(alt + 0.3, 180, `${alt}°`);
         }
         for (let az = 0; az < 360; az += 30) {
-          line(arc(az, 0, 84, 3), shapes);
+          line(arc(az, 0, 84, 3), shapes, false, SKY_LINE_OPACITY);
           if (az % 90) label(8, az, `${az}°`);
         }
       }
@@ -871,7 +875,7 @@ export function skyLayers(A, aladin, { onMove = () => {} } = {}) {
       return;
     }
     if (id === 'grid') {
-      aladin.setCooGrid({ enabled: on, color: COLOURS.grid, opacity: 0.45, labelSize: 12 });
+      aladin.setCooGrid({ enabled: on, color: COLOURS.grid, opacity: SKY_LINE_OPACITY, labelSize: 12 });
       return;
     }
     if (!made.has(id)) {
