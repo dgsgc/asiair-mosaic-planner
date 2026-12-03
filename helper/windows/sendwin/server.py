@@ -1,0 +1,164 @@
+"""A tiny localhost web server that backs the Windows Plan Sender window.
+
+It serves the send page and a small JSON API. It binds to 127.0.0.1 only, so the
+page and the key never touch the network, and every API call carries a one-time
+token the page was opened with, so no other local page can drive it.
+"""
+
+import json
+import secrets
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from . import core, paths
+
+HERE = Path(__file__).resolve().parent
+
+
+class State:
+    def __init__(self, plans):
+        self.plans = plans
+        self.token = secrets.token_urlsafe(16)
+        self.last_activity = time.time()
+        self.shutdown = threading.Event()
+
+    def touch(self):
+        self.last_activity = time.time()
+
+
+_state: State | None = None
+
+
+def plan_summary(p: core.Plan) -> str:
+    secs = sum(e.exposure * e.count for e in p.exposures) * len(p.targets)
+    h, m = int(secs) // 3600, (int(secs) % 3600) // 60
+    lines = []
+    for e in p.exposures:
+        g = f"gain {e.gain}" if e.gain is not None else "default gain"
+        exp = int(e.exposure) if e.exposure == int(e.exposure) else e.exposure
+        fn = f" {e.filter_name}" if e.filter_name else ""
+        lines.append(f"{e.type}{fn} {exp}s × {e.count}, {g}, bin {e.bin}")
+    n = len(p.targets)
+    return f"{n} target{'' if n == 1 else 's'}, {h}h {m}m\n" + "\n".join(lines)
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def _send(self, code, body: bytes, ctype="application/json"):
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _json(self, obj, code=200):
+        self._send(code, json.dumps(obj).encode("utf-8"))
+
+    def _ok_token(self) -> bool:
+        from urllib.parse import urlparse, parse_qs
+        q = parse_qs(urlparse(self.path).query)
+        return q.get("t", [""])[0] == _state.token
+
+    def do_GET(self):
+        _state.touch()
+        path = self.path.split("?", 1)[0]
+        if path in ("/", "/index.html"):
+            html = (HERE / "page.html").read_text(encoding="utf-8")
+            self._send(200, html.encode("utf-8"), "text/html; charset=utf-8")
+        elif path == "/api/state":
+            if not self._ok_token():
+                return self._json({"error": "bad token"}, 403)
+            cfg = paths.load_config()
+            key_path = cfg.get("key_path", "")
+            self._json({
+                "version": paths.version(),
+                "host": cfg.get("host", ""),
+                "keyName": Path(key_path).name if key_path else "",
+                "hasKey": bool(key_path),
+                "plans": [{"name": p.name, "targets": len(p.targets),
+                           "filters": p.filters, "summary": plan_summary(p)}
+                          for p in _state.plans],
+            })
+        else:
+            self._send(404, b"not found", "text/plain")
+
+    def do_POST(self):
+        _state.touch()
+        path = self.path.split("?", 1)[0]
+        if not self._ok_token():
+            return self._json({"error": "bad token"}, 403)
+        length = int(self.headers.get("Content-Length", 0))
+        body = json.loads(self.rfile.read(length) or b"{}")
+
+        if path == "/api/ping":
+            self._json({"ok": True})
+        elif path == "/api/close":
+            _state.shutdown.set()
+            self._json({"ok": True})
+        elif path == "/api/pick-key":
+            p = paths.pick_key_file()
+            if p:
+                cfg = paths.load_config()
+                cfg["key_path"] = p
+                paths.save_config(cfg)
+                self._json({"path": p, "name": Path(p).name})
+            else:
+                self._json({})
+        elif path == "/api/save-host":
+            cfg = paths.load_config()
+            cfg["host"] = (body.get("host") or "").strip()
+            paths.save_config(cfg)
+            self._json({"ok": True})
+        elif path == "/api/send":
+            self._do_send(body)
+        else:
+            self._send(404, b"not found", "text/plain")
+
+    def _do_send(self, body):
+        host = (body.get("host") or "").strip()
+        names = set(body.get("names") or [])
+        cfg = paths.load_config()
+        key_path = cfg.get("key_path", "")
+        log = []
+        if not host:
+            return self._json({"error": "Enter the ASIAIR's address.", "log": log})
+        if not key_path or not Path(key_path).exists():
+            return self._json({"error": "Choose your RSA key file.", "log": log})
+        try:
+            key_pem = Path(key_path).read_text(encoding="utf-8")
+        except OSError as e:
+            return self._json({"error": f"Couldn't read the key file: {e}", "log": log})
+        # keep the address for next time
+        cfg["host"] = host
+        paths.save_config(cfg)
+
+        todo = [p for p in _state.plans if p.name in names]
+        if not todo:
+            return self._json({"error": "No plans ticked.", "log": log})
+        try:
+            for p in todo:
+                r = core.send_plan(p, host, key_pem, allow_any_name=True)
+                log.append(f"✓ {r['name']}: plan {r['plan_id']}, "
+                           f"{r['targets']} target{'' if r['targets'] == 1 else 's'}, created disabled")
+            log.append("Done. Open the plans in the ASIAIR app, check them, then enable and start.")
+            self._json({"ok": True, "log": log})
+        except core.RPCError as e:
+            log.append(f"Stopped: {e}")
+            self._json({"error": str(e), "log": log})
+        except Exception as e:  # noqa: BLE001 - surface anything else to the window
+            log.append(f"Stopped: {e}")
+            self._json({"error": str(e), "log": log})
+
+
+def serve(plans) -> tuple[str, "ThreadingHTTPServer", State]:
+    """Start the server on a free localhost port. Returns (url, server, state)."""
+    global _state
+    _state = State(plans)
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    port = httpd.server_address[1]
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return f"http://127.0.0.1:{port}/?t={_state.token}", httpd, _state

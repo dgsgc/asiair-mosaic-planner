@@ -39,6 +39,8 @@ If the ASIAIR app is on its main screen in another mode (Preview, Live…), Plan
 
 There's also an optional **Direct send** mode that writes the plan straight to the ASIAIR over its own connection — no ASIAIR app needed, and it keeps **per-line gain and per-line filter** and sends a mosaic as one multi-target plan. It's off by default and needs a one-time setup (a key from your own copy of the ASIAIR app), it's unofficial, and you use it at your own risk. The plans are still created switched off and nothing is ever started. See **[docs/direct-send.md](docs/direct-send.md)** for what it is, the reasoning, and how to set it up.
 
+This is also how **[Windows](windows/README.md)** sends: there's no Mac-style ASIAIR app on Windows, so the [ASIAIR Plan Sender for Windows](windows/README.md) is direct send only, using the same key setup.
+
 ## What it does and doesn't do
 
 For each plan in the file it:

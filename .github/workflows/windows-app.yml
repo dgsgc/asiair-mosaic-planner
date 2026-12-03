@@ -1,0 +1,24 @@
+name: windows plan sender
+on:
+  push:
+    paths:
+      - "helper/windows/**"
+      - ".github/workflows/windows-app.yml"
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # the build number is the commit count
+      - name: Build the installer
+        shell: pwsh
+        run: helper\windows\build.ps1
+      - name: Install, check and uninstall it
+        shell: pwsh
+        run: helper\windows\test_install.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ASIAIR-Plan-Sender-Setup
+          path: helper/windows/build/ASIAIR-Plan-Sender-Setup.exe

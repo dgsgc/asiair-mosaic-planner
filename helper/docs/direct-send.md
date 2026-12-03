@@ -50,22 +50,35 @@ own device**:
    (any architecture's copy holds the same key).
 3. Pull the PEM block out of that file. A one-liner with no extra tools:
 
+   On **macOS or Linux**, a one-liner with no extra tools:
+
    ```bash
-   # macOS/Linux: print the key block from the library
    strings libopenssllib.so | \
      awk '/-----BEGIN .*PRIVATE KEY-----/{f=1} f{print} /-----END .*PRIVATE KEY-----/{f=0}' \
      > asiair-key.pem
+   ```
+
+   On **Windows** (PowerShell), read the library and pull the block out:
+
+   ```powershell
+   $t = [IO.File]::ReadAllText("libopenssllib.so", [Text.Encoding]::ASCII)
+   if ($t -match '(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----') {
+     $Matches[0] | Set-Content asiair-key.pem -NoNewline
+   }
    ```
 
    (Community extractors such as `air-control`'s `extract_key.py` or
    `seestar_alp` do the same thing and also scan the nested zip for you.)
 4. Check it looks like a key: the file should start with `-----BEGIN PRIVATE KEY-----`.
 
-Keep `asiair-key.pem` somewhere private on your Mac — it's the same key in every
-copy of the app, but there's no reason to pass it around, and it isn't yours to
-publish. A sensible home is e.g. `~/.asiair-key.pem`.
+Keep `asiair-key.pem` somewhere private on your computer — it's the same key in
+every copy of the app, but there's no reason to pass it around, and it isn't
+yours to publish. A sensible home is e.g. `~/.asiair-key.pem` (macOS) or your
+user folder (Windows).
 
 ## Using direct send
+
+On **macOS**, direct send is a tick-box inside the Plan Sender:
 
 1. In the Plan Sender, tick **Direct send (advanced)**.
 2. Enter your **ASIAIR's address** (its IP, e.g. `192.168.1.10`, or its
@@ -74,6 +87,12 @@ publish. A sensible home is e.g. `~/.asiair-key.pem`.
    remembers both for next time.
 4. Load the plan(s) as usual (from the planner's *Send to ASIAIR*, or a saved
    send file), tick the ones you want, and press **Send direct to ASIAIR**.
+
+On **Windows**, direct send *is* the whole app (there's no Mac-style ASIAIR app
+to drive): install the [ASIAIR Plan Sender for Windows](../windows/README.md),
+then in the planner press **Send to ASIAIR** (or open a saved `.asiairplan`
+file). Its window asks for the same ASIAIR address and key file, and sends the
+ticked plans the same way.
 
 What it does, and the limits it keeps:
 
