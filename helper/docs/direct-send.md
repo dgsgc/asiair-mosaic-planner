@@ -10,8 +10,9 @@ to the ASIAIR over the same connection the ASIAIR app uses (its port 4700),
 so:
 
 - no ASIAIR app needed — the plan lands on the ASIAIR itself;
-- **per-line gain and per-line filter are kept** (the Accessibility route applies
-  one gain to the whole plan and can't pick filters);
+- **per-line gain and per-line filter go in directly**, with no clicking through
+  the app's screens (the Accessibility route sets them too, but only when the
+  wheel is connected in the ASIAIR app, and more slowly);
 - a mosaic arrives as one plan with a target per panel, exactly as the planner
   laid it out.
 
