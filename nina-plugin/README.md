@@ -122,6 +122,8 @@ On the plugin's page in N.I.N.A. (**Plugins**, then **Mosaic Planner Bridge**):
 
 Settings are kept per N.I.N.A. profile, like N.I.N.A.'s own.
 
+<img src="../docs/screenshots/send/nina-settings.jpg" width="560" alt="The plugin's page in N.I.N.A.: Let the planner add targets ON, port 1891, listening">
+
 ## Update or remove
 
 - **Update:** close N.I.N.A., download the new zip, unblock it, and extract it over the old one.

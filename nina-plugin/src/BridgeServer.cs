@@ -223,6 +223,8 @@ namespace MosaicPlannerBridge {
                     else await Reply(stream, 404, new { ok = false, error = "Not found." });
                 } catch (TsException e) {
                     await TryReply(stream, 200, new { ok = false, error = e.Message });
+                } catch (JsonException) {
+                    await TryReply(stream, 200, new { ok = false, error = "That isn't a request the bridge understands." });
                 } catch (OperationCanceledException) {
                     // Too slow to send its request, or N.I.N.A. is closing: just close the connection.
                 } catch (IOException) {

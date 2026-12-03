@@ -5,11 +5,14 @@
     <!-- The plugin's settings, shown on its page in N.I.N.A.'s plugin list. The key is the plugin's name + "_Options". -->
     <DataTemplate x:Key="Mosaic Planner Bridge_Options">
         <StackPanel Orientation="Vertical" Margin="0,5,0,0">
-            <CheckBox IsChecked="{Binding Enabled}" Margin="0,0,0,8" HorizontalAlignment="Left"
-                      Content="Let the Astro Target Planner add targets to Target Scheduler"
-                      ToolTip="When this is off, the plugin doesn't listen on the network at all." />
+            <!-- N.I.N.A. draws a CheckBox as an ON/OFF switch without its text, so the label is a TextBlock. -->
             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                <TextBlock Text="Port" VerticalAlignment="Center" MinWidth="60" />
+                <TextBlock Text="Let the planner add targets" VerticalAlignment="Center" MinWidth="200" />
+                <CheckBox IsChecked="{Binding Enabled}" VerticalAlignment="Center"
+                          ToolTip="When this is off, the plugin doesn't listen on the network at all." />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                <TextBlock Text="Port" VerticalAlignment="Center" MinWidth="200" />
                 <TextBox Text="{Binding Port, UpdateSourceTrigger=LostFocus}" MinWidth="80" VerticalAlignment="Center"
                          ToolTip="1024 to 65535. If you change it from 1891, type the PC's address as address:port in the planner's N.I.N.A. PC setting." />
             </StackPanel>
