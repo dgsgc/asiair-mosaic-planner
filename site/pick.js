@@ -44,7 +44,7 @@
   });
   if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) setTimeout(() => t.scrollIntoView(), 0); }
 
-  // The Plan Sender downloads point at the newest release (the links in the page are a fallback).
+  // The Plan Sender and plugin downloads point at the newest release (the links in the page are a fallback).
   (async () => {
     try {
       const r = await fetch("https://api.github.com/repos/dgsgc/astro-target-planner/releases?per_page=50");
@@ -55,12 +55,13 @@
         .sort((a, b) => { const p = ver(a.tag_name), q = ver(b.tag_name); for (let i = 0; i < 3; i++) if (p[i] !== q[i]) return q[i] - p[i]; return 0; })[0];
       const set = (rel, asset, attr, verId, text) => {
         if (!rel) return;
-        const a = rel.assets.find(x => x.name === asset);
+        const a = rel.assets.find(x => asset instanceof RegExp ? asset.test(x.name) : x.name === asset);
         if (a) document.querySelectorAll('[data-asset="' + attr + '"]').forEach(el => el.href = a.browser_download_url);
         document.querySelectorAll('[data-ver="' + attr + '"]').forEach(el => el.textContent = "Version " + ver(rel.tag_name).join(".") + ". " + text);
       };
       set(newest("sender-v"), "ASIAIR-Plan-Sender.zip", "sender", "", "Apple silicon, macOS 13 or later.");
       set(newest("sender-win-v"), "ASIAIR-Plan-Sender-Setup.exe", "sender-win", "", "Windows 10 or 11.");
+      set(newest("nina-v"), /^MosaicPlannerBridge-.*\.zip$/, "nina", "", "N.I.N.A. 3.2 or later.");
     } catch (e) { /* keep the links in the page */ }
   })();
 })();
