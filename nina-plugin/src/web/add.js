@@ -33,6 +33,9 @@ async function api(path, body) {
   return reply;
 }
 
+// Where the planner runs: the published page, its old address, and a copy on this computer for testing.
+const PLANNER_ORIGINS = ['https://astroimagingtools.com', 'https://dgsgc.github.io', 'http://localhost:8765', 'http://127.0.0.1:8765'];
+
 const doneKey = (id) => `mpb-sent-${id}`;
 function doneAt(id) {
   try { return localStorage.getItem(doneKey(id)); } catch { return null; }
@@ -178,7 +181,8 @@ async function start() {
         if (projectId) { req.projectId = projectId; delete req.projectName; } else delete req.projectId;
         const { result } = await api('/mpb/v1/add', req);
         lines.push(`${result.targetNames.length > 1 ? `${result.targetNames.length} panels of ${item.label}` : item.label} → ${result.newProject ? 'new project' : 'project'} “${result.projectName}”`
-          + (result.newTemplates.length ? ` (new exposure template${result.newTemplates.length > 1 ? 's' : ''} ${result.newTemplates.join(', ')})` : ''));
+          + (result.newTemplates.length ? ` (new exposure template${result.newTemplates.length > 1 ? 's' : ''} ${result.newTemplates.join(', ')})` : '')
+          + (result.templateChoices?.length ? ` (used exposure template${result.templateChoices.length > 1 ? 's' : ''} ${result.templateChoices.join(', ')})` : ''));
       }
       try { localStorage.setItem(doneKey(plan.id), String(Date.now())); } catch { /* private window */ }
       try {
@@ -187,8 +191,11 @@ async function start() {
         localStorage.setItem(mapKey(status.profileId), JSON.stringify(chosen));
       } catch { /* private window */ }
       // Tells the planner tab that opened this page, so it can clear Waiting to send.
-      // Only this link's id goes back; the planner checks it came from this address.
-      try { window.opener?.postMessage({ app: 'mosaic-planner-bridge', added: true, id: plan.id }, '*'); } catch { /* closed */ }
+      // Only this link's id goes back, and only to the planner's own addresses (a message
+      // to any other page is dropped by the browser); the planner checks it came from here.
+      for (const origin of PLANNER_ORIGINS) {
+        try { window.opener?.postMessage({ app: 'mosaic-planner-bridge', added: true, id: plan.id }, origin); } catch { /* closed */ }
+      }
       out.className = 'card result-ok';
       out.replaceChildren(
         el('p', { class: 'ok done-head' }, '✓ Added to Target Scheduler'),

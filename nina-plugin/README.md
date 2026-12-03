@@ -7,7 +7,7 @@ This small N.I.N.A. plugin receives what you send from the planner. Each target 
 project: a mosaic becomes a mosaic project with one target per panel, and your exposure lines become its exposure
 plans, by filter. No retyping coordinates, no Framing Assistant, no bulk-import files.
 
-**Download:** [Mosaic Planner Bridge 0.2.6](https://github.com/dgsgc/astro-target-planner/releases/tag/nina-v0.2.6)
+**Download:** [Mosaic Planner Bridge 0.2.7](https://github.com/dgsgc/astro-target-planner/releases/tag/nina-v0.2.7)
 (free and open source, MIT licence)
 
 ## What you need
@@ -21,8 +21,8 @@ plans, by filter. No retyping coordinates, no Framing Assistant, no bulk-import 
 
 It isn't in N.I.N.A.'s plugin list yet, so it's installed by hand. It takes a couple of minutes.
 
-1. **Download** `MosaicPlannerBridge-0.2.6.zip` from
-   [the release page](https://github.com/dgsgc/astro-target-planner/releases/tag/nina-v0.2.6) (under **Assets**).
+1. **Download** `MosaicPlannerBridge-0.2.7.zip` from
+   [the release page](https://github.com/dgsgc/astro-target-planner/releases/tag/nina-v0.2.7) (under **Assets**).
 2. **Unblock it:** right-click the zip → **Properties**. If there's an **Unblock** tick box at the bottom, tick it
    and press **OK**. (Windows marks downloaded files, and N.I.N.A. may not load a marked plugin.)
 3. **Close N.I.N.A.**
@@ -31,7 +31,8 @@ It isn't in N.I.N.A.'s plugin list yet, so it's installed by hand. It takes a co
    holding `MosaicPlannerBridge.dll`.
 5. **Start N.I.N.A.** If Windows asks whether N.I.N.A. may use the network, tick **Private networks** and allow it.
 6. **Check it's running:** on the N.I.N.A. PC, open <http://localhost:1891/> in a browser. It should say the bridge
-   is running and show your profile and filters. It's also listed under **Plugins** in N.I.N.A.
+   is running and show your profile and filters. It's also listed under **Plugins** in N.I.N.A., where its page
+   has a switch to turn it off and the port it listens on (see [Settings](#settings)).
 
    ![Mosaic Planner Bridge in N.I.N.A.'s plugin list](../docs/screenshots/send/nina-plugin.jpg)
 
@@ -79,8 +80,15 @@ during the day; when you open the planner at dusk it reminds you, and **Send now
 - **It knows its limits.** If Target Scheduler's database is a version it hasn't been checked against, it refuses
   to write and says so.
 - **Only you can add.** Targets go in only when you press **Add** on the plugin's own page. Other web sites can't
-  use it, and it only answers computers on your own network, Tailscale or the PC itself (port 1891).
-- **Keep it at home:** there's no password, so don't forward port 1891 to the internet.
+  use it, and it only answers computers on your own network, Tailscale or the PC itself (port 1891). Tailscale
+  addresses (100.64–100.127…) are only accepted when they arrive through this PC's Tailscale connection, because
+  some internet providers, Starlink among them, use the same range for their customers.
+- **Keep it at home:** there's no password, so don't forward port 1891 to the internet. Anyone on your own network
+  or Tailscale can add targets (only add), so on a shared network, such as a hosted observatory's, switch it off
+  when you don't need it.
+- **When an exposure template is ambiguous:** if you have more than one template for a filter (say Ha at two
+  gains), it uses the one whose default exposure matches the line, otherwise the oldest, and the Add page says
+  which it used.
 
 ## If something doesn't work
 
@@ -91,7 +99,8 @@ during the day; when you open the planner at dusk it reminds you, and **Send now
   **Windows Security → Firewall & network protection → Allow an app through firewall**, and make sure
   **N.I.N.A.** is ticked for **Private**. Your home network also needs to be set as a **Private** network in
   Windows.
-- **localhost:1891 doesn't open on the N.I.N.A. PC either:** the plugin didn't load. Check the folder is
+- **localhost:1891 doesn't open on the N.I.N.A. PC either:** look at the plugin's page in N.I.N.A. (**Plugins**):
+  it says whether it's on, and on which port. If it isn't listed there, the plugin didn't load. Check the folder is
   `…\Plugins\3.0.0\Mosaic Planner Bridge\MosaicPlannerBridge.dll` (not a folder inside a folder), that the zip was
   unblocked before extracting, and restart N.I.N.A.
 - **"Target Scheduler's database is a version this plugin doesn't know":** Target Scheduler has changed. Nothing
@@ -101,6 +110,17 @@ during the day; when you open the planner at dusk it reminds you, and **Send now
   empty, the N.I.N.A. profile has no filters set up yet (Options → Equipment → Filter Wheel).
 - **The address changes:** if the N.I.N.A. PC gets a new address from your router now and then, give it a fixed
   one (a "DHCP reservation" in the router), or use its Tailscale address.
+
+## Settings
+
+On the plugin's page in N.I.N.A. (**Plugins**, then **Mosaic Planner Bridge**):
+
+- **Let the Astro Target Planner add targets to Target Scheduler:** on by default. Off, the plugin doesn't listen on
+  the network at all.
+- **Port:** 1891 by default. If you change it, type the PC's address as `address:port` (for example
+  `192.168.1.20:1900`) in the planner's **N.I.N.A. PC** setting.
+
+Settings are kept per N.I.N.A. profile, like N.I.N.A.'s own.
 
 ## Update or remove
 

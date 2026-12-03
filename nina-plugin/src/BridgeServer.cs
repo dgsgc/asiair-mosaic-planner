@@ -10,11 +10,12 @@
 //                             call this http server itself, but it can open a tab.
 //
 // Answers only computers on the local network, Tailscale, or this PC. The API
-// takes calls from its own Add page, the planner's Mac app or a script, never
-// from another web page (Origin and Sec-Fetch-Site are checked, and there are no
-// CORS headers), and only under a local address or name (against DNS rebinding).
+// takes calls from its own Add page or a script, never from another web page
+// (Origin and Sec-Fetch-Site are checked, and there are no CORS headers), and
+// only under a local address or name (against DNS rebinding).
 // A plain TcpListener (not HttpListener), so it needs no admin rights or URL
-// reservation.
+// reservation. Each connection gets 10 seconds to send its request, and at most
+// 16 are handled at once.
 
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
@@ -27,6 +28,7 @@ using System.Data.SQLite;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Text;
@@ -39,12 +41,17 @@ namespace MosaicPlannerBridge {
         public const int DefaultPort = 1891;
         const int MaxBody = 1 << 20;
         const int KeepBackups = 10;
+        const int MaxConnections = 16;
+        static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(10);
 
         readonly IProfileService profiles;
-        readonly int port;
-        readonly CancellationTokenSource stop = new();
         readonly SemaphoreSlim writeLock = new(1, 1);
+        readonly SemaphoreSlim connections = new(MaxConnections, MaxConnections);
+        readonly object runLock = new();
+        CancellationTokenSource? stop;
         TcpListener? listener;
+        public int Port { get; private set; }
+        public bool Running => listener != null;
         // Sends already done, by the Add page's send id: a repeat gets the same answer.
         readonly Dictionary<string, object> sent = new();
         readonly Queue<string> sentOrder = new();
@@ -54,9 +61,8 @@ namespace MosaicPlannerBridge {
             NullValueHandling = NullValueHandling.Ignore,
         };
 
-        public BridgeServer(IProfileService profiles, int port) {
+        public BridgeServer(IProfileService profiles) {
             this.profiles = profiles;
-            this.port = port;
         }
 
         static string Version => Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "?";
@@ -64,39 +70,94 @@ namespace MosaicPlannerBridge {
         static string DatabasePath => Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NINA", "SchedulerPlugin", "schedulerdb.sqlite");
 
-        public void Start() {
-            try {
-                listener = new TcpListener(IPAddress.Any, port);
-                listener.Start();
-                Logger.Info($"Mosaic Planner Bridge {Version} listening on port {port}");
-                _ = Task.Run(AcceptLoop);
-            } catch (Exception e) {
-                Logger.Error($"Mosaic Planner Bridge couldn't listen on port {port}: {e.Message}");
-                Notification.ShowError($"Mosaic Planner Bridge couldn't start on port {port}: {e.Message}");
+        /// <summary>Starts listening on the port (stopping first if it's already running).</summary>
+        public void Start(int port) {
+            lock (runLock) {
+                Stop();
+                try {
+                    var l = new TcpListener(IPAddress.Any, port);
+                    l.Start();
+                    listener = l;
+                    Port = port;
+                    stop = new CancellationTokenSource();
+                    var token = stop.Token;
+                    Logger.Info($"Mosaic Planner Bridge {Version} listening on port {port}");
+                    _ = Task.Run(() => AcceptLoop(l, token));
+                } catch (Exception e) {
+                    listener = null;
+                    Logger.Error($"Mosaic Planner Bridge couldn't listen on port {port}: {e.Message}");
+                    Notification.ShowError($"Mosaic Planner Bridge couldn't start on port {port}: {e.Message}");
+                }
             }
         }
 
         public void Stop() {
-            stop.Cancel();
-            try { listener?.Stop(); } catch { }
-        }
-
-        async Task AcceptLoop() {
-            while (!stop.IsCancellationRequested) {
-                TcpClient client;
-                try { client = await listener!.AcceptTcpClientAsync(stop.Token); } catch { break; }
-                _ = Task.Run(() => Handle(client));
+            lock (runLock) {
+                if (listener == null) return;
+                stop?.Cancel();
+                try { listener.Stop(); } catch { }
+                listener = null;
+                Logger.Info("Mosaic Planner Bridge stopped listening");
             }
         }
 
-        /// <summary>Local network (RFC 1918), Tailscale (100.64.0.0/10), link-local and this PC only.</summary>
-        static bool Allowed(IPAddress ip) {
-            if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
-            if (IPAddress.IsLoopback(ip)) return true;
-            if (ip.AddressFamily == AddressFamily.InterNetworkV6) return ip.IsIPv6LinkLocal || ip.IsIPv6UniqueLocal;
-            var b = ip.GetAddressBytes();
-            return b[0] == 10 || (b[0] == 172 && b[1] >= 16 && b[1] <= 31) || (b[0] == 192 && b[1] == 168)
-                || (b[0] == 100 && b[1] >= 64 && b[1] <= 127) || (b[0] == 169 && b[1] == 254);
+        async Task AcceptLoop(TcpListener l, CancellationToken token) {
+            while (!token.IsCancellationRequested) {
+                TcpClient client;
+                try {
+                    client = await l.AcceptTcpClientAsync(token);
+                } catch (Exception e) {
+                    if (token.IsCancellationRequested) break;
+                    // A failed accept (a reset connection, say) mustn't stop the server.
+                    Logger.Warning($"Mosaic Planner Bridge: accept failed: {e.Message}");
+                    try { await Task.Delay(1000, token); } catch { break; }
+                    continue;
+                }
+                if (!connections.Wait(0)) {             // too many at once: drop this one
+                    client.Dispose();
+                    continue;
+                }
+                _ = Task.Run(async () => {
+                    try { await Handle(client, token); } finally { connections.Release(); }
+                });
+            }
+        }
+
+        /// <summary>
+        /// Local network (RFC 1918), link-local, this PC, and Tailscale. Tailscale's 100.64.0.0/10 is also the range
+        /// internet providers use for shared addresses (CGNAT, Starlink...), so a 100.x caller is only let in when
+        /// the connection arrived on this PC's Tailscale adapter.
+        /// </summary>
+        static bool Allowed(IPAddress remote, IPAddress? local) {
+            if (remote.IsIPv4MappedToIPv6) remote = remote.MapToIPv4();
+            if (IPAddress.IsLoopback(remote)) return true;
+            if (remote.AddressFamily == AddressFamily.InterNetworkV6) {
+                if (remote.IsIPv6LinkLocal) return true;
+                if (!remote.IsIPv6UniqueLocal) return false;
+                // Tailscale's IPv6 range is fd7a:115c:a1e0::/48; any other unique-local address is a local network.
+                var r6 = remote.GetAddressBytes();
+                bool tailscale6 = r6[0] == 0xfd && r6[1] == 0x7a && r6[2] == 0x11 && r6[3] == 0x5c && r6[4] == 0xa1 && r6[5] == 0xe0;
+                return !tailscale6 || OnTailscaleAdapter(local);
+            }
+            var b = remote.GetAddressBytes();
+            if (b[0] == 10 || (b[0] == 172 && b[1] >= 16 && b[1] <= 31) || (b[0] == 192 && b[1] == 168) || (b[0] == 169 && b[1] == 254)) return true;
+            if (b[0] == 100 && b[1] >= 64 && b[1] <= 127) return OnTailscaleAdapter(local);
+            return false;
+        }
+
+        /// <summary>True when this PC's end of the connection is an address of its Tailscale adapter.</summary>
+        static bool OnTailscaleAdapter(IPAddress? local) {
+            if (local == null) return false;
+            if (local.IsIPv4MappedToIPv6) local = local.MapToIPv4();
+            try {
+                return NetworkInterface.GetAllNetworkInterfaces()
+                    .Where(n => n.OperationalStatus == OperationalStatus.Up
+                        && (n.Name.Contains("Tailscale", StringComparison.OrdinalIgnoreCase) || n.Description.Contains("Tailscale", StringComparison.OrdinalIgnoreCase)))
+                    .SelectMany(n => n.GetIPProperties().UnicastAddresses)
+                    .Any(a => a.Address.Equals(local));
+            } catch {
+                return false;
+            }
         }
 
         /// <summary>The Host header must be a local address or name, so a web site can't rebind its own name to this PC.</summary>
@@ -125,18 +186,20 @@ namespace MosaicPlannerBridge {
             return true;
         }
 
-        async Task Handle(TcpClient client) {
+        async Task Handle(TcpClient client, CancellationToken serverStop) {
             using (client) {
-                client.ReceiveTimeout = 10000;
                 client.SendTimeout = 10000;
+                var remote = (client.Client.RemoteEndPoint as IPEndPoint)?.Address;
+                var local = (client.Client.LocalEndPoint as IPEndPoint)?.Address;
+                if (remote == null || !Allowed(remote, local)) {
+                    // Nothing is read from a computer that isn't allowed; it just gets closed.
+                    return;
+                }
                 var stream = client.GetStream();
                 try {
-                    var remote = (client.Client.RemoteEndPoint as IPEndPoint)?.Address;
-                    var (method, path, headers, body) = await ReadRequest(stream);
-                    if (remote == null || !Allowed(remote)) {
-                        await Reply(stream, 403, new { ok = false, error = "Only computers on the local network can use the bridge." });
-                        return;
-                    }
+                    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(serverStop);
+                    timeout.CancelAfter(RequestTimeout);
+                    var (method, path, headers, body) = await ReadRequest(stream, timeout.Token);
                     headers.TryGetValue("host", out var host);
                     host ??= "";
                     if (!LocalHost(host)) {
@@ -160,19 +223,24 @@ namespace MosaicPlannerBridge {
                     else await Reply(stream, 404, new { ok = false, error = "Not found." });
                 } catch (TsException e) {
                     await TryReply(stream, 200, new { ok = false, error = e.Message });
+                } catch (OperationCanceledException) {
+                    // Too slow to send its request, or N.I.N.A. is closing: just close the connection.
+                } catch (IOException) {
+                    // The other end went away.
                 } catch (Exception e) {
+                    // The details go to N.I.N.A.'s log only, not over the network.
                     Logger.Error($"Mosaic Planner Bridge: {e}");
-                    await TryReply(stream, 500, new { ok = false, error = e.Message });
+                    await TryReply(stream, 500, new { ok = false, error = "Something went wrong in the bridge. N.I.N.A.'s log has the details." });
                 }
             }
         }
 
-        static async Task<(string Method, string Path, Dictionary<string, string> Headers, string Body)> ReadRequest(NetworkStream stream) {
+        static async Task<(string Method, string Path, Dictionary<string, string> Headers, string Body)> ReadRequest(NetworkStream stream, CancellationToken token) {
             var buf = new List<byte>();
             var one = new byte[1];
             // Request line and headers, up to the blank line.
             while (true) {
-                int n = await stream.ReadAsync(one, 0, 1);
+                int n = await stream.ReadAsync(one.AsMemory(0, 1), token);
                 if (n == 0) throw new IOException("closed");
                 buf.Add(one[0]);
                 int c = buf.Count;
@@ -194,7 +262,7 @@ namespace MosaicPlannerBridge {
             var body = new byte[length];
             int read = 0;
             while (read < length) {
-                int n = await stream.ReadAsync(body, read, length - read);
+                int n = await stream.ReadAsync(body.AsMemory(read, length - read), token);
                 if (n == 0) break;
                 read += n;
             }

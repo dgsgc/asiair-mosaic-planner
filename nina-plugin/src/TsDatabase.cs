@@ -69,6 +69,8 @@ namespace MosaicPlannerBridge {
         public bool NewProject { get; set; }
         public List<string> TargetNames { get; set; } = new();
         public List<string> NewTemplates { get; set; } = new();
+        /// <summary>Filters that had more than one exposure template, and the one used ("Ha → Ha 300s").</summary>
+        public List<string> TemplateChoices { get; set; } = new();
         public int ExposurePlans { get; set; }
     }
 
@@ -79,6 +81,11 @@ namespace MosaicPlannerBridge {
     public static class TsDatabase {
         /// <summary>Schema versions (PRAGMA user_version) this code has been checked against.</summary>
         public static readonly int[] KnownSchemaVersions = { 23 };
+
+        // Limits on what one send may contain. The planner stays far inside them; they stop a
+        // hand-made request from writing nonsense.
+        public const int MaxTargets = 500, MaxExposures = 50, MaxNameLength = 200, MaxDescriptionLength = 2000, MaxCount = 10000;
+        public const double MaxExposureSeconds = 7200;
 
         // Target Scheduler's own defaults for a new project (Project.cs and the scoring rules, TS 5.9).
         const int StateActive = 1;
@@ -128,14 +135,22 @@ namespace MosaicPlannerBridge {
         /// <param name="epochCode">N.I.N.A.'s (int)Epoch.J2000.</param>
         public static AddResult Add(DbConnection db, AddRequest req, int epochCode, DateTime now) {
             if (string.IsNullOrWhiteSpace(req.ProfileId)) throw new TsException("No N.I.N.A. profile given.");
-            if (req.Targets.Count == 0) throw new TsException("No targets to add.");
-            if (req.Exposures.Count == 0) throw new TsException("No exposures: add at least one Light line in the planner.");
+            if (req.Targets == null || req.Targets.Count == 0) throw new TsException("No targets to add.");
+            if (req.Exposures == null || req.Exposures.Count == 0) throw new TsException("No exposures: add at least one Light line in the planner.");
+            if (req.Targets.Count > MaxTargets) throw new TsException($"Too many targets in one send (at most {MaxTargets}).");
+            if (req.Exposures.Count > MaxExposures) throw new TsException($"Too many exposure lines (at most {MaxExposures}).");
+            if ((req.ProjectName ?? "").Length > MaxNameLength) throw new TsException($"The project name is too long (at most {MaxNameLength} characters).");
+            if ((req.Description ?? "").Length > MaxDescriptionLength) throw new TsException($"The description is too long (at most {MaxDescriptionLength} characters).");
+            if (req.MinimumAltitude is double alt && !double.IsFinite(alt)) throw new TsException("Bad minimum altitude.");
             foreach (var t in req.Targets) {
-                if (string.IsNullOrWhiteSpace(t.Name)) throw new TsException("A target has no name.");
-                if (!(t.Dec >= -90 && t.Dec <= 90) || double.IsNaN(t.Ra)) throw new TsException($"{t.Name}: bad coordinates.");
+                if (t == null || string.IsNullOrWhiteSpace(t.Name)) throw new TsException("A target has no name.");
+                if (t.Name.Length > MaxNameLength) throw new TsException($"A target name is too long (at most {MaxNameLength} characters).");
+                if (!double.IsFinite(t.Ra) || !double.IsFinite(t.Rotation) || !(t.Dec >= -90 && t.Dec <= 90)) throw new TsException($"{t.Name}: bad coordinates.");
             }
             foreach (var e in req.Exposures) {
-                if (!(e.Exposure > 0) || e.Count <= 0) throw new TsException("Each exposure needs a length and a count above zero.");
+                if (e == null || !(e.Exposure > 0) || e.Count <= 0) throw new TsException("Each exposure needs a length and a count above zero.");
+                if (!(e.Exposure <= MaxExposureSeconds) || e.Count > MaxCount) throw new TsException($"An exposure line is too long or has too many frames (at most {MaxExposureSeconds} s and {MaxCount} frames).");
+                if ((e.Filter ?? "").Length > MaxNameLength) throw new TsException("A filter name is too long.");
             }
             CheckSchema(db);
 
@@ -170,12 +185,16 @@ namespace MosaicPlannerBridge {
             }
 
             // Exposure templates by filter: an existing one, or a new one named after the filter.
+            // When a filter has several templates (say Ha at two gains), the one whose default
+            // exposure is the line's exposure wins, then the oldest; the choice is reported.
             var templates = Templates(db, req.ProfileId, tx);
             var templateFor = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
             foreach (var e in req.Exposures) {
                 string filter = (e.Filter ?? "").Trim();
                 if (templateFor.ContainsKey(filter)) continue;
-                var match = templates.FirstOrDefault(t => string.Equals(t.Filter, filter, StringComparison.OrdinalIgnoreCase));
+                var candidates = templates.Where(t => string.Equals(t.Filter, filter, StringComparison.OrdinalIgnoreCase)).ToList();
+                var match = candidates.FirstOrDefault(t => Math.Abs(t.DefaultExposure - e.Exposure) < 0.001) ?? candidates.FirstOrDefault();
+                if (match != null && candidates.Count > 1) result.TemplateChoices.Add($"{filter} → {match.Name}");
                 if (match == null && filter.Length == 0 && templates.Count == 1) match = templates[0];
                 if (match != null) { templateFor[filter] = match.Id; continue; }
                 if (filter.Length == 0) {

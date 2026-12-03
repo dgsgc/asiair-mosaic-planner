@@ -58,6 +58,38 @@ var proj = TsDatabase.Projects(db, profile).First(p => p.Id == r1.ProjectId);
 Check(proj.IsMosaic && proj.State == 1 && proj.Targets == 3, "project is an active mosaic with 3 targets");
 Check((long)new SqliteCommand($"SELECT COUNT(*) FROM ruleweight WHERE projectid = {r1.ProjectId}", db).ExecuteScalar()! == 8, "8 rule weights");
 
+// Hand-made nonsense is refused before anything is written.
+void Refused(string what, AddRequest req) {
+    try { TsDatabase.Add(db, req, 2, DateTime.Now); Check(false, what + " refused"); }
+    catch (TsException e) { Check(true, what + " refused: " + e.Message); }
+}
+AddRequest One(double ra = 1, double dec = 1, double rot = 0, double exp = 60, int count = 1, string name = "Z") =>
+    new() { ProfileId = profile, ProjectName = "Bad", Targets = { new AddTarget { Name = name, Ra = ra, Dec = dec, Rotation = rot } },
+            Exposures = { new AddExposure { Filter = "L", Exposure = exp, Count = count } } };
+long beforeBad = (long)new SqliteCommand("SELECT COUNT(*) FROM target", db).ExecuteScalar()!;
+Refused("infinite RA", One(ra: double.PositiveInfinity));
+Refused("NaN rotation", One(rot: double.NaN));
+Refused("dec 91", One(dec: 91));
+Refused("3-hour exposure", One(exp: 10800));
+Refused("20000 frames", One(count: 20000));
+Refused("1000-character name", One(name: new string('x', 1000)));
+var many = One(); for (int i = 0; i < 600; i++) many.Targets.Add(new AddTarget { Name = $"P{i}", Ra = 1, Dec = 1 });
+Refused("601 targets", many);
+Check((long)new SqliteCommand("SELECT COUNT(*) FROM target", db).ExecuteScalar()! == beforeBad, "nothing written by refused sends");
+
+// Two Ha templates: the one whose default exposure matches the line wins, and the choice is reported.
+new SqliteCommand($"INSERT INTO exposuretemplate (profileId, name, filtername, gain, offset, bin, readoutmode, twilightlevel, moonavoidanceenabled, moonavoidanceseparation, moonavoidancewidth, maximumhumidity, defaultexposure, moonrelaxscale, moonrelaxmaxaltitude, moonrelaxminaltitude, moondownenabled, ditherevery, minutesOffset, guid) VALUES ('{profile}', 'Ha 600 high gain', 'Ha', 200, -1, 1, -1, 0, 0, 60, 7, 0, 600, 0, 5, -15, 0, -1, 0, 'test')", db).ExecuteNonQuery();
+var r4 = TsDatabase.Add(db, new AddRequest { ProfileId = profile, ProjectName = "Two Ha",
+    Targets = { new AddTarget { Name = "T", Ra = 1, Dec = 1 } },
+    Exposures = { new AddExposure { Filter = "Ha", Exposure = 600, Count = 3 }, new AddExposure { Filter = "OIII", Exposure = 300, Count = 3 } } }, 2, DateTime.Now);
+long usedTpl = (long)new SqliteCommand($"SELECT e.exposureTemplateId FROM exposureplan e JOIN target t ON e.targetid = t.Id WHERE t.projectid = {r4.ProjectId} AND e.exposure = 600", db).ExecuteScalar()!;
+string usedName = (string)new SqliteCommand($"SELECT name FROM exposuretemplate WHERE Id = {usedTpl}", db).ExecuteScalar()!;
+Check(usedName == "Ha 600 high gain", "matching Ha template used: " + usedName);
+Check(r4.TemplateChoices.SequenceEqual(new[] { "Ha → Ha 600 high gain" }), "choice reported: " + string.Join("; ", r4.TemplateChoices));
+var r5 = TsDatabase.Add(db, new AddRequest { ProfileId = profile, ProjectName = "Two Ha 2",
+    Targets = { new AddTarget { Name = "T", Ra = 1, Dec = 1 } }, Exposures = { new AddExposure { Filter = "Ha", Exposure = 180, Count = 3 } } }, 2, DateTime.Now);
+Check(r5.TemplateChoices.SequenceEqual(new[] { "Ha → Ha" }), "no match: oldest Ha template used and reported: " + string.Join("; ", r5.TemplateChoices));
+
 // A database from a newer Target Scheduler is refused.
 new SqliteCommand("PRAGMA user_version = 99", db).ExecuteNonQuery();
 try { TsDatabase.Add(db, r3Req(), 2, DateTime.Now); Check(false, "newer schema refused"); } catch (TsException) { Check(true, "newer schema refused"); }
