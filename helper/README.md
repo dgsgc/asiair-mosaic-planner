@@ -38,7 +38,7 @@ step-by-step instructions, with screenshots: **[Send plans straight to your ASIA
 ## Install
 
 1. Download `ASIAIR-Plan-Sender.zip` from [its release](https://github.com/dgsgc/astro-target-planner/releases/tag/sender-v0.1.12), unzip it, and move **ASIAIR Plan Sender** to Applications.
-2. **First opening:** the app isn't signed with a paid Apple developer certificate, so macOS warns about it. Right-click (or Control-click) the app and choose **Open**, then **Open** again. On recent macOS versions you may instead need System Settings → Privacy & Security → **Open Anyway**. You only do this once.
+2. **First opening:** the app isn't notarised by Apple yet, so macOS says it can't check it. Press **Done**, then go to System Settings → Privacy & Security, scroll down, press **Open Anyway** and confirm with your password or Touch ID. On macOS 13 or 14, right-clicking (or Control-clicking) the app and choosing **Open** also works. You do this once for each version you download.
 3. **For sending through the ASIAIR app only, allow it to operate other apps:** the first time, Plan Sender shows a button to open the right settings page. In System Settings → Privacy & Security → **Accessibility**, turn on **ASIAIR Plan Sender**. Updates keep this permission. If Plan Sender ever asks while it is switched on there, the setting belongs to an older copy: remove it with **−**, add the app again with **+** and switch it on. Direct send doesn't need this.
 
 Prefer to build it yourself? See [Building](#building) below.

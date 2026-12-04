@@ -93,7 +93,8 @@ travels in the link itself, not through any server.
 <img src="docs/screenshots/copy-page.jpg" width="260" alt="The copy page on a phone: a Copy 6 panels button, then the exposure lines to add in the ASIAIR app">
 
 **Installing the Plan Sender:** on a Mac, download it, unzip it and move it to Applications; the first time,
-right-click it and choose **Open** (it isn't signed with a paid Apple certificate). On Windows, run the installer
+macOS says it can't check it (it isn't notarised by Apple yet): press **Done**, then **Open Anyway** in System Settings →
+Privacy & Security (on macOS 13 or 14, right-clicking it and choosing **Open** also works). On Windows, run the installer
 (no administrator needed). More: [helper/README.md](helper/README.md) (Mac) and
 [helper/windows/README.md](helper/windows/README.md) (Windows).
 
