@@ -27,6 +27,21 @@ elif [[ -f "$local_kc" && -f "$HOME/.asiair-signing/password" ]]; then
   sign_id="ASIAIR Mosaic Planner local signing"
 fi
 echo "signing with: ${sign_id/#-/ad-hoc signature}"
+
+# Notarisation (Apple Developer Program members): set SIGN_IDENTITY to your
+# "Developer ID Application: …" certificate and NOTARY_PROFILE to a notarytool
+# keychain profile (made once with: xcrun notarytool store-credentials <profile>
+# --apple-id … --team-id …). The zip is then sent to Apple, the ticket stapled
+# to the app and the zip made again, so downloads open without the
+# "unidentified developer" warning. Takes a few minutes.
+notary="${NOTARY_PROFILE:-}"
+sign_opts=(--force)
+if [[ "$sign_id" == "Developer ID Application:"* ]]; then
+  # Hardened runtime and a secure timestamp: both needed for notarisation.
+  sign_opts+=(--options runtime --timestamp)
+elif [[ -n "$notary" ]]; then
+  echo "NOTARY_PROFILE needs SIGN_IDENTITY set to a \"Developer ID Application: …\" certificate"; exit 2
+fi
 swiftc $flags $core Sources/CLI/main.swift -o build/asiair-send
 echo "built build/asiair-send"
 
@@ -42,10 +57,22 @@ if (( ${#appsrc} )); then
   cp Resources/Info.plist "$app/Contents/Info.plist"
   [[ -f Resources/AppIcon.icns ]] && cp Resources/AppIcon.icns "$app/Contents/Resources/"
   xattr -cr "$app"
-  codesign --force --deep --sign "$sign_id" "$app"
-  codesign --verify --deep "$app"
+  codesign $sign_opts --sign "$sign_id" "$app"
+  codesign --verify --deep --strict "$app"
   # A zip for GitHub Releases (keeps the app's structure and signature).
   ditto -c -k --keepParent "$app" "$work/ASIAIR-Plan-Sender.zip"
+  if [[ -n "$notary" ]]; then
+    echo "notarising (sending the zip to Apple and waiting)"
+    xcrun notarytool submit "$work/ASIAIR-Plan-Sender.zip" --keychain-profile "$notary" \
+      --wait --timeout 30m | tee "$work/notary.log"
+    grep -q "status: Accepted" "$work/notary.log" || {
+      echo "notarisation failed; see: xcrun notarytool log <id> --keychain-profile $notary"; exit 1; }
+    xcrun stapler staple "$app"
+    xcrun stapler validate "$app"
+    spctl --assess --type execute -vv "$app"
+    rm -f "$work/ASIAIR-Plan-Sender.zip"
+    ditto -c -k --keepParent "$app" "$work/ASIAIR-Plan-Sender.zip"
+  fi
   rm -rf "build/ASIAIR Plan Sender.app"
   ditto "$app" "build/ASIAIR Plan Sender.app"
   cp "$work/ASIAIR-Plan-Sender.zip" build/
